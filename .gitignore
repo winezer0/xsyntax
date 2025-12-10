@@ -1,0 +1,4 @@
+/.idea
+/examples/X-SAST
+/output
+*.exe
