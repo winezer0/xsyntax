@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/winezer0/xsyntax/internal/logging"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // MethodRelationBuilder 方法关系构建器
@@ -19,7 +20,7 @@ func NewMethodRelationBuilder() *MethodRelationBuilder {
 }
 
 // BuildMethodRelationMap 构建方法关系映射
-func (mrb *MethodRelationBuilder) BuildMethodRelationMap(parsedInfos map[string]*ParsedInfo) *MethodRelationMap {
+func (mrb *MethodRelationBuilder) BuildMethodRelationMap(parsedInfos map[string]*models.ParsedInfo) *MethodRelationMap {
 	logging.Info("开始构建方法关系映射...")
 
 	// 获取所有信息
@@ -41,7 +42,7 @@ func (mrb *MethodRelationBuilder) BuildMethodRelationMap(parsedInfos map[string]
 }
 
 // RepairParsedInfosCalledInfo 修补被调用函数的信息
-func (mrb *MethodRelationBuilder) RepairParsedInfosCalledInfo(parsedInfos map[string]*ParsedInfo, relationMap *MethodRelationMap, importFilter bool) map[string]*ParsedInfo {
+func (mrb *MethodRelationBuilder) RepairParsedInfosCalledInfo(parsedInfos map[string]*models.ParsedInfo, relationMap *MethodRelationMap, importFilter bool) map[string]*models.ParsedInfo {
 	logging.Info("开始修补被调用函数信息...")
 
 	for _, parsedInfo := range parsedInfos {
@@ -55,7 +56,7 @@ func (mrb *MethodRelationBuilder) RepairParsedInfosCalledInfo(parsedInfos map[st
 		// 修复类方法中的调用方法信息
 		if parsedInfo.ClassInfos != nil {
 			for _, classInfo := range parsedInfo.ClassInfos {
-				if methods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+				if methods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 					for _, methodInfo := range methods {
 						mrb.repairMethodCalledInfo(methodInfo, relationMap, importFilter)
 					}
@@ -70,11 +71,11 @@ func (mrb *MethodRelationBuilder) RepairParsedInfosCalledInfo(parsedInfos map[st
 
 // repairMethodCalledInfo 修复单个方法的调用信息
 func (mrb *MethodRelationBuilder) repairMethodCalledInfo(methodInfo map[string]interface{}, relationMap *MethodRelationMap, importFilter bool) {
-	if calledMethods, ok := methodInfo[string(MethodCalledMethods)].([]map[string]interface{}); ok {
+	if calledMethods, ok := methodInfo[string(models.MethodCalledMethods)].([]map[string]interface{}); ok {
 		for _, calledMethodInfo := range calledMethods {
 			possibleMethods := mrb.findPossibleCalledMethods(calledMethodInfo, relationMap, importFilter)
 			if len(possibleMethods) > 0 {
-				calledMethodInfo[string(MethodMaySources)] = mrb.getShortMethodInfos(possibleMethods)
+				calledMethodInfo[string(models.MethodMaySources)] = mrb.getShortMethodInfos(possibleMethods)
 			}
 		}
 	}
@@ -82,7 +83,7 @@ func (mrb *MethodRelationBuilder) repairMethodCalledInfo(methodInfo map[string]i
 
 // findPossibleCalledMethods 查找可能的被调用方法的原始信息
 func (mrb *MethodRelationBuilder) findPossibleCalledMethods(calledMethodInfo map[string]interface{}, relationMap *MethodRelationMap, importFilter bool) []map[string]interface{} {
-	methodType, ok := calledMethodInfo[string(MethodType)].(string)
+	methodType, ok := calledMethodInfo[string(models.MethodType)].(string)
 	if !ok {
 		return nil
 	}
@@ -90,19 +91,19 @@ func (mrb *MethodRelationBuilder) findPossibleCalledMethods(calledMethodInfo map
 	var possibleMethods []map[string]interface{}
 
 	switch methodType {
-	case string(MethodTypeBuiltin):
+	case string(models.MethodTypeBuiltin):
 		// PHP内置方法，无需查询
 		logging.Debug("被调用的方法是内置方法，无需进行文件信息查询")
 
-	case string(MethodTypeDynamic):
+	case string(models.MethodTypeDynamic):
 		// 动态方法，需要结合变量赋值进行动态分析
 		logging.Debug("被调用的方法是动态方法，需要结合变量赋值进行动态分析")
 
-	case string(MethodTypeGeneral):
+	case string(models.MethodTypeGeneral):
 		// 自定义的普通方法
 		possibleMethods = mrb.findPossibleGlobalMethods(calledMethodInfo, relationMap, importFilter)
 
-	case string(MethodTypeConstruct), string(MethodTypeMagic), string(MethodTypeClass):
+	case string(models.MethodTypeConstruct), string(models.MethodTypeMagic), string(models.MethodTypeClass):
 		// 类方法
 		possibleMethods = mrb.findPossibleClassMethods(calledMethodInfo, relationMap, importFilter)
 	}
@@ -112,7 +113,7 @@ func (mrb *MethodRelationBuilder) findPossibleCalledMethods(calledMethodInfo map
 
 // findPossibleGlobalMethods 查找可能的全局方法
 func (mrb *MethodRelationBuilder) findPossibleGlobalMethods(calledMethodInfo map[string]interface{}, relationMap *MethodRelationMap, importFilter bool) []map[string]interface{} {
-	methodName, ok := calledMethodInfo[string(MethodName)].(string)
+	methodName, ok := calledMethodInfo[string(models.MethodName)].(string)
 	if !ok {
 		return nil
 	}
@@ -142,7 +143,7 @@ func (mrb *MethodRelationBuilder) findPossibleClassMethods(calledMethodInfo map[
 	var possibleClassIDs []string
 
 	// 1. 通过完整方法名查找
-	if methodFullname, ok := calledMethodInfo[string(MethodFullName)].(string); ok {
+	if methodFullname, ok := calledMethodInfo[string(models.MethodFullName)].(string); ok {
 		if classIDs, exists := relationMap.ClassMethodFullnameToIDs[methodFullname]; exists {
 			possibleClassIDs = classIDs
 		}
@@ -150,7 +151,7 @@ func (mrb *MethodRelationBuilder) findPossibleClassMethods(calledMethodInfo map[
 
 	// 2. 通过类名查找
 	if len(possibleClassIDs) == 0 {
-		if className, ok := calledMethodInfo[string(MethodClass)].(string); ok {
+		if className, ok := calledMethodInfo[string(models.MethodClass)].(string); ok {
 			if classIDs, exists := relationMap.ClassNameToIDs[className]; exists {
 				possibleClassIDs = classIDs
 			}
@@ -159,8 +160,8 @@ func (mrb *MethodRelationBuilder) findPossibleClassMethods(calledMethodInfo map[
 
 	// 3. 通过方法名查找（排除构造方法）
 	if len(possibleClassIDs) == 0 {
-		if methodType, ok := calledMethodInfo[string(MethodType)].(string); ok && methodType != string(MethodTypeConstruct) {
-			if methodName, ok := calledMethodInfo[string(MethodName)].(string); ok {
+		if methodType, ok := calledMethodInfo[string(models.MethodType)].(string); ok && methodType != string(models.MethodTypeConstruct) {
+			if methodName, ok := calledMethodInfo[string(models.MethodName)].(string); ok {
 				if classIDs, exists := relationMap.ClassMethodNameToIDs[methodName]; exists {
 					possibleClassIDs = classIDs
 				}
@@ -187,7 +188,7 @@ func (mrb *MethodRelationBuilder) findPossibleClassMethods(calledMethodInfo map[
 	possibleMethodInfos = mrb.applyMethodFilters(calledMethodInfo, possibleMethodInfos, importFilter)
 
 	// 如果不是本地方法，还可以通过类方法的可访问性再次进行过滤
-	if isNative, ok := calledMethodInfo[string(MethodIsNative)].(bool); !ok || !isNative {
+	if isNative, ok := calledMethodInfo[string(models.MethodIsNative)].(bool); !ok || !isNative {
 		possibleMethodInfos = mrb.filterMethodsByVisibility(possibleMethodInfos)
 	}
 
@@ -196,8 +197,8 @@ func (mrb *MethodRelationBuilder) findPossibleClassMethods(calledMethodInfo map[
 
 // getClassMethodsByMethodName 通过被调用的方法名从可能的类信息中提取方法信息
 func (mrb *MethodRelationBuilder) getClassMethodsByMethodName(calledMethodInfo map[string]interface{}, possibleClassInfos []map[string]interface{}) []map[string]interface{} {
-	calledMethodName, ok1 := calledMethodInfo[string(MethodName)].(string)
-	calledMethodFullname, ok2 := calledMethodInfo[string(MethodFullName)].(string)
+	calledMethodName, ok1 := calledMethodInfo[string(models.MethodName)].(string)
+	calledMethodFullname, ok2 := calledMethodInfo[string(models.MethodFullName)].(string)
 
 	if !ok1 && !ok2 {
 		return nil
@@ -206,10 +207,10 @@ func (mrb *MethodRelationBuilder) getClassMethodsByMethodName(calledMethodInfo m
 	var possibleMethodInfos []map[string]interface{}
 
 	for _, classInfo := range possibleClassInfos {
-		if methods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 			for _, methodInfo := range methods {
-				methodName, nameOk := methodInfo[string(MethodName)].(string)
-				methodFullname, fullnameOk := methodInfo[string(MethodFullName)].(string)
+				methodName, nameOk := methodInfo[string(models.MethodName)].(string)
+				methodFullname, fullnameOk := methodInfo[string(models.MethodFullName)].(string)
 
 				if (fullnameOk && methodFullname == calledMethodFullname) ||
 					(nameOk && methodName == calledMethodName) {
@@ -225,7 +226,7 @@ func (mrb *MethodRelationBuilder) getClassMethodsByMethodName(calledMethodInfo m
 // applyMethodFilters 应用方法过滤器
 func (mrb *MethodRelationBuilder) applyMethodFilters(calledMethodInfo map[string]interface{}, possibleMethodInfos []map[string]interface{}, importFilter bool) []map[string]interface{} {
 	// 通过本地方法标志进行初次筛选
-	if isNative, ok := calledMethodInfo[string(MethodIsNative)].(bool); ok && isNative {
+	if isNative, ok := calledMethodInfo[string(models.MethodIsNative)].(bool); ok && isNative {
 		possibleMethodInfos = mrb.filterMethodsByNativeFile(calledMethodInfo, possibleMethodInfos)
 	} else if importFilter {
 		// 通过导入文件进行筛选
@@ -244,12 +245,12 @@ func (mrb *MethodRelationBuilder) filterMethodsByVisibility(possibleMethodInfos 
 
 	for _, methodInfo := range possibleMethodInfos {
 		// 如果没有visibility表示是public类型
-		visibility, ok := methodInfo[string(MethodVisibility)].(string)
+		visibility, ok := methodInfo[string(models.MethodVisibility)].(string)
 		if !ok {
-			visibility = string(VisibilityPublic)
+			visibility = string(models.VisibilityPublic)
 		}
 
-		if visibility != string(VisibilityPrivate) {
+		if visibility != string(models.VisibilityPrivate) {
 			filteredMethodInfos = append(filteredMethodInfos, methodInfo)
 		}
 	}
@@ -259,7 +260,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByVisibility(possibleMethodInfos 
 
 // filterMethodsByParamsNum 通过对比参数数量信息过滤可能的方法
 func (mrb *MethodRelationBuilder) filterMethodsByParamsNum(calledMethodInfo map[string]interface{}, possibleMethodInfos []map[string]interface{}) []map[string]interface{} {
-	calledParams, ok := calledMethodInfo[string(MethodParams)].([]interface{})
+	calledParams, ok := calledMethodInfo[string(models.MethodParams)].([]interface{})
 	if !ok {
 		return possibleMethodInfos
 	}
@@ -267,7 +268,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByParamsNum(calledMethodInfo map[
 	var filteredMethodInfos []map[string]interface{}
 
 	for _, methodInfo := range possibleMethodInfos {
-		if params, ok := methodInfo[string(MethodParams)].([]interface{}); ok {
+		if params, ok := methodInfo[string(models.MethodParams)].([]interface{}); ok {
 			if len(params) >= len(calledParams) {
 				filteredMethodInfos = append(filteredMethodInfos, methodInfo)
 			}
@@ -279,7 +280,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByParamsNum(calledMethodInfo map[
 
 // filterMethodsByNativeFile 根据是否是本地方法文件来进行筛选
 func (mrb *MethodRelationBuilder) filterMethodsByNativeFile(calledMethodInfo map[string]interface{}, possibleMethodInfos []map[string]interface{}) []map[string]interface{} {
-	nativeFile, ok := calledMethodInfo[string(MethodFile)].(string)
+	nativeFile, ok := calledMethodInfo[string(models.MethodFile)].(string)
 	if !ok {
 		return possibleMethodInfos
 	}
@@ -287,7 +288,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByNativeFile(calledMethodInfo map
 	var filteredMethodInfos []map[string]interface{}
 
 	for _, methodInfo := range possibleMethodInfos {
-		if possibleFile, ok := methodInfo[string(MethodFile)].(string); ok && possibleFile == nativeFile {
+		if possibleFile, ok := methodInfo[string(models.MethodFile)].(string); ok && possibleFile == nativeFile {
 			filteredMethodInfos = append(filteredMethodInfos, methodInfo)
 		}
 	}
@@ -297,8 +298,8 @@ func (mrb *MethodRelationBuilder) filterMethodsByNativeFile(calledMethodInfo map
 
 // filterMethodsByDepends 通过导入信息和命名空间信息查找可能的路径
 func (mrb *MethodRelationBuilder) filterMethodsByDepends(calledMethodInfo map[string]interface{}, possibleMethodInfos []map[string]interface{}) []map[string]interface{} {
-	mayNamespaces, ok1 := calledMethodInfo[string(MethodMayNamespaces)].([]string)
-	mayFiles, ok2 := calledMethodInfo[string(MethodMayFiles)].([]string)
+	mayNamespaces, ok1 := calledMethodInfo[string(models.MethodMayNamespaces)].([]string)
+	mayFiles, ok2 := calledMethodInfo[string(models.MethodMayFiles)].([]string)
 
 	if (!ok1 || len(mayNamespaces) == 0) && (!ok2 || len(mayFiles) == 0) {
 		return nil
@@ -311,7 +312,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByDepends(calledMethodInfo map[st
 	if ok1 && len(mayNamespaces) > 0 {
 		for _, mayNamespace := range mayNamespaces {
 			for _, methodInfo := range possibleMethodInfos {
-				if possibleNamespace, ok := methodInfo[string(MethodNamespace)].(string); ok {
+				if possibleNamespace, ok := methodInfo[string(models.MethodNamespace)].(string); ok {
 					if strings.Contains(possibleNamespace, mayNamespace) {
 						filteredByNamespace = append(filteredByNamespace, methodInfo)
 					}
@@ -329,7 +330,7 @@ func (mrb *MethodRelationBuilder) filterMethodsByDepends(calledMethodInfo map[st
 			}
 
 			for _, methodInfo := range possibleMethodInfos {
-				if possibleFile, ok := methodInfo[string(MethodFile)].(string); ok {
+				if possibleFile, ok := methodInfo[string(models.MethodFile)].(string); ok {
 					if strings.Contains(possibleFile, formattedMayFile) {
 						filteredByFiles = append(filteredByFiles, methodInfo)
 					}
@@ -398,8 +399,8 @@ func (mrb *MethodRelationBuilder) getShortMethodInfos(possibleMethods []map[stri
 	}
 
 	for _, method := range possibleMethods {
-		if methodID, ok := method[string(MethodUniqID)].(string); ok {
-			if methodFile, ok := method[string(MethodFile)].(string); ok {
+		if methodID, ok := method[string(models.MethodUniqID)].(string); ok {
+			if methodFile, ok := method[string(models.MethodFile)].(string); ok {
 				shortMethodInfos[methodID] = methodFile
 			}
 		}

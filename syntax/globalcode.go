@@ -1,29 +1,31 @@
 package syntax
 
-import "github.com/winezer0/xsyntax/internal/analysis"
+import (
+	"github.com/winezer0/xsyntax/models"
+)
 
-func GetGlobalExecutableBlocks(parsed *analysis.ParsedInfo) []BlockInfo {
+func GetGlobalExecutableBlocks(parsed *models.ParsedInfo) []BlockInfo {
 	if parsed == nil {
 		return nil
 	}
 	var ranges [][2]int
 	for _, m := range parsed.MethodInfos {
-		s, _ := m[string(analysis.MethodStart)].(int)
-		e, _ := m[string(analysis.MethodEnd)].(int)
+		s, _ := m[string(models.MethodStart)].(int)
+		e, _ := m[string(models.MethodEnd)].(int)
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
 	}
 	for _, c := range parsed.ClassInfos {
-		s, _ := c[string(analysis.ClassStart)].(int)
-		e, _ := c[string(analysis.ClassEnd)].(int)
+		s, _ := c[string(models.ClassStart)].(int)
+		e, _ := c[string(models.ClassEnd)].(int)
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
-		if methods, ok := c[string(analysis.ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := c[string(models.ClassMethods)].([]map[string]interface{}); ok {
 			for _, m := range methods {
-				s, _ := m[string(analysis.MethodStart)].(int)
-				e, _ := m[string(analysis.MethodEnd)].(int)
+				s, _ := m[string(models.MethodStart)].(int)
+				e, _ := m[string(models.MethodEnd)].(int)
 				if s > 0 && e >= s {
 					ranges = append(ranges, [2]int{s, e})
 				}
@@ -45,14 +47,14 @@ func GetGlobalExecutableBlocks(parsed *analysis.ParsedInfo) []BlockInfo {
 	// derive file from first method/class if available
 	file := ""
 	for _, m := range parsed.MethodInfos {
-		if f, ok := m[string(analysis.MethodFile)].(string); ok && f != "" {
+		if f, ok := m[string(models.MethodFile)].(string); ok && f != "" {
 			file = f
 			break
 		}
 	}
 	if file == "" {
 		for _, c := range parsed.ClassInfos {
-			if f, ok := c[string(analysis.MethodFile)].(string); ok && f != "" {
+			if f, ok := c[string(models.MethodFile)].(string); ok && f != "" {
 				file = f
 				break
 			}

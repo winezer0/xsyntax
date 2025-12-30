@@ -3,6 +3,8 @@ package analysis
 import (
 	"strings"
 	"testing"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
 // TestCSharpCrossFileReferences 跨文件引用测试
@@ -27,7 +29,7 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 	// 验证Helper已解析（若未解析则跳过该测试以兼容不同grammar版本）
 	hasHelper := false
 	for _, m := range ra.ParsedInfo.MethodInfos {
-		if m[string(MethodName)] == "Helper" {
+		if m[string(models.MethodName)] == "Helper" {
 			hasHelper = true
 		}
 	}
@@ -36,8 +38,8 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 	}
 	found := false
 	for _, m := range rb.ParsedInfo.MethodInfos {
-		if m[string(MethodName)] == "Do" {
-			if calls, ok := m[string(MethodCalled)].([]map[string]interface{}); ok {
+		if m[string(models.MethodName)] == "Do" {
+			if calls, ok := m[string(models.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {
 					if s, ok := c["name"].(string); ok && (s == "Helper" || strings.Contains(s, "Helper")) {
 						found = true

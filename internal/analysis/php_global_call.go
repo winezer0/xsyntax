@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // AnalyzeGlobalCodeCalls analyzes calls in the global scope
@@ -65,17 +66,17 @@ func (p *PHPLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node, s
 
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(MethodType)] = "global_code"
-	methodInfo[string(MethodCalled)] = calls
-	methodInfo[string(MethodStart)] = 1
-	methodInfo[string(MethodEnd)] = len(strings.Split(string(globalCode), "\n"))
+	methodInfo[string(models.MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(models.MethodType)] = "global_code"
+	methodInfo[string(models.MethodCalled)] = calls
+	methodInfo[string(models.MethodStart)] = 1
+	methodInfo[string(models.MethodEnd)] = len(strings.Split(string(globalCode), "\n"))
 
 	// Default values
-	methodInfo[string(MethodVisibility)] = "public"
-	methodInfo[string(MethodModifiers)] = []string{}
-	methodInfo[string(MethodParams)] = []map[string]interface{}{}
-	methodInfo[string(MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(models.MethodVisibility)] = "public"
+	methodInfo[string(models.MethodModifiers)] = []string{}
+	methodInfo[string(models.MethodParams)] = []map[string]interface{}{}
+	methodInfo[string(models.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
 
 	return methodInfo
 }

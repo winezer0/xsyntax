@@ -1,12 +1,16 @@
 package analysis
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/winezer0/xsyntax/models"
+)
 
 func TestSupportedLanguagesContainsAll(t *testing.T) {
 	langs := SupportedLanguages()
-	want := map[LanguageType]bool{
-		PHP: true, Java: true, Go: true, CSharp: true,
-		ASPX: true, ASP: true, JavaScript: true, TypeScript: true, Python: true,
+	want := map[models.LanguageType]bool{
+		models.PHP: true, models.Java: true, models.Go: true, models.CSharp: true,
+		models.ASPX: true, models.ASP: true, models.JavaScript: true, models.TypeScript: true, models.Python: true,
 	}
 	if len(langs) != len(want) {
 		t.Fatalf("unexpected languages count: %d", len(langs))

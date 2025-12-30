@@ -1,8 +1,4 @@
-package analysis
-
-import (
-	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-)
+package models
 
 // ParsedInfo 解析结果信息
 type ParsedInfo struct {
@@ -10,15 +6,6 @@ type ParsedInfo struct {
 	ClassInfos    []map[string]interface{} `json:"CLASS_INFOS"`
 	VariableInfos []map[string]interface{} `json:"VARIABLE_INFOS"`
 	DependInfos   map[string]interface{}   `json:"DEPEND_INFOS"`
-}
-
-// PHPParser PHP解析器结构体
-type PHPParser struct {
-	Parser      *tree_sitter.Parser
-	Language    *tree_sitter.Language
-	ProjectPath string
-	ProjectRoot string
-	ProjectName string
 }
 
 // ParserConfig 解析器配置
@@ -46,8 +33,8 @@ type MethodInfo struct {
 	FullName        string                   `json:"FULLNAME"`
 	Start           int                      `json:"START"`
 	End             int                      `json:"END"`
-	Visibility      PHPVisibility            `json:"VISIBILITY"`
-	Modifiers       []PHPModifier            `json:"MODIFIERS"`
+	Visibility      Visibility               `json:"VISIBILITY"`
+	Modifiers       []Modifier               `json:"MODIFIERS"`
 	Returns         []map[string]interface{} `json:"RETURNS"`
 	Parameters      []map[string]interface{} `json:"PARAMETERS"`
 	Class           string                   `json:"CLASS"`
@@ -67,8 +54,8 @@ type ClassInfo struct {
 	Namespace   string                   `json:"NAMESPACE"`
 	Extends     string                   `json:"EXTENDS"`
 	Interfaces  []string                 `json:"INTERFACES"`
-	Visibility  PHPVisibility            `json:"VISIBILITY"`
-	Modifiers   []PHPModifier            `json:"MODIFIERS"`
+	Visibility  Visibility               `json:"VISIBILITY"`
+	Modifiers   []Modifier               `json:"MODIFIERS"`
 	Properties  []map[string]interface{} `json:"PROPERTIES"`
 	Methods     []map[string]interface{} `json:"METHODS"`
 	IsInterface bool                     `json:"IS_INTERFACE"`

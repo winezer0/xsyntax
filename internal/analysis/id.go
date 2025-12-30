@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
 func fileHash8(path string) string {
@@ -18,11 +20,11 @@ func RewriteMethodIDs(filePath string, methods []map[string]interface{}) {
 	}
 	prefix := fileHash8(filePath)
 	for _, m := range methods {
-		name, _ := m[string(MethodName)].(string)
-		start, _ := m[string(MethodStart)].(int)
+		name, _ := m[string(models.MethodName)].(string)
+		start, _ := m[string(models.MethodStart)].(int)
 		if name == "" || start == 0 {
 			continue
 		}
-		m[string(MethodUniqID)] = prefix + "_" + generateMethodID(m)
+		m[string(models.MethodUniqID)] = prefix + "_" + generateMethodID(m)
 	}
 }

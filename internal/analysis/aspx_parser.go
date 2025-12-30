@@ -7,6 +7,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tshtml "github.com/tree-sitter/tree-sitter-html/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // ASPXLanguageParser 解析 .aspx/.ascx 文件：提取代码块与语言指令，然后转交C#或VB解析
@@ -21,16 +22,16 @@ func NewASPXLanguageParser() *ASPXLanguageParser {
 func (p *ASPXLanguageParser) GetLanguage() *tree_sitter.Language { return p.language }
 func (p *ASPXLanguageParser) GetFileExtensions() []string        { return []string{".aspx", ".ascx"} }
 
-func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseResult, error) {
+func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
 	lang := detectAspxLanguage(string(src))
 	blocks := extractAspxCodeBlocks(string(src))
 	var methods, classes, vars []map[string]interface{}
 	deps := map[string]interface{}{"language": lang}
 	for i, b := range blocks {
 		m := map[string]interface{}{
-			string(MethodName):  "block_" + strconv.Itoa(i+1),
-			string(MethodStart): i + 1,
-			string(MethodEnd):   i + 1,
+			string(models.MethodName):  "block_" + strconv.Itoa(i+1),
+			string(models.MethodStart): i + 1,
+			string(models.MethodEnd):   i + 1,
 		}
 		if aspxStrict {
 			m["snippet"] = b
@@ -44,9 +45,9 @@ func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseR
 		end := idx[1]
 		text := string(src[start:end])
 		m := map[string]interface{}{
-			string(MethodName):  "bind_" + strconv.Itoa(i+1),
-			string(MethodStart): pointFromByteOffset(src, start),
-			string(MethodEnd):   pointFromByteOffset(src, end),
+			string(models.MethodName):  "bind_" + strconv.Itoa(i+1),
+			string(models.MethodStart): pointFromByteOffset(src, start),
+			string(models.MethodEnd):   pointFromByteOffset(src, end),
 		}
 		if aspxStrict {
 			m["snippet"] = text
@@ -59,9 +60,9 @@ func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseR
 		end := idx[1]
 		text := string(src[start:end])
 		m := map[string]interface{}{
-			string(MethodName):  "expr_" + strconv.Itoa(i+1),
-			string(MethodStart): pointFromByteOffset(src, start),
-			string(MethodEnd):   pointFromByteOffset(src, end),
+			string(models.MethodName):  "expr_" + strconv.Itoa(i+1),
+			string(models.MethodStart): pointFromByteOffset(src, start),
+			string(models.MethodEnd):   pointFromByteOffset(src, end),
 		}
 		if aspxStrict {
 			m["snippet"] = text
@@ -89,10 +90,10 @@ func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseR
 					text := cap.Node.Utf8Text(src)
 					if hasAspxBlock(text) {
 						methods = append(methods, map[string]interface{}{
-							string(MethodName):  "html_block",
-							string(MethodStart): int(cap.Node.StartPosition().Row) + 1,
-							string(MethodEnd):   int(cap.Node.EndPosition().Row) + 1,
-							"snippet":           text,
+							string(models.MethodName):  "html_block",
+							string(models.MethodStart): int(cap.Node.StartPosition().Row) + 1,
+							string(models.MethodEnd):   int(cap.Node.EndPosition().Row) + 1,
+							"snippet":                  text,
 						})
 					}
 				}
@@ -100,13 +101,13 @@ func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseR
 		}
 		q.Close()
 	}
-	parsedInfo := &ParsedInfo{
+	parsedInfo := &models.ParsedInfo{
 		MethodInfos:   methods,
 		ClassInfos:    classes,
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

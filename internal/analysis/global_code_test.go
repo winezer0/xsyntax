@@ -3,19 +3,21 @@ package analysis
 import (
 	"strings"
 	"testing"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
 func TestMultiLanguageGlobalCodeExtraction(t *testing.T) {
 	tests := []struct {
 		name          string
-		lang          LanguageType
+		lang          models.LanguageType
 		code          string
 		expectedCalls []string // Calls expected in GLOBAL_CODE
 		excludedCalls []string // Calls expected NOT to be in GLOBAL_CODE (but present in code)
 	}{
 		{
 			name: "Python - Top level vs Function",
-			lang: Python,
+			lang: models.Python,
 			code: `
 import os
 print("top_level")
@@ -33,7 +35,7 @@ if __name__ == "__main__":
 		},
 		{
 			name: "JavaScript - Top level vs Function",
-			lang: JavaScript,
+			lang: models.JavaScript,
 			code: `
 console.log("top");
 function test() {
@@ -52,7 +54,7 @@ new A();
 		},
 		{
 			name: "TypeScript - Top level",
-			lang: TypeScript,
+			lang: models.TypeScript,
 			code: `
 console.log("ts_top");
 const x: number = 1;
@@ -65,7 +67,7 @@ foo();
 		},
 		{
 			name: "Java - Static Block",
-			lang: Java,
+			lang: models.Java,
 			code: `
 public class Test {
     static {
@@ -83,7 +85,7 @@ public class Test {
 		},
 		{
 			name: "Go - Global Var Init",
-			lang: Go,
+			lang: models.Go,
 			code: `
 package main
 import "fmt"
@@ -114,7 +116,7 @@ func main() {
 			// Find GLOBAL_CODE method
 			var globalMethod map[string]interface{}
 			for _, m := range res.ParsedInfo.MethodInfos {
-				if name, ok := m[string(MethodName)].(string); ok && name == "GLOBAL_CODE" {
+				if name, ok := m[string(models.MethodName)].(string); ok && name == "GLOBAL_CODE" {
 					globalMethod = m
 					break
 				}
@@ -124,7 +126,7 @@ func main() {
 				if globalMethod == nil {
 					t.Fatalf("Expected GLOBAL_CODE but found none")
 				}
-				called, _ := globalMethod[string(MethodCalled)].([]map[string]interface{})
+				called, _ := globalMethod[string(models.MethodCalled)].([]map[string]interface{})
 
 				// Verify expected calls are present
 				for _, exp := range tt.expectedCalls {

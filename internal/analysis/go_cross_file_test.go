@@ -3,6 +3,8 @@ package analysis
 import (
 	"strings"
 	"testing"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
 // TestGoCrossFileReferences 跨文件引用测试
@@ -28,7 +30,7 @@ func Do() {
 		t.Fatalf("parse b err: %v", err)
 	}
 
-	infos := map[string]*ParsedInfo{"a.go": ra.ParsedInfo, "b.go": rb.ParsedInfo}
+	infos := map[string]*models.ParsedInfo{"a.go": ra.ParsedInfo, "b.go": rb.ParsedInfo}
 	mb := NewMapBuilder()
 	mres := mb.BuildAllMaps(infos)
 	if len(mres.GetMethodsByName("Helper")) == 0 {
@@ -37,8 +39,8 @@ func Do() {
 	// 验证调用存在
 	found := false
 	for _, m := range rb.ParsedInfo.MethodInfos {
-		if m[string(MethodName)] == "Do" {
-			if calls, ok := m[string(MethodCalled)].([]map[string]interface{}); ok {
+		if m[string(models.MethodName)] == "Do" {
+			if calls, ok := m[string(models.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {
 					if s, ok := c["name"].(string); ok && (s == "Helper" || strings.Contains(s, "Helper")) {
 						found = true

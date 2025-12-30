@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // LanguageParser 语言解析器接口
@@ -15,7 +16,7 @@ type LanguageParser interface {
 	GetFileExtensions() []string
 
 	// ParseFile 解析文件
-	ParseFile(filePath string, sourceCode []byte) (*FileParseResult, error)
+	ParseFile(filePath string, sourceCode []byte) (*models.FileParseResult, error)
 
 	// AnalyzeMethodInfos 分析方法信息
 	AnalyzeMethodInfos(rootNode *tree_sitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{}
@@ -34,21 +35,21 @@ type LanguageParser interface {
 }
 
 // NewLanguageParser 创建指定语言的解析器
-func NewLanguageParser(langType LanguageType) (LanguageParser, error) {
+func NewLanguageParser(langType models.LanguageType) (LanguageParser, error) {
 	switch langType {
-	case PHP:
+	case models.PHP:
 		return NewPHPLanguageParser(), nil
-	case Java:
+	case models.Java:
 		return NewJavaLanguageParser(), nil
-	case Go:
+	case models.Go:
 		return NewGoLanguageParser(), nil
-	case CSharp:
+	case models.CSharp:
 		return NewCSharpLanguageParser(), nil
-	case JavaScript:
+	case models.JavaScript:
 		return NewJavaScriptLanguageParser(), nil
-	case TypeScript:
+	case models.TypeScript:
 		return NewTypeScriptLanguageParser(), nil
-	case Python:
+	case models.Python:
 		return NewPythonLanguageParser(), nil
 	default:
 		return nil, fmt.Errorf("不支持的语言类型: %s", langType)

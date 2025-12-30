@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/winezer0/xsyntax/internal/logging"
+	"github.com/winezer0/xsyntax/models"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
@@ -25,30 +26,30 @@ func (p *JavaLanguageParser) AnalyzeClassInfos(rootNode *tree_sitter.Node, sourc
 			case "class.def", "interface.def", "enum.def":
 				defNode = &n
 				// 位置
-				info[string(ClassStart)] = int(n.StartPosition().Row) + 1
-				info[string(ClassEnd)] = int(n.EndPosition().Row) + 1
+				info[string(models.ClassStart)] = int(n.StartPosition().Row) + 1
+				info[string(models.ClassEnd)] = int(n.EndPosition().Row) + 1
 				// 类型标记
-				info[string(ClassIsInterface)] = n.Kind() == "interface_declaration"
-				info[string(ClassIsEnum)] = n.Kind() == "enum_declaration"
+				info[string(models.ClassIsInterface)] = n.Kind() == "interface_declaration"
+				info[string(models.ClassIsEnum)] = n.Kind() == "enum_declaration"
 			case "class.name", "interface.name", "enum.name":
-				info[string(ClassName)] = getNodeText(&n, sourceCode)
+				info[string(models.ClassName)] = getNodeText(&n, sourceCode)
 			case "class.extends", "interface.extends":
-				info[string(ClassExtends)] = getNodeText(&n, sourceCode)
+				info[string(models.ClassExtends)] = getNodeText(&n, sourceCode)
 			case "class.implements":
 				// 多接口抓取时多次追加
-				if arr, ok := info[string(ClassInterfaces)].([]string); ok {
-					info[string(ClassInterfaces)] = append(arr, getNodeText(&n, sourceCode))
+				if arr, ok := info[string(models.ClassInterfaces)].([]string); ok {
+					info[string(models.ClassInterfaces)] = append(arr, getNodeText(&n, sourceCode))
 				} else {
-					info[string(ClassInterfaces)] = []string{getNodeText(&n, sourceCode)}
+					info[string(models.ClassInterfaces)] = []string{getNodeText(&n, sourceCode)}
 				}
 			}
 		}
 		if defNode != nil {
 			// 包信息
 			if packages, ok := dependentInfos["packages"].([]string); ok && len(packages) > 0 {
-				info[string(ClassNamespace)] = packages[0]
+				info[string(models.ClassNamespace)] = packages[0]
 			}
-			info[string(ClassUniqID)] = generateClassID(info)
+			info[string(models.ClassUniqID)] = generateClassID(info)
 			classInfos = append(classInfos, info)
 		}
 	}
@@ -119,30 +120,30 @@ func parseJavaClassInfo(node *tree_sitter.Node, sourceCode []byte, dependentInfo
 	classInfo := make(map[string]interface{})
 	// 名称与类型
 	if nameNode := getChildByFieldName(node, "name"); nameNode != nil {
-		classInfo[string(ClassName)] = getNodeText(nameNode, sourceCode)
+		classInfo[string(models.ClassName)] = getNodeText(nameNode, sourceCode)
 	}
 	nodeType := node.Kind()
-	classInfo[string(ClassIsInterface)] = nodeType == "interface_declaration"
-	classInfo[string(ClassIsEnum)] = nodeType == "enum_declaration"
+	classInfo[string(models.ClassIsInterface)] = nodeType == "interface_declaration"
+	classInfo[string(models.ClassIsEnum)] = nodeType == "enum_declaration"
 	// 位置
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	classInfo[string(ClassStart)] = int(startPos.Row) + 1
-	classInfo[string(ClassEnd)] = int(endPos.Row) + 1
+	classInfo[string(models.ClassStart)] = int(startPos.Row) + 1
+	classInfo[string(models.ClassEnd)] = int(endPos.Row) + 1
 	// 从严格查询捕获中尝试继承/接口（在 AnalyzeClassInfos 中通过 captures 注入）
 	// 包信息
 	if packages, ok := dependentInfos["packages"].([]string); ok && len(packages) > 0 {
-		classInfo[string(ClassNamespace)] = packages[0]
+		classInfo[string(models.ClassNamespace)] = packages[0]
 	}
 	// 修饰符
 	modifiers := parseJavaModifiers(node, sourceCode)
 	for _, modifier := range modifiers {
 		if modifier == "abstract" {
-			classInfo[string(ClassIsAbstract)] = true
+			classInfo[string(models.ClassIsAbstract)] = true
 		}
 	}
 	// 唯一ID
-	classInfo[string(ClassUniqID)] = generateClassID(classInfo)
+	classInfo[string(models.ClassUniqID)] = generateClassID(classInfo)
 	return classInfo
 }
 
@@ -155,32 +156,32 @@ func parseJavaVariableInfo(node *tree_sitter.Node, sourceCode []byte, dependentI
 	if declaratorNode != nil {
 		nameNode := getChildByFieldName(declaratorNode, "name")
 		if nameNode != nil {
-			variableInfo[string(VarName)] = getNodeText(nameNode, sourceCode)
+			variableInfo[string(models.VarName)] = getNodeText(nameNode, sourceCode)
 		}
 	}
 
 	// 获取位置信息
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	variableInfo[string(VarStart)] = int(startPos.Row) + 1
-	variableInfo[string(VarEnd)] = int(endPos.Row) + 1
+	variableInfo[string(models.VarStart)] = int(startPos.Row) + 1
+	variableInfo[string(models.VarEnd)] = int(endPos.Row) + 1
 
 	// 获取变量类型
 	typeNode := getChildByFieldName(node, "type")
 	if typeNode != nil {
-		variableInfo[string(VarType)] = getNodeText(typeNode, sourceCode)
+		variableInfo[string(models.VarType)] = getNodeText(typeNode, sourceCode)
 	}
 
 	// 获取变量类型
-	variableInfo[string(VarNameType)] = node.Kind()
+	variableInfo[string(models.VarNameType)] = node.Kind()
 
 	// 获取修饰符
 	modifiers := parseJavaModifiers(node, sourceCode)
 	for _, modifier := range modifiers {
 		if modifier == "static" {
-			variableInfo[string(VarIsStatic)] = true
+			variableInfo[string(models.VarIsStatic)] = true
 		} else if modifier == "public" {
-			variableInfo[string(VarIsPublic)] = true
+			variableInfo[string(models.VarIsPublic)] = true
 		}
 	}
 
@@ -300,7 +301,7 @@ func analyzeJavaClassDefinitions(language *tree_sitter.Language, rootNode *tree_
 
 // generateClassID 生成类唯一ID
 func generateClassID(classInfo map[string]interface{}) string {
-	name, _ := classInfo[string(ClassName)].(string)
-	start, _ := classInfo[string(ClassStart)].(int)
+	name, _ := classInfo[string(models.ClassName)].(string)
+	start, _ := classInfo[string(models.ClassStart)].(int)
 	return fmt.Sprintf("class_%s_%d", name, start)
 }

@@ -8,10 +8,20 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_php "github.com/tree-sitter/tree-sitter-php/bindings/go"
+	"github.com/winezer0/xsyntax/models"
 )
 
+// PHPParser PHP解析器结构体
+type PHPParser struct {
+	Parser      *tree_sitter.Parser
+	Language    *tree_sitter.Language
+	ProjectPath string
+	ProjectRoot string
+	ProjectName string
+}
+
 // NewPHPParser 创建新的PHP项目解析器
-func NewPHPParser(config *ParserConfig) (*PHPParser, error) {
+func NewPHPParser(config *models.ParserConfig) (*PHPParser, error) {
 	lang := tree_sitter.NewLanguage(tree_sitter_php.LanguagePHP())
 	parser := tree_sitter.NewParser()
 	parser.SetLanguage(lang)
@@ -25,8 +35,8 @@ func NewPHPParser(config *ParserConfig) (*PHPParser, error) {
 }
 
 // Analyze 分析项目
-func (p *PHPParser) Analyze(config *ParserConfig) (map[string]*ParsedInfo, error) {
-	parsedInfos := make(map[string]*ParsedInfo)
+func (p *PHPParser) Analyze(config *models.ParserConfig) (map[string]*models.ParsedInfo, error) {
+	parsedInfos := make(map[string]*models.ParsedInfo)
 	languageParser := NewPHPLanguageParser()
 	fileExts := languageParser.GetFileExtensions()
 

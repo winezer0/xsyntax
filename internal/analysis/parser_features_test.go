@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // TestJavaFeatures 测试Java解析器的新特性
@@ -49,11 +50,11 @@ public class TestClass {
 	// 验证构造函数
 	constructorFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(MethodName)].(string); ok && name == "TestClass" {
+		if name, ok := m[string(models.MethodName)].(string); ok && name == "TestClass" {
 			constructorFound = true
 
 			// 验证MethodType
-			if mType, ok := m[string(MethodType)].(string); !ok || mType != MethodTypeConstruct {
+			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeConstruct {
 				t.Errorf("Constructor should have MethodType 'construct', got %v", mType)
 			}
 
@@ -70,14 +71,14 @@ public class TestClass {
 	// 验证返回类型
 	returnTypeFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(MethodName)].(string); ok && name == "getMessage" {
+		if name, ok := m[string(models.MethodName)].(string); ok && name == "getMessage" {
 			returnTypeFound = true
 
 			if rType, ok := m["return_type"].(string); !ok || rType != "String" {
 				t.Errorf("getMessage should have return_type 'String', got %v", rType)
 			}
 
-			if mType, ok := m[string(MethodType)].(string); !ok || mType != MethodTypeGeneral {
+			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeGeneral {
 				t.Errorf("getMessage should have MethodType 'general', got %v", mType)
 			}
 		}
@@ -89,10 +90,10 @@ public class TestClass {
 	// 验证方法调用
 	callFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(MethodName)].(string); ok && name == "doSomething" {
+		if name, ok := m[string(models.MethodName)].(string); ok && name == "doSomething" {
 			callFound = true
 
-			calls, ok := m[string(MethodCalled)].([]map[string]interface{})
+			calls, ok := m[string(models.MethodCalled)].([]map[string]interface{})
 			if !ok {
 				t.Errorf("doSomething should have calls")
 				continue

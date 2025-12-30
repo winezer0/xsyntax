@@ -2,24 +2,25 @@ package analysis
 
 import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/models"
 )
 
-func AnalyzeGlobalVariables(lang LanguageType, p LanguageParser, root *tree_sitter.Node, src []byte) []map[string]interface{} {
+func AnalyzeGlobalVariables(lang models.LanguageType, p LanguageParser, root *tree_sitter.Node, src []byte) []map[string]interface{} {
 	switch lang {
-	case JavaScript, TypeScript:
+	case models.JavaScript, models.TypeScript:
 		return analyzeJSLikeGlobalVars(p, root, src)
-	case Go:
+	case models.Go:
 		return analyzeGoGlobalVars(p, root, src)
-	case Java:
+	case models.Java:
 		return analyzeJavaGlobalVars(p, root, src)
-	case Python:
+	case models.Python:
 		return analyzePythonGlobalVars(p, root, src)
 	default:
 		return nil
 	}
 }
 
-func AnalyzeGlobalVariablesFromSource(lang LanguageType, p LanguageParser, src []byte) []map[string]interface{} {
+func AnalyzeGlobalVariablesFromSource(lang models.LanguageType, p LanguageParser, src []byte) []map[string]interface{} {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.GetLanguage())

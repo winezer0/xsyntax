@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"github.com/winezer0/xsyntax/internal/logging"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // MapBuilder 映射构建器，用于构建各种查找映射
@@ -13,7 +14,7 @@ func NewMapBuilder() *MapBuilder {
 }
 
 // GetAllGlobalMethods 获取解析结果中的所有全局方法信息
-func (mb *MapBuilder) GetAllGlobalMethods(parsedInfos map[string]*ParsedInfo) []map[string]interface{} {
+func (mb *MapBuilder) GetAllGlobalMethods(parsedInfos map[string]*models.ParsedInfo) []map[string]interface{} {
 	var allMethodInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
@@ -27,13 +28,13 @@ func (mb *MapBuilder) GetAllGlobalMethods(parsedInfos map[string]*ParsedInfo) []
 }
 
 // GetAllClassMethods 获取解析结果中的所有类方法信息
-func (mb *MapBuilder) GetAllClassMethods(parsedInfos map[string]*ParsedInfo) []map[string]interface{} {
+func (mb *MapBuilder) GetAllClassMethods(parsedInfos map[string]*models.ParsedInfo) []map[string]interface{} {
 	var allMethodInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
 		if parsedInfo.ClassInfos != nil {
 			for _, classInfo := range parsedInfo.ClassInfos {
-				if methods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+				if methods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 					allMethodInfos = append(allMethodInfos, methods...)
 				}
 			}
@@ -45,7 +46,7 @@ func (mb *MapBuilder) GetAllClassMethods(parsedInfos map[string]*ParsedInfo) []m
 }
 
 // GetAllClassInfos 获取解析结果中的所有类信息
-func (mb *MapBuilder) GetAllClassInfos(parsedInfos map[string]*ParsedInfo) []map[string]interface{} {
+func (mb *MapBuilder) GetAllClassInfos(parsedInfos map[string]*models.ParsedInfo) []map[string]interface{} {
 	var allClassInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
@@ -63,8 +64,8 @@ func (mb *MapBuilder) BuildMethodNameMethodIDsMap(allMethodInfos []map[string]in
 	methodNameMethodIDsMap := make(map[string][]string)
 
 	for _, methodInfo := range allMethodInfos {
-		methodName, ok1 := methodInfo[string(MethodName)].(string)
-		methodUniqID, ok2 := methodInfo[string(MethodUniqID)].(string)
+		methodName, ok1 := methodInfo[string(models.MethodName)].(string)
+		methodUniqID, ok2 := methodInfo[string(models.MethodUniqID)].(string)
 
 		if ok1 && ok2 && methodName != "" && methodUniqID != "" {
 			methodNameMethodIDsMap[methodName] = append(methodNameMethodIDsMap[methodName], methodUniqID)
@@ -80,7 +81,7 @@ func (mb *MapBuilder) BuildMethodIDMethodInfoMap(allMethodInfos []map[string]int
 	methodIDMethodInfoMap := make(map[string]map[string]interface{})
 
 	for _, methodInfo := range allMethodInfos {
-		methodUniqID, ok := methodInfo[string(MethodUniqID)].(string)
+		methodUniqID, ok := methodInfo[string(models.MethodUniqID)].(string)
 		if !ok || methodUniqID == "" {
 			continue
 		}
@@ -88,7 +89,7 @@ func (mb *MapBuilder) BuildMethodIDMethodInfoMap(allMethodInfos []map[string]int
 		// 深拷贝方法信息，移除调用方法信息以节省内存
 		copyMethodInfo := make(map[string]interface{})
 		for k, v := range methodInfo {
-			if k != string(MethodCalledMethods) {
+			if k != string(models.MethodCalledMethods) {
 				copyMethodInfo[k] = v
 			}
 		}
@@ -105,7 +106,7 @@ func (mb *MapBuilder) BuildClassIDClassInfoMap(allClassInfos []map[string]interf
 	classIDClassInfoMap := make(map[string]map[string]interface{})
 
 	for _, classInfo := range allClassInfos {
-		classUniqID, ok := classInfo[string(ClassUniqID)].(string)
+		classUniqID, ok := classInfo[string(models.ClassUniqID)].(string)
 		if !ok || classUniqID == "" {
 			continue
 		}
@@ -113,13 +114,13 @@ func (mb *MapBuilder) BuildClassIDClassInfoMap(allClassInfos []map[string]interf
 		// 深拷贝类信息，移除方法中的调用信息
 		copyClassInfo := make(map[string]interface{})
 		for k, v := range classInfo {
-			if k == string(ClassMethods) {
+			if k == string(models.ClassMethods) {
 				if methods, ok := v.([]map[string]interface{}); ok {
 					var copyMethods []map[string]interface{}
 					for _, method := range methods {
 						copyMethod := make(map[string]interface{})
 						for mk, mv := range method {
-							if mk != string(MethodCalledMethods) {
+							if mk != string(models.MethodCalledMethods) {
 								copyMethod[mk] = mv
 							}
 						}
@@ -144,14 +145,14 @@ func (mb *MapBuilder) BuildClassMethodFullnameClassIDsMap(allClassInfos []map[st
 	methodFullnameClassIDsMap := make(map[string][]string)
 
 	for _, classInfo := range allClassInfos {
-		classUniqID, ok := classInfo[string(ClassUniqID)].(string)
+		classUniqID, ok := classInfo[string(models.ClassUniqID)].(string)
 		if !ok || classUniqID == "" {
 			continue
 		}
 
-		if methods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 			for _, methodInfo := range methods {
-				if methodFullname, ok := methodInfo[string(MethodFullName)].(string); ok && methodFullname != "" {
+				if methodFullname, ok := methodInfo[string(models.MethodFullName)].(string); ok && methodFullname != "" {
 					methodFullnameClassIDsMap[methodFullname] = append(methodFullnameClassIDsMap[methodFullname], classUniqID)
 				}
 			}
@@ -186,14 +187,14 @@ func (mb *MapBuilder) BuildClassMethodNameClassIDsMap(allClassInfos []map[string
 	}
 
 	for _, classInfo := range allClassInfos {
-		classUniqID, ok := classInfo[string(ClassUniqID)].(string)
+		classUniqID, ok := classInfo[string(models.ClassUniqID)].(string)
 		if !ok || classUniqID == "" {
 			continue
 		}
 
-		if methods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 			for _, methodInfo := range methods {
-				if methodName, ok := methodInfo[string(MethodName)].(string); ok && methodName != "" {
+				if methodName, ok := methodInfo[string(models.MethodName)].(string); ok && methodName != "" {
 					// 排除魔术方法
 					if !phpMagicMethods[methodName] {
 						methodNameClassIDsMap[methodName] = append(methodNameClassIDsMap[methodName], classUniqID)
@@ -212,8 +213,8 @@ func (mb *MapBuilder) BuildClassNameClassIDsMap(allClassInfos []map[string]inter
 	classNameClassIDsMap := make(map[string][]string)
 
 	for _, classInfo := range allClassInfos {
-		className, ok1 := classInfo[string(ClassName)].(string)
-		classUniqID, ok2 := classInfo[string(ClassUniqID)].(string)
+		className, ok1 := classInfo[string(models.ClassName)].(string)
+		classUniqID, ok2 := classInfo[string(models.ClassUniqID)].(string)
 
 		if ok1 && ok2 && className != "" && classUniqID != "" {
 			classNameClassIDsMap[className] = append(classNameClassIDsMap[className], classUniqID)
@@ -229,8 +230,8 @@ func (mb *MapBuilder) BuildClassNamespaceClassIDsMap(allClassInfos []map[string]
 	classNamespaceClassIDsMap := make(map[string][]string)
 
 	for _, classInfo := range allClassInfos {
-		classNamespace, ok1 := classInfo[string(ClassNamespace)].(string)
-		classUniqID, ok2 := classInfo[string(ClassUniqID)].(string)
+		classNamespace, ok1 := classInfo[string(models.ClassNamespace)].(string)
+		classUniqID, ok2 := classInfo[string(models.ClassUniqID)].(string)
 
 		if ok1 && ok2 && classNamespace != "" && classUniqID != "" {
 			classNamespaceClassIDsMap[classNamespace] = append(classNamespaceClassIDsMap[classNamespace], classUniqID)
@@ -242,7 +243,7 @@ func (mb *MapBuilder) BuildClassNamespaceClassIDsMap(allClassInfos []map[string]
 }
 
 // BuildAllMaps 构建所有映射关系
-func (mb *MapBuilder) BuildAllMaps(parsedInfos map[string]*ParsedInfo) *MappingResult {
+func (mb *MapBuilder) BuildAllMaps(parsedInfos map[string]*models.ParsedInfo) *MappingResult {
 	logging.Info("开始构建所有映射关系...")
 
 	// 获取所有信息
@@ -330,9 +331,9 @@ func (mr *MappingResult) FindMethodInClass(className, methodName string) []map[s
 
 	classes := mr.GetClassesByName(className)
 	for _, classInfo := range classes {
-		if classMethods, ok := classInfo[string(ClassMethods)].([]map[string]interface{}); ok {
+		if classMethods, ok := classInfo[string(models.ClassMethods)].([]map[string]interface{}); ok {
 			for _, method := range classMethods {
-				if name, ok := method[string(MethodName)].(string); ok && name == methodName {
+				if name, ok := method[string(models.MethodName)].(string); ok && name == methodName {
 					methods = append(methods, method)
 				}
 			}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
+	"github.com/winezer0/xsyntax/models"
 )
 
 func TestMultiLanguageParser(t *testing.T) {
@@ -14,7 +15,7 @@ func TestMultiLanguageParser(t *testing.T) {
 	err := logging.InitLogger(logging.NewLogConfig("", "", ""))
 
 	// 创建解析器配置
-	config := &analysis.ParserConfig{
+	config := &models.ParserConfig{
 		Workers: 4,
 	}
 
@@ -86,9 +87,9 @@ func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
 		if len(parsedInfo.ClassInfos) > 0 {
 			fmt.Println("\n类信息:")
 			for _, classInfo := range parsedInfo.ClassInfos {
-				fmt.Printf("- 类名: %s\n", classInfo[string(analysis.ClassName)])
-				fmt.Printf("  开始行: %d\n", classInfo[string(analysis.ClassStart)])
-				fmt.Printf("  结束行: %d\n", classInfo[string(analysis.ClassEnd)])
+				fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
+				fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
+				fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
 			}
 		}
 
@@ -96,9 +97,9 @@ func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
 		if len(parsedInfo.MethodInfos) > 0 {
 			fmt.Println("\n方法信息:")
 			for _, methodInfo := range parsedInfo.MethodInfos {
-				fmt.Printf("- 方法名: %s\n", methodInfo[string(analysis.MethodName)])
-				fmt.Printf("  开始行: %d\n", methodInfo[string(analysis.MethodStart)])
-				fmt.Printf("  结束行: %d\n", methodInfo[string(analysis.MethodEnd)])
+				fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
+				fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
+				fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
 			}
 		}
 	}
@@ -143,9 +144,9 @@ class UserController {
 	if len(parsedInfo.ClassInfos) > 0 {
 		fmt.Println("\n类信息:")
 		for _, classInfo := range parsedInfo.ClassInfos {
-			fmt.Printf("- 类名: %s\n", classInfo[string(analysis.ClassName)])
-			fmt.Printf("  开始行: %d\n", classInfo[string(analysis.ClassStart)])
-			fmt.Printf("  结束行: %d\n", classInfo[string(analysis.ClassEnd)])
+			fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
+			fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
+			fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
 		}
 	}
 
@@ -153,9 +154,9 @@ class UserController {
 	if len(parsedInfo.MethodInfos) > 0 {
 		fmt.Println("\n方法信息:")
 		for _, methodInfo := range parsedInfo.MethodInfos {
-			fmt.Printf("- 方法名: %s\n", methodInfo[string(analysis.MethodName)])
-			fmt.Printf("  开始行: %d\n", methodInfo[string(analysis.MethodStart)])
-			fmt.Printf("  结束行: %d\n", methodInfo[string(analysis.MethodEnd)])
+			fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
+			fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
+			fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
 		}
 	}
 }
@@ -209,9 +210,9 @@ public class Person {
 	if len(parsedInfo.ClassInfos) > 0 {
 		fmt.Println("\n类信息:")
 		for _, classInfo := range parsedInfo.ClassInfos {
-			fmt.Printf("- 类名: %s\n", classInfo[string(analysis.ClassName)])
-			fmt.Printf("  开始行: %d\n", classInfo[string(analysis.ClassStart)])
-			fmt.Printf("  结束行: %d\n", classInfo[string(analysis.ClassEnd)])
+			fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
+			fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
+			fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
 		}
 	}
 
@@ -219,9 +220,9 @@ public class Person {
 	if len(parsedInfo.MethodInfos) > 0 {
 		fmt.Println("\n方法信息:")
 		for _, methodInfo := range parsedInfo.MethodInfos {
-			fmt.Printf("- 方法名: %s\n", methodInfo[string(analysis.MethodName)])
-			fmt.Printf("  开始行: %d\n", methodInfo[string(analysis.MethodStart)])
-			fmt.Printf("  结束行: %d\n", methodInfo[string(analysis.MethodEnd)])
+			fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
+			fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
+			fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
 		}
 	}
 }

@@ -2,9 +2,11 @@ package analysis
 
 import (
 	"strings"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
-func NormalizeCallName(full string, lang LanguageType) (receiver string, funcName string, kind string) {
+func NormalizeCallName(full string, lang models.LanguageType) (receiver string, funcName string, kind string) {
 	s := strings.TrimSpace(full)
 	if s == "" {
 		return "", "", "local"
@@ -21,7 +23,7 @@ func NormalizeCallName(full string, lang LanguageType) (receiver string, funcNam
 	builtinPy := map[string]bool{"print": true, "len": true, "range": true, "str": true, "int": true, "list": true}
 	// classify
 	switch lang {
-	case Go:
+	case models.Go:
 		if builtinGo[funcName] {
 			kind = "builtin"
 		} else if receiver != "" {
@@ -29,7 +31,7 @@ func NormalizeCallName(full string, lang LanguageType) (receiver string, funcNam
 		} else {
 			kind = "local"
 		}
-	case Python:
+	case models.Python:
 		if builtinPy[funcName] {
 			kind = "builtin"
 		} else if receiver != "" {
@@ -37,7 +39,7 @@ func NormalizeCallName(full string, lang LanguageType) (receiver string, funcNam
 		} else {
 			kind = "local"
 		}
-	case JavaScript, TypeScript, Java, CSharp, PHP:
+	case models.JavaScript, models.TypeScript, models.Java, models.CSharp, models.PHP:
 		if receiver != "" {
 			kind = "external"
 		} else {

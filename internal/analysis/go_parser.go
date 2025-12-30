@@ -6,6 +6,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_go "github.com/tree-sitter/tree-sitter-go/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // GoLanguageParser Go语言解析器
@@ -40,7 +41,7 @@ func (p *GoLanguageParser) GetLanguage() *tree_sitter.Language { return p.langua
 func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"} }
 
 // ParseFile 解析文件
-func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*FileParseResult, error) {
+func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*models.FileParseResult, error) {
 	parser := tree_sitter.NewParser()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(sourceCode, nil)
@@ -60,13 +61,13 @@ func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*FileP
 	classes := p.AnalyzeClassInfos(root, sourceCode, deps)
 	vars := p.AnalyzeVariableInfos(root, sourceCode, deps)
 
-	parsedInfo := &ParsedInfo{
+	parsedInfo := &models.ParsedInfo{
 		MethodInfos:   methods,
 		ClassInfos:    classes,
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 // AnalyzeMethodInfos 分析方法信息
@@ -87,27 +88,27 @@ func (p *GoLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte
 			info := map[string]interface{}{}
 
 			if name := getChildByFieldName(&n, "name"); name != nil {
-				info[string(MethodName)] = getNodeText(name, src)
+				info[string(models.MethodName)] = getNodeText(name, src)
 			}
 
 			s := n.StartPosition()
 			e := n.EndPosition()
-			info[string(MethodStart)] = int(s.Row) + 1
-			info[string(MethodEnd)] = int(e.Row) + 1
+			info[string(models.MethodStart)] = int(s.Row) + 1
+			info[string(models.MethodEnd)] = int(e.Row) + 1
 
 			// 参数
 			if params := getChildByFieldName(&n, "parameters"); params != nil {
-				info[string(MethodParams)] = parseGoParams(params, src)
+				info[string(models.MethodParams)] = parseGoParams(params, src)
 			}
 
 			// 接收者/所属类型
 			if recv := getChildByFieldName(&n, "receiver"); recv != nil {
-				info[string(OtherKeys)] = getNodeText(recv, src)
+				info[string(models.OtherKeys)] = getNodeText(recv, src)
 			}
 
 			// 调用关系
-			info[string(MethodCalled)] = p.analyzeCalls(&n, src)
-			info[string(MethodUniqID)] = generateMethodID(info)
+			info[string(models.MethodCalled)] = p.analyzeCalls(&n, src)
+			info[string(models.MethodUniqID)] = generateMethodID(info)
 			res = append(res, info)
 		}
 	}
@@ -132,7 +133,7 @@ func (p *GoLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src []byte,
 			s := n.StartPosition()
 			e := n.EndPosition()
 			info := map[string]interface{}{}
-			info[string(ClassName)] = getNodeText(&n, src) // This might be wrong, n is type_spec, we want name
+			info[string(models.ClassName)] = getNodeText(&n, src) // This might be wrong, n is type_spec, we want name
 			// Fix: n is likely the captured node. The query captures `name` as @name and `struct` as @struct.
 			// But here we are iterating captures.
 			// Let's adjust to capture name specifically.
@@ -151,12 +152,12 @@ func (p *GoLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src []byte,
 				// Or we can just use the name node for name, and parent for range.
 				parent := n.Parent()
 				if parent != nil {
-					info[string(ClassName)] = getNodeText(&n, src)
+					info[string(models.ClassName)] = getNodeText(&n, src)
 					s = parent.StartPosition()
 					e = parent.EndPosition()
-					info[string(ClassStart)] = int(s.Row) + 1
-					info[string(ClassEnd)] = int(e.Row) + 1
-					info[string(ClassUniqID)] = generateClassID(info)
+					info[string(models.ClassStart)] = int(s.Row) + 1
+					info[string(models.ClassEnd)] = int(e.Row) + 1
+					info[string(models.ClassUniqID)] = generateClassID(info)
 					res = append(res, info)
 				}
 			}
@@ -195,11 +196,11 @@ func (p *GoLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, src []by
 				e := declNode.EndPosition()
 				info := map[string]interface{}{}
 				if nameNode != nil {
-					info[string(VarName)] = getNodeText(nameNode, src)
+					info[string(models.VarName)] = getNodeText(nameNode, src)
 				}
-				info[string(VarNameType)] = declNode.Kind()
-				info[string(VarStart)] = int(s.Row) + 1
-				info[string(VarEnd)] = int(e.Row) + 1
+				info[string(models.VarNameType)] = declNode.Kind()
+				info[string(models.VarStart)] = int(s.Row) + 1
+				info[string(models.VarEnd)] = int(e.Row) + 1
 				res = append(res, info)
 			}
 		}
@@ -230,11 +231,11 @@ func (p *GoLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, src []by
 				e := pnode.EndPosition()
 				info := map[string]interface{}{}
 				if pname != nil {
-					info[string(VarName)] = getNodeText(pname, src)
+					info[string(models.VarName)] = getNodeText(pname, src)
 				}
-				info[string(VarNameType)] = "parameter"
-				info[string(VarStart)] = int(s.Row) + 1
-				info[string(VarEnd)] = int(e.Row) + 1
+				info[string(models.VarNameType)] = "parameter"
+				info[string(models.VarStart)] = int(s.Row) + 1
+				info[string(models.VarEnd)] = int(e.Row) + 1
 				res = append(res, info)
 			}
 		}
@@ -314,7 +315,7 @@ func (p *GoLanguageParser) analyzeCalls(scope *tree_sitter.Node, src []byte) []m
 			s := callNode.StartPosition()
 			e := callNode.EndPosition()
 			nm := getNodeText(nameNode, src)
-			recv, fname, kind := NormalizeCallName(nm, Go)
+			recv, fname, kind := NormalizeCallName(nm, models.Go)
 			calls = append(calls, map[string]interface{}{
 				"name":       nm,
 				"func_name":  fname,
@@ -374,13 +375,13 @@ func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node, so
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(MethodType)] = "global_code"
-	methodInfo[string(MethodCalled)] = calls
-	methodInfo[string(MethodStart)] = 1
-	methodInfo[string(MethodEnd)] = int(rootNode.EndPosition().Row) + 1
-	methodInfo[string(MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(MethodVisibility)] = "public"
+	methodInfo[string(models.MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(models.MethodType)] = "global_code"
+	methodInfo[string(models.MethodCalled)] = calls
+	methodInfo[string(models.MethodStart)] = 1
+	methodInfo[string(models.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo[string(models.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(models.MethodVisibility)] = "public"
 	methodInfo["block_type"] = "top_level"
 
 	return methodInfo

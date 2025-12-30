@@ -1,4 +1,4 @@
-package analysis
+package models
 
 // 方法信息字段
 type MethodInfoField string
@@ -71,25 +71,25 @@ const (
 	VarIsPublic VarInfoField = "is_public"  // 是否公共变量
 )
 
-// PHPVisibility PHP可见性枚举
-type PHPVisibility string
+// Visibility  可见性枚举
+type Visibility string
 
-// PHP可见性常量
+// 可见性常量
 const (
-	VisibilityPublic    PHPVisibility = "public"    // 公共
-	VisibilityProtected PHPVisibility = "protected" // 保护
-	VisibilityPrivate   PHPVisibility = "private"   // 私有
+	VisibilityPublic    Visibility = "public"    // 公共
+	VisibilityPrivate   Visibility = "private"   // 私有
+	VisibilityProtected Visibility = "protected" // 保护
 )
 
-// PHPModifier PHP修饰符枚举
-type PHPModifier string
+// Modifier PHP修饰符枚举
+type Modifier string
 
-// PHP修饰符常量
+// 修饰符常量
 const (
-	ModifierPublic    PHPModifier = "public"    // 公共
-	ModifierProtected PHPModifier = "protected" // 保护
-	ModifierPrivate   PHPModifier = "private"   // 私有
-	ModifierStatic    PHPModifier = "static"    // 静态
-	ModifierAbstract  PHPModifier = "abstract"  // 抽象
-	ModifierFinal     PHPModifier = "final"     // 最终
+	ModifierPublic    Modifier = "public"    // 公共
+	ModifierProtected Modifier = "protected" // 保护
+	ModifierPrivate   Modifier = "private"   // 私有
+	ModifierStatic    Modifier = "static"    // 静态
+	ModifierAbstract  Modifier = "abstract"  // 抽象
+	ModifierFinal     Modifier = "final"     // 最终
 )

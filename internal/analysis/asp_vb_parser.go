@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // ASPVBLanguageParser 经典ASP最小解析（VBScript 函数/调用）
@@ -17,7 +18,7 @@ func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser
 func (p *ASPVBLanguageParser) GetLanguage() *tree_sitter.Language { return nil }
 func (p *ASPVBLanguageParser) GetFileExtensions() []string        { return []string{".asp"} }
 
-func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*FileParseResult, error) {
+func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
 	s := string(src)
 	methods := parseVBFunctions(s)
 	if aspStrict {
@@ -26,7 +27,7 @@ func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*FileParse
 		for i := range methods {
 			info := methods[i]
 			// 预置空调用列表
-			info[string(MethodCalled)] = []map[string]interface{}{}
+			info[string(models.MethodCalled)] = []map[string]interface{}{}
 		}
 		lines := regexp.MustCompile("\r?\n").Split(s, -1)
 		for li, line := range lines {
@@ -37,21 +38,21 @@ func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*FileParse
 					// 将调用附加到最后一个方法（近似）
 					if len(methods) > 0 {
 						last := methods[len(methods)-1]
-						arr, _ := last[string(MethodCalled)].([]map[string]interface{})
-						arr = append(arr, map[string]interface{}{"name": name, string(MethodStart): li + 1, string(MethodEnd): li + 1})
-						last[string(MethodCalled)] = arr
+						arr, _ := last[string(models.MethodCalled)].([]map[string]interface{})
+						arr = append(arr, map[string]interface{}{"name": name, string(models.MethodStart): li + 1, string(models.MethodEnd): li + 1})
+						last[string(models.MethodCalled)] = arr
 					}
 				}
 			}
 		}
 	}
-	parsedInfo := &ParsedInfo{
+	parsedInfo := &models.ParsedInfo{
 		MethodInfos:   methods,
 		ClassInfos:    nil,
 		VariableInfos: nil,
 		DependInfos:   map[string]interface{}{"language": "VBScript"},
 	}
-	return &FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 func (p *ASPVBLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
@@ -80,8 +81,8 @@ func parseVBFunctions(text string) []map[string]interface{} {
 	for i, line := range lines {
 		m := re.FindStringSubmatch(line)
 		if len(m) >= 4 {
-			info := map[string]interface{}{string(MethodName): m[3], string(MethodStart): i + 1, string(MethodEnd): i + 1}
-			info[string(MethodUniqID)] = generateMethodID(info)
+			info := map[string]interface{}{string(models.MethodName): m[3], string(models.MethodStart): i + 1, string(models.MethodEnd): i + 1}
+			info[string(models.MethodUniqID)] = generateMethodID(info)
 			res = append(res, info)
 		}
 	}

@@ -1,6 +1,10 @@
 package analysis
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/winezer0/xsyntax/models"
+)
 
 func TestAllParsersProvideLineNumbers(t *testing.T) {
 	cases := []struct {
@@ -26,22 +30,22 @@ func TestAllParsersProvideLineNumbers(t *testing.T) {
 		}
 		// check global methods and class methods if present
 		for _, m := range r.ParsedInfo.MethodInfos {
-			s, sOk := m[string(MethodStart)].(int)
-			e, eOk := m[string(MethodEnd)].(int)
+			s, sOk := m[string(models.MethodStart)].(int)
+			e, eOk := m[string(models.MethodEnd)].(int)
 			if !sOk || !eOk || s <= 0 || e < s {
 				t.Fatalf("%s method has no valid line info", c.name)
 			}
 		}
 		for _, cls := range r.ParsedInfo.ClassInfos {
-			cs, csOk := cls[string(ClassStart)].(int)
-			ce, ceOk := cls[string(ClassEnd)].(int)
+			cs, csOk := cls[string(models.ClassStart)].(int)
+			ce, ceOk := cls[string(models.ClassEnd)].(int)
 			if !csOk || !ceOk || cs <= 0 || ce < cs {
 				t.Fatalf("%s class has no valid line info", c.name)
 			}
-			if methods, ok := cls[string(ClassMethods)].([]map[string]interface{}); ok {
+			if methods, ok := cls[string(models.ClassMethods)].([]map[string]interface{}); ok {
 				for _, m := range methods {
-					s, sOk := m[string(MethodStart)].(int)
-					e, eOk := m[string(MethodEnd)].(int)
+					s, sOk := m[string(models.MethodStart)].(int)
+					e, eOk := m[string(models.MethodEnd)].(int)
 					if !sOk || !eOk || s <= 0 || e < s {
 						t.Fatalf("%s class method has no valid line info", c.name)
 					}

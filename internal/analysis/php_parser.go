@@ -6,6 +6,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_php "github.com/tree-sitter/tree-sitter-php/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
+	"github.com/winezer0/xsyntax/models"
 )
 
 // PHPLanguageParser PHP语言解析器
@@ -41,7 +42,7 @@ func (p *PHPLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析PHP文件
-func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*FileParseResult, error) {
+func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*models.FileParseResult, error) {
 	// 创建解析器
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
@@ -76,13 +77,13 @@ func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*File
 	variableInfos := p.AnalyzeVariableInfos(rootNode, sourceCode, dependentInfos)
 
 	// 返回解析结果
-	parsedInfo := &ParsedInfo{
+	parsedInfo := &models.ParsedInfo{
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,
 		DependInfos:   dependentInfos,
 	}
-	return &FileParseResult{
+	return &models.FileParseResult{
 		RelativePath: filePath,
 		ParsedInfo:   parsedInfo,
 	}, nil

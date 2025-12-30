@@ -7,6 +7,7 @@ import (
 	tsjs "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
 	tree_sitter_typescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
+	"github.com/winezer0/xsyntax/models"
 )
 
 type TypeScriptLanguageParser struct {
@@ -54,7 +55,7 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 func (p *TypeScriptLanguageParser) GetLanguage() *tree_sitter.Language { return p.language }
 func (p *TypeScriptLanguageParser) GetFileExtensions() []string        { return []string{".ts", ".tsx"} }
 
-func (p *TypeScriptLanguageParser) ParseFile(filePath string, src []byte) (*FileParseResult, error) {
+func (p *TypeScriptLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -73,7 +74,7 @@ func (p *TypeScriptLanguageParser) ParseFile(filePath string, src []byte) (*File
 	RewriteMethodIDs(filePath, methods)
 	classes := p.AnalyzeClassInfos(root, src, deps)
 	vars := p.AnalyzeVariableInfos(root, src, deps)
-	return &FileParseResult{RelativePath: filePath, ParsedInfo: &ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: &models.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
 }
 
 func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
@@ -114,11 +115,11 @@ func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, 
 			e := declNode.EndPosition()
 			info := map[string]interface{}{}
 			if nameNode != nil {
-				info[string(VarName)] = getNodeText(nameNode, src)
+				info[string(models.VarName)] = getNodeText(nameNode, src)
 			}
-			info[string(VarNameType)] = declNode.Kind()
-			info[string(VarStart)] = int(s.Row) + 1
-			info[string(VarEnd)] = int(e.Row) + 1
+			info[string(models.VarNameType)] = declNode.Kind()
+			info[string(models.VarStart)] = int(s.Row) + 1
+			info[string(models.VarEnd)] = int(e.Row) + 1
 			res = append(res, info)
 		}
 	}
@@ -168,7 +169,7 @@ func (p *TypeScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.
 		if callNode != nil && nameNode != nil {
 			if !p.isInsideFunctionOrClass(callNode) {
 				nm := getNodeText(nameNode, sourceCode)
-				recv, fname, kind := NormalizeCallName(nm, TypeScript)
+				recv, fname, kind := NormalizeCallName(nm, models.TypeScript)
 				calls = append(calls, map[string]interface{}{
 					"name":       nm,
 					"func_name":  fname,
@@ -186,13 +187,13 @@ func (p *TypeScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(MethodType)] = "global_code"
-	methodInfo[string(MethodCalled)] = calls
-	methodInfo[string(MethodStart)] = 1
-	methodInfo[string(MethodEnd)] = int(rootNode.EndPosition().Row) + 1
-	methodInfo[string(MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(MethodVisibility)] = "public"
+	methodInfo[string(models.MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(models.MethodType)] = "global_code"
+	methodInfo[string(models.MethodCalled)] = calls
+	methodInfo[string(models.MethodStart)] = 1
+	methodInfo[string(models.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo[string(models.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(models.MethodVisibility)] = "public"
 	methodInfo["block_type"] = "top_level"
 
 	return methodInfo

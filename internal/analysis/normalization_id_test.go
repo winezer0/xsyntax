@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"testing"
+
+	"github.com/winezer0/xsyntax/models"
 )
 
 func TestCallNormalizationAndIDRewrite_JS(t *testing.T) {
@@ -13,7 +15,7 @@ func TestCallNormalizationAndIDRewrite_JS(t *testing.T) {
 	}
 	// check method ids prefixed
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if id, ok := m[string(MethodUniqID)].(string); ok {
+		if id, ok := m[string(models.MethodUniqID)].(string); ok {
 			if len(id) < 9 || id[8] != '_' {
 				t.Errorf("id not prefixed with file hash: %s", id)
 			}
@@ -22,7 +24,7 @@ func TestCallNormalizationAndIDRewrite_JS(t *testing.T) {
 	// check global calls normalized
 	var global map[string]interface{}
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if n, _ := m[string(MethodName)].(string); n == "GLOBAL_CODE" {
+		if n, _ := m[string(models.MethodName)].(string); n == "GLOBAL_CODE" {
 			global = m
 			break
 		}
@@ -30,7 +32,7 @@ func TestCallNormalizationAndIDRewrite_JS(t *testing.T) {
 	if global == nil {
 		t.Fatalf("no GLOBAL_CODE found")
 	}
-	calls, _ := global[string(MethodCalled)].([]map[string]interface{})
+	calls, _ := global[string(models.MethodCalled)].([]map[string]interface{})
 	if len(calls) == 0 {
 		t.Fatalf("no calls in global")
 	}
@@ -55,7 +57,7 @@ func TestCallNormalizationAndIDRewrite_TS(t *testing.T) {
 	}
 	// id prefix
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if id, ok := m[string(MethodUniqID)].(string); ok {
+		if id, ok := m[string(models.MethodUniqID)].(string); ok {
 			if len(id) < 9 || id[8] != '_' {
 				t.Errorf("id not prefixed: %s", id)
 			}
@@ -76,7 +78,7 @@ func TestCallNormalizationAndIDRewrite_Py(t *testing.T) {
 	}
 	// id prefix
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if id, ok := m[string(MethodUniqID)].(string); ok {
+		if id, ok := m[string(models.MethodUniqID)].(string); ok {
 			if len(id) < 9 || id[8] != '_' {
 				t.Errorf("id not prefixed: %s", id)
 			}
@@ -97,7 +99,7 @@ func TestCallNormalizationAndIDRewrite_Go(t *testing.T) {
 	}
 	// id prefix
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if id, ok := m[string(MethodUniqID)].(string); ok {
+		if id, ok := m[string(models.MethodUniqID)].(string); ok {
 			if len(id) < 9 || id[8] != '_' {
 				t.Errorf("id not prefixed: %s", id)
 			}
@@ -110,7 +112,7 @@ func TestCallNormalizationAndIDRewrite_Go(t *testing.T) {
 	// calls normalized in some method
 	var fInfo map[string]interface{}
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if arr, ok := m[string(MethodCalled)].([]map[string]interface{}); ok && len(arr) > 0 {
+		if arr, ok := m[string(models.MethodCalled)].([]map[string]interface{}); ok && len(arr) > 0 {
 			fInfo = m
 			break
 		}
@@ -118,7 +120,7 @@ func TestCallNormalizationAndIDRewrite_Go(t *testing.T) {
 	if fInfo == nil {
 		t.Fatalf("no method with calls")
 	}
-	calls, _ := fInfo[string(MethodCalled)].([]map[string]interface{})
+	calls, _ := fInfo[string(models.MethodCalled)].([]map[string]interface{})
 	if len(calls) == 0 {
 		t.Fatalf("no calls in f")
 	}
@@ -143,7 +145,7 @@ func TestCallNormalizationAndIDRewrite_Java(t *testing.T) {
 	}
 	// id prefix
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if id, ok := m[string(MethodUniqID)].(string); ok {
+		if id, ok := m[string(models.MethodUniqID)].(string); ok {
 			if len(id) < 9 || id[8] != '_' {
 				t.Errorf("id not prefixed: %s", id)
 			}
@@ -152,7 +154,7 @@ func TestCallNormalizationAndIDRewrite_Java(t *testing.T) {
 	// calls normalized
 	var fInfo map[string]interface{}
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if n, _ := m[string(MethodName)].(string); n == "f" {
+		if n, _ := m[string(models.MethodName)].(string); n == "f" {
 			fInfo = m
 			break
 		}
@@ -160,7 +162,7 @@ func TestCallNormalizationAndIDRewrite_Java(t *testing.T) {
 	if fInfo == nil {
 		t.Fatalf("method f not found")
 	}
-	calls, _ := fInfo[string(MethodCalled)].([]map[string]interface{})
+	calls, _ := fInfo[string(models.MethodCalled)].([]map[string]interface{})
 	if len(calls) == 0 {
 		t.Fatalf("no calls in f")
 	}
