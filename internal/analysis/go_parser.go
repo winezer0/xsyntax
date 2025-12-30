@@ -1,0 +1,399 @@
+package analysis
+
+import (
+	"fmt"
+
+	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	tree_sitter_go "github.com/tree-sitter/tree-sitter-go/bindings/go"
+	"github.com/winezer0/xsyntax/internal/queries"
+)
+
+// GoLanguageParser Go语言解析器
+// 中文注释：用于解析Go文件的函数/方法、类(结构体)、变量与调用关系
+type GoLanguageParser struct {
+	language *tree_sitter.Language
+	query    *tree_sitter.Query
+	globalQ  *tree_sitter.Query
+}
+
+// NewGoLanguageParser 创建Go语言解析器
+func NewGoLanguageParser() *GoLanguageParser {
+	lang := tree_sitter.NewLanguage(tree_sitter_go.Language())
+	q, err := tree_sitter.NewQuery(lang, queries.GoQueryStrict)
+	if err != nil {
+		q, err = tree_sitter.NewQuery(lang, queries.GoQueryLight)
+		if err != nil {
+			panic(fmt.Sprintf("Failed to compile Go queries: %v", err))
+		}
+	}
+	gq, err := tree_sitter.NewQuery(lang, queries.GoGlobalCalls)
+	if err != nil {
+		panic(fmt.Sprintf("Failed to compile Go global call queries: %v", err))
+	}
+	return &GoLanguageParser{language: lang, query: q, globalQ: gq}
+}
+
+// GetLanguage 获取语言对象
+func (p *GoLanguageParser) GetLanguage() *tree_sitter.Language { return p.language }
+
+// GetFileExtensions 获取文件扩展名列表
+func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"} }
+
+// ParseFile 解析文件
+func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*FileParseResult, error) {
+	parser := tree_sitter.NewParser()
+	parser.SetLanguage(p.language)
+	tree := parser.Parse(sourceCode, nil)
+	if tree == nil {
+		return nil, fmt.Errorf("failed to parse Go file: %s", filePath)
+	}
+	defer tree.Close()
+
+	root := tree.RootNode()
+
+	deps := p.AnalyzeDependentInfos(root, sourceCode)
+	methods := p.AnalyzeMethodInfos(root, sourceCode, deps)
+	if globalCalls := p.AnalyzeGlobalCodeCalls(root, sourceCode); globalCalls != nil {
+		methods = append(methods, globalCalls)
+	}
+	RewriteMethodIDs(filePath, methods)
+	classes := p.AnalyzeClassInfos(root, sourceCode, deps)
+	vars := p.AnalyzeVariableInfos(root, sourceCode, deps)
+
+	parsedInfo := &ParsedInfo{
+		MethodInfos:   methods,
+		ClassInfos:    classes,
+		VariableInfos: vars,
+		DependInfos:   deps,
+	}
+	return &FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+}
+
+// AnalyzeMethodInfos 分析方法信息
+func (p *GoLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	var res []map[string]interface{}
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+
+	matches := cursor.Matches(p.query, root, src)
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		for _, capture := range match.Captures {
+			n := capture.Node
+			names := p.query.CaptureNames()
+			cname := names[capture.Index]
+			if cname != "function.def" && cname != "method.def" {
+				continue
+			}
+			info := map[string]interface{}{}
+
+			if name := getChildByFieldName(&n, "name"); name != nil {
+				info[string(MethodName)] = getNodeText(name, src)
+			}
+
+			s := n.StartPosition()
+			e := n.EndPosition()
+			info[string(MethodStart)] = int(s.Row) + 1
+			info[string(MethodEnd)] = int(e.Row) + 1
+
+			// 参数
+			if params := getChildByFieldName(&n, "parameters"); params != nil {
+				info[string(MethodParams)] = parseGoParams(params, src)
+			}
+
+			// 接收者/所属类型
+			if recv := getChildByFieldName(&n, "receiver"); recv != nil {
+				info[string(OtherKeys)] = getNodeText(recv, src)
+			}
+
+			// 调用关系
+			info[string(MethodCalled)] = p.analyzeCalls(&n, src)
+			info[string(MethodUniqID)] = generateMethodID(info)
+			res = append(res, info)
+		}
+	}
+	return res
+}
+
+// AnalyzeClassInfos 结构体视为类
+func (p *GoLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	var res []map[string]interface{}
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+
+	matches := cursor.Matches(p.query, root, src)
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		for _, capture := range match.Captures {
+			n := capture.Node
+			names := p.query.CaptureNames()
+			cname := names[capture.Index]
+			if cname != "struct.name" {
+				continue
+			}
+			s := n.StartPosition()
+			e := n.EndPosition()
+			info := map[string]interface{}{}
+			info[string(ClassName)] = getNodeText(&n, src) // This might be wrong, n is type_spec, we want name
+			// Fix: n is likely the captured node. The query captures `name` as @name and `struct` as @struct.
+			// But here we are iterating captures.
+			// Let's adjust to capture name specifically.
+
+			// Re-evaluating query strategy:
+			// The original code was:
+			// for _, c := range m.Captures { n := c.Node; ... info[ClassName] = getNodeText(n, src) }
+			// The query was `(type_spec name: (type_identifier) @name type: (struct_type) @struct)`
+			// This captures both name and struct body. We probably only want the type_spec or just the name for the class info?
+			// Usually ClassInfo represents the whole class definition.
+
+			// Let's check capture name
+			captureName := p.query.CaptureNames()[capture.Index]
+			if captureName == "name" {
+				// We found the name, but we need the parent type_spec for start/end?
+				// Or we can just use the name node for name, and parent for range.
+				parent := n.Parent()
+				if parent != nil {
+					info[string(ClassName)] = getNodeText(&n, src)
+					s = parent.StartPosition()
+					e = parent.EndPosition()
+					info[string(ClassStart)] = int(s.Row) + 1
+					info[string(ClassEnd)] = int(e.Row) + 1
+					info[string(ClassUniqID)] = generateClassID(info)
+					res = append(res, info)
+				}
+			}
+		}
+	}
+	return res
+}
+
+// AnalyzeVariableInfos 变量信息
+func (p *GoLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	var res []map[string]interface{}
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+
+	// 1) 捕获 var/const 声明中的标识符
+	qVars, err := tree_sitter.NewQuery(p.language, `(var_declaration (var_spec name: (identifier) @name) @decl)
+        (const_declaration (const_spec name: (identifier) @name) @decl)`)
+	if err == nil {
+		matches := cursor.Matches(qVars, root, src)
+		for match := matches.Next(); match != nil; match = matches.Next() {
+			var nameNode *tree_sitter.Node
+			var declNode *tree_sitter.Node
+			for _, c := range match.Captures {
+				cname := qVars.CaptureNames()[c.Index]
+				if cname == "name" {
+					n := c.Node
+					nameNode = &n
+				}
+				if cname == "decl" {
+					n := c.Node
+					declNode = &n
+				}
+			}
+			if declNode != nil {
+				s := declNode.StartPosition()
+				e := declNode.EndPosition()
+				info := map[string]interface{}{}
+				if nameNode != nil {
+					info[string(VarName)] = getNodeText(nameNode, src)
+				}
+				info[string(VarNameType)] = declNode.Kind()
+				info[string(VarStart)] = int(s.Row) + 1
+				info[string(VarEnd)] = int(e.Row) + 1
+				res = append(res, info)
+			}
+		}
+		qVars.Close()
+	}
+
+	// 2) 捕获函数参数作为变量
+	qParams, err2 := tree_sitter.NewQuery(p.language, `(function_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @pname) @p) @plist)
+        (method_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @pname) @p) @plist)`)
+	if err2 == nil {
+		matches := cursor.Matches(qParams, root, src)
+		for match := matches.Next(); match != nil; match = matches.Next() {
+			var pname *tree_sitter.Node
+			var pnode *tree_sitter.Node
+			for _, c := range match.Captures {
+				cname := qParams.CaptureNames()[c.Index]
+				if cname == "pname" {
+					n := c.Node
+					pname = &n
+				}
+				if cname == "p" {
+					n := c.Node
+					pnode = &n
+				}
+			}
+			if pnode != nil {
+				s := pnode.StartPosition()
+				e := pnode.EndPosition()
+				info := map[string]interface{}{}
+				if pname != nil {
+					info[string(VarName)] = getNodeText(pname, src)
+				}
+				info[string(VarNameType)] = "parameter"
+				info[string(VarStart)] = int(s.Row) + 1
+				info[string(VarEnd)] = int(e.Row) + 1
+				res = append(res, info)
+			}
+		}
+		qParams.Close()
+	}
+	return res
+}
+
+// AnalyzeDependentInfos 依赖信息（imports）
+func (p *GoLanguageParser) AnalyzeDependentInfos(root *tree_sitter.Node, src []byte) map[string]interface{} {
+	deps := make(map[string]interface{})
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+
+	var imports []string
+	matches := cursor.Matches(p.query, root, src)
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		for _, capture := range match.Captures {
+			names := p.query.CaptureNames()
+			if names[capture.Index] == "import.path" {
+				imports = append(imports, getNodeText(&capture.Node, src))
+			}
+		}
+	}
+	deps["imports"] = CleanImports(imports)
+	return deps
+}
+
+// parseGoParams 解析Go参数列表
+func parseGoParams(node *tree_sitter.Node, src []byte) []map[string]interface{} {
+	var ps []map[string]interface{}
+	for i := 0; i < int(node.ChildCount()); i++ {
+		ch := node.Child(uint(i))
+		if ch.Kind() == "parameter_declaration" {
+			nm := getChildByFieldName(ch, "name")
+			tp := getChildByFieldName(ch, "type")
+			p := map[string]interface{}{}
+			if nm != nil {
+				p["name"] = getNodeText(nm, src)
+			}
+			if tp != nil {
+				p["type"] = getNodeText(tp, src)
+			}
+			ps = append(ps, p)
+		}
+	}
+	return ps
+}
+
+// analyzeGoCalls 解析调用表达式
+func (p *GoLanguageParser) analyzeCalls(scope *tree_sitter.Node, src []byte) []map[string]interface{} {
+	var calls []map[string]interface{}
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+	// Local query for call expressions
+	q, err := tree_sitter.NewQuery(p.language, `(call_expression function: (_) @name) @call`)
+	if err != nil {
+		return nil
+	}
+	defer q.Close()
+	matches := cursor.Matches(q, scope, src)
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		var nameNode *tree_sitter.Node
+		var callNode *tree_sitter.Node
+		for _, capture := range match.Captures {
+			cname := q.CaptureNames()[capture.Index]
+			if cname == "name" {
+				n := capture.Node
+				nameNode = &n
+			}
+			if cname == "call" {
+				n := capture.Node
+				callNode = &n
+			}
+		}
+		if callNode != nil && nameNode != nil {
+			s := callNode.StartPosition()
+			e := callNode.EndPosition()
+			nm := getNodeText(nameNode, src)
+			recv, fname, kind := NormalizeCallName(nm, Go)
+			calls = append(calls, map[string]interface{}{
+				"name":       nm,
+				"func_name":  fname,
+				"receiver":   recv,
+				"call_kind":  kind,
+				"start_line": int(s.Row) + 1,
+				"end_line":   int(e.Row) + 1,
+			})
+		}
+	}
+	return calls
+}
+
+// AnalyzeGlobalCodeCalls 分析全局代码调用 (Top-level variable initialization)
+func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node, sourceCode []byte) map[string]interface{} {
+	var calls []map[string]interface{}
+
+	// Query for calls in var/const declarations at source_file level
+	// We want to capture calls that are children of var_spec/const_spec which are children of var_declaration/const_declaration which are children of source_file
+	// Or simply search for all calls and filter by parent type.
+
+	query := p.globalQ
+
+	cursor := tree_sitter.NewQueryCursor()
+	defer cursor.Close()
+
+	matches := cursor.Matches(query, rootNode, sourceCode)
+
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		var callNode *tree_sitter.Node
+		var nameNode *tree_sitter.Node
+
+		for _, capture := range match.Captures {
+			cname := query.CaptureNames()[capture.Index]
+			if cname == "call" {
+				n := capture.Node
+				callNode = &n
+			} else if cname == "name" {
+				n := capture.Node
+				nameNode = &n
+			}
+		}
+
+		if callNode != nil && nameNode != nil {
+			if !p.isInsideFunction(callNode) {
+				calls = append(calls, map[string]interface{}{
+					"name":       getNodeText(nameNode, sourceCode),
+					"start_line": int(callNode.StartPosition().Row) + 1,
+					"end_line":   int(callNode.EndPosition().Row) + 1,
+				})
+			}
+		}
+	}
+
+	if len(calls) == 0 {
+		return nil
+	}
+
+	methodInfo := make(map[string]interface{})
+	methodInfo[string(MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(MethodType)] = "global_code"
+	methodInfo[string(MethodCalled)] = calls
+	methodInfo[string(MethodStart)] = 1
+	methodInfo[string(MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo[string(MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(MethodVisibility)] = "public"
+	methodInfo["block_type"] = "top_level"
+
+	return methodInfo
+}
+
+func (p *GoLanguageParser) isInsideFunction(node *tree_sitter.Node) bool {
+	curr := node.Parent()
+	for curr != nil {
+		t := curr.Kind()
+		if t == "function_declaration" || t == "method_declaration" || t == "func_literal" {
+			return true
+		}
+		curr = curr.Parent()
+	}
+	return false
+}

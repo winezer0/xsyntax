@@ -3,13 +3,13 @@ package syntax
 import (
 	"fmt"
 
-	"github.com/winezer0/xsyntax/internal/analyser"
+	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
 )
 
-func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*analyser.ParsedInfo, error) {
+func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*analysis.ParsedInfo, error) {
 	// 创建解析器配置，默认开启缓存
-	parserConfig := &analyser.ParserConfig{
+	parserConfig := &analysis.ParserConfig{
 		ProjectName: ProjectName,
 		ProjectPath: ProjectPath,
 		Workers:     Workers,
@@ -18,7 +18,7 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 
 	// 创建多语言解析器
 	logging.Infof("create grammar parser...")
-	parserInstance, err := analyser.NewMultiLanguageParser(parserConfig)
+	parserInstance, err := analysis.NewMultiLanguageParser(parserConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create grammar parser error: %v", err)
 	}
@@ -31,7 +31,7 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 	}
 
 	// 构建解析结果映射
-	parsedInfos := make(map[string]*analyser.ParsedInfo)
+	parsedInfos := make(map[string]*analysis.ParsedInfo)
 	for _, result := range parseResults {
 		if result.Error == nil {
 			parsedInfos[result.RelativePath] = result.ParsedInfo

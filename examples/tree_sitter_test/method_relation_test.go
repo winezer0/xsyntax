@@ -3,7 +3,7 @@ package test
 import (
 	"fmt"
 
-	"github.com/winezer0/xsyntax/internal/analyser"
+	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
 
 	"os"
@@ -99,7 +99,7 @@ abstract class BaseModel {
 	}
 
 	// 创建PHP解析器
-	phpParser := analyser.NewPHPLanguageParser()
+	phpParser := analysis.NewPHPLanguageParser()
 	if phpParser == nil {
 		fmt.Printf("创建PHP解析器失败\n")
 		return
@@ -113,12 +113,12 @@ abstract class BaseModel {
 	}
 
 	// 创建解析结果映射
-	parsedInfos := map[string]*analyser.ParsedInfo{
+	parsedInfos := map[string]*analysis.ParsedInfo{
 		tempFile: fileResult.ParsedInfo,
 	}
 
 	// 构建方法关系映射
-	relationBuilder := analyser.NewMethodRelationBuilder()
+	relationBuilder := analysis.NewMethodRelationBuilder()
 	relationMap := relationBuilder.BuildMethodRelationMap(parsedInfos)
 
 	// 修补被调用函数信息

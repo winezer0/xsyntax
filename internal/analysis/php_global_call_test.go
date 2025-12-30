@@ -1,0 +1,68 @@
+package analysis
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestAnalyzeGlobalCodeCalls(t *testing.T) {
+	// Initialize parser (this relies on xqueries package being correct)
+	parser := NewPHPLanguageParser()
+
+	code := `<?php
+    function foo() {}
+    
+    foo();
+    $obj = new Bar();
+    $obj->method();
+    `
+
+	res, err := parser.ParseFile("test.php", []byte(code))
+	if err != nil {
+		t.Fatalf("ParseFile failed: %v", err)
+	}
+
+	// Check global method
+	found := false
+	for _, m := range res.ParsedInfo.MethodInfos {
+		if name, ok := m["name"].(string); ok && name == "GLOBAL_CODE" {
+			found = true
+			called, ok := m["called_methods"].([]map[string]interface{})
+			if !ok {
+				t.Error("called_methods not found or invalid type")
+				return
+			}
+
+			// We expect foo(), Bar, method
+			// Check count roughly or names
+			// Note: "new Bar()" might capture "Bar" as call.name
+			// "foo()" -> "foo"
+			// "$obj->method()" -> "method"
+			expected := []string{"foo", "Bar", "method"}
+
+			// Verify names exist
+			for _, exp := range expected {
+				foundCall := false
+				for _, call := range called {
+					if cname, ok := call["name"].(string); ok && strings.Contains(cname, exp) {
+						foundCall = true
+						break
+					}
+				}
+				if !foundCall {
+					t.Errorf("Expected call containing '%s' not found. Got: %v", exp, called)
+				}
+			}
+		}
+	}
+
+	if !found {
+		var names []string
+		for _, m := range res.ParsedInfo.MethodInfos {
+			if n, ok := m["name"].(string); ok {
+				names = append(names, n)
+			}
+		}
+		t.Errorf("GLOBAL_CODE method info not found. Found methods: %v", names)
+	}
+}

@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analyser"
+	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
 )
 
@@ -91,7 +91,7 @@ class BaseModel {
 	defer os.Remove(testFile)
 
 	// 创建解析器配置
-	config := &analyser.ParserConfig{
+	config := &analysis.ParserConfig{
 		ProjectName: "test_mapping",
 		ProjectPath: ".",
 		Workers:     1,
@@ -99,7 +99,7 @@ class BaseModel {
 	}
 
 	// 创建PHP解析器
-	phpParser, err := analyser.NewPHPParser(config)
+	phpParser, err := analysis.NewPHPParser(config)
 	if err != nil {
 		fmt.Printf("❌ 创建PHP解析器失败: %v\n", err)
 		return
@@ -118,7 +118,7 @@ class BaseModel {
 
 	// 构建映射关系
 	fmt.Println("🔗 构建映射关系...")
-	mapBuilder := analyser.NewMapBuilder()
+	mapBuilder := analysis.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
 
 	// 测试映射功能
@@ -131,7 +131,7 @@ class BaseModel {
 		methods := mappingResult.GetMethodsByName(methodName)
 		fmt.Printf("   方法 '%s': 找到 %d 个\n", methodName, len(methods))
 		for i, method := range methods {
-			if name, ok := method[string(analyser.MethodName)].(string); ok {
+			if name, ok := method[string(analysis.MethodName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}
@@ -144,7 +144,7 @@ class BaseModel {
 		classes := mappingResult.GetClassesByName(className)
 		fmt.Printf("   类 '%s': 找到 %d 个\n", className, len(classes))
 		for i, class := range classes {
-			if name, ok := class[string(analyser.ClassName)].(string); ok {
+			if name, ok := class[string(analysis.ClassName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}
@@ -157,7 +157,7 @@ class BaseModel {
 		classes := mappingResult.GetClassesByNamespace(namespace)
 		fmt.Printf("   命名空间 '%s': 找到 %d 个类\n", namespace, len(classes))
 		for i, class := range classes {
-			if name, ok := class[string(analyser.ClassName)].(string); ok {
+			if name, ok := class[string(analysis.ClassName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}

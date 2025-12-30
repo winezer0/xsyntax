@@ -1,0 +1,179 @@
+package analysis
+
+import (
+	"regexp"
+	"strconv"
+
+	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	tshtml "github.com/tree-sitter/tree-sitter-html/bindings/go"
+	"github.com/winezer0/xsyntax/internal/queries"
+)
+
+// ASPXLanguageParser 解析 .aspx/.ascx 文件：提取代码块与语言指令，然后转交C#或VB解析
+// 中文注释：最常见语法支持：C# 代码块与 code-behind
+type ASPXLanguageParser struct{ language *tree_sitter.Language }
+
+var aspxStrict bool = true
+
+func NewASPXLanguageParser() *ASPXLanguageParser {
+	return &ASPXLanguageParser{language: tree_sitter.NewLanguage(tshtml.Language())}
+}
+func (p *ASPXLanguageParser) GetLanguage() *tree_sitter.Language { return p.language }
+func (p *ASPXLanguageParser) GetFileExtensions() []string        { return []string{".aspx", ".ascx"} }
+
+func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*FileParseResult, error) {
+	lang := detectAspxLanguage(string(src))
+	blocks := extractAspxCodeBlocks(string(src))
+	var methods, classes, vars []map[string]interface{}
+	deps := map[string]interface{}{"language": lang}
+	for i, b := range blocks {
+		m := map[string]interface{}{
+			string(MethodName):  "block_" + strconv.Itoa(i+1),
+			string(MethodStart): i + 1,
+			string(MethodEnd):   i + 1,
+		}
+		if aspxStrict {
+			m["snippet"] = b
+		}
+		methods = append(methods, m)
+	}
+	// 识别数据绑定与表达式块
+	bindMatches := regexp.MustCompile(`(?s)<%#\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(src), -1)
+	for i, idx := range bindMatches {
+		start := idx[0]
+		end := idx[1]
+		text := string(src[start:end])
+		m := map[string]interface{}{
+			string(MethodName):  "bind_" + strconv.Itoa(i+1),
+			string(MethodStart): pointFromByteOffset(src, start),
+			string(MethodEnd):   pointFromByteOffset(src, end),
+		}
+		if aspxStrict {
+			m["snippet"] = text
+		}
+		methods = append(methods, m)
+	}
+	exprMatches := regexp.MustCompile(`(?s)<%=\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(src), -1)
+	for i, idx := range exprMatches {
+		start := idx[0]
+		end := idx[1]
+		text := string(src[start:end])
+		m := map[string]interface{}{
+			string(MethodName):  "expr_" + strconv.Itoa(i+1),
+			string(MethodStart): pointFromByteOffset(src, start),
+			string(MethodEnd):   pointFromByteOffset(src, end),
+		}
+		if aspxStrict {
+			m["snippet"] = text
+		}
+		methods = append(methods, m)
+	}
+	// 使用 HTML grammar 的查询尝试捕获包含 <% %> 的文本区域
+	q, err := tree_sitter.NewQuery(p.language, queries.HTMLQueryStrict)
+	if err != nil {
+		q, _ = tree_sitter.NewQuery(p.language, queries.HTMLQueryLight)
+	}
+	if q != nil {
+		cur := tree_sitter.NewQueryCursor()
+		defer cur.Close()
+		parser := tree_sitter.NewParser()
+		defer parser.Close()
+		parser.SetLanguage(p.language)
+		tree := parser.Parse(src, nil)
+		if tree != nil {
+			defer tree.Close()
+			root := tree.RootNode()
+			matches := cur.Matches(q, root, src)
+			for m := matches.Next(); m != nil; m = matches.Next() {
+				for _, cap := range m.Captures {
+					text := cap.Node.Utf8Text(src)
+					if hasAspxBlock(text) {
+						methods = append(methods, map[string]interface{}{
+							string(MethodName):  "html_block",
+							string(MethodStart): int(cap.Node.StartPosition().Row) + 1,
+							string(MethodEnd):   int(cap.Node.EndPosition().Row) + 1,
+							"snippet":           text,
+						})
+					}
+				}
+			}
+		}
+		q.Close()
+	}
+	parsedInfo := &ParsedInfo{
+		MethodInfos:   methods,
+		ClassInfos:    classes,
+		VariableInfos: vars,
+		DependInfos:   deps,
+	}
+	return &FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+}
+
+func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+func (p *ASPXLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+func (p *ASPXLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+func (p *ASPXLanguageParser) AnalyzeDependentInfos(root *tree_sitter.Node, src []byte) map[string]interface{} {
+	info := map[string]interface{}{}
+	info["language"] = detectAspxLanguage(string(src))
+	inherits := regexp.MustCompile(`(?i)<%\@\s*Page[^%]*Inherits\s*=\s*"([^"]+)"`).FindStringSubmatch(string(src))
+	if len(inherits) > 1 {
+		info["inherits"] = inherits[1]
+	}
+	master := regexp.MustCompile(`(?i)<%\@\s*Page[^%]*MasterPageFile\s*=\s*"([^"]+)"`).FindStringSubmatch(string(src))
+	if len(master) > 1 {
+		info["master"] = master[1]
+	}
+	return info
+}
+
+// AnalyzeGlobalCodeCalls 分析全局代码调用 (ASPX中通常是嵌入的代码块，已由ParseFile处理)
+func (p *ASPXLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node, sourceCode []byte) map[string]interface{} {
+	return nil
+}
+
+// detectAspxLanguage 检测页面语言
+func detectAspxLanguage(text string) string {
+	re := regexp.MustCompile(`(?i)\<%\@\s*Page[^%]*Language\s*=\s*"([A-Za-z#]+)"`) // 中文注释：匹配Page指令
+	m := re.FindStringSubmatch(text)
+	if len(m) > 1 {
+		return m[1]
+	}
+	return ""
+}
+
+// extractAspxCodeBlocks 提取 <% ... %> 块
+func extractAspxCodeBlocks(text string) []string {
+	re := regexp.MustCompile(`(?s)\<%([^%]+)%\>`) // 中文注释：跨行匹配
+	var blocks []string
+	ms := re.FindAllStringSubmatch(text, -1)
+	for _, m := range ms {
+		if len(m) > 1 {
+			blocks = append(blocks, m[1])
+		}
+	}
+	return blocks
+}
+
+func hasAspxBlock(text string) bool {
+	re := regexp.MustCompile(`(?s)\<%[^%]*%\>`)
+	return re.MatchString(text)
+}
+
+func pointFromByteOffset(src []byte, byteOffset int) int {
+	if byteOffset <= 0 {
+		return 1
+	}
+	nl := 1
+	for i := 0; i < len(src) && i < byteOffset; i++ {
+		if src[i] == '\n' {
+			nl++
+		}
+	}
+	return nl
+}

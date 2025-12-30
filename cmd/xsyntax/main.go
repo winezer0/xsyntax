@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/winezer0/xsyntax/internal/analyser"
+	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/internal/utils"
 
@@ -32,13 +32,13 @@ type Options struct {
 
 	ExPathDirs []string `long:"expathdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
 	Languages  []string `long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
-
-	OutputDir string `short:"o" long:"output-dir" description:"输出目录" default:"output"`
+	OutputDir  string   `short:"o" long:"output-dir" description:"输出目录" default:"output"`
 
 	// 日志配置
 	LogFile       string `long:"lf" description:"日志文件路径(默认仅输出到控制台)" default:""`
 	LogLevel      string `long:"ll" description:"日志级别: debug/info/warn/error" default:"info" choice:"debug" choice:"info" choice:"warn" choice:"error"`
 	ConsoleFormat string `long:"lc" description:"控制台日志格式, 支持T(time),L(level),C(caller),F(func),M(消息), 为空或off时关闭" default:"L C M"`
+	Version       bool   `short:"v" long:"version" description:"show version"`
 }
 
 // validateOptions 验证命令行参数
@@ -79,6 +79,13 @@ func main() {
 	}
 	defer logging.Sync()
 
+	// 新增：判断是否需要显示版本信息
+	if opts.Version {
+		fmt.Printf("%s version %s\n", AppName, AppVersion)
+		fmt.Printf("Build Date: %s\n", BuildDate)
+		os.Exit(0) // 显示后退出，不执行后续逻辑
+	}
+
 	// 语言列表、忽略目录支持逗号拆分
 	if len(opts.Languages) == 1 && opts.Languages[0] != "" && utils.ContainsComma(opts.Languages[0]) {
 		opts.Languages = utils.SplitComma(opts.Languages[0])
@@ -112,7 +119,7 @@ func main() {
 	}
 
 	// 创建解析器配置
-	config := &analyser.ParserConfig{
+	config := &analysis.ParserConfig{
 		ProjectName: opts.ProjectName,
 		ProjectPath: projectPath,
 		Workers:     opts.Workers,
@@ -121,7 +128,7 @@ func main() {
 	}
 
 	// 创建多语言解析器
-	xparser, err := analyser.NewMultiLanguageParser(config)
+	xparser, err := analysis.NewMultiLanguageParser(config)
 	if err != nil {
 		logging.Errorf("创建解析器失败: %v", err)
 		os.Exit(1)
@@ -130,8 +137,8 @@ func main() {
 	startTime := time.Now()
 	logging.Infof("开始解析项目...")
 
-	parsedInfos := make(map[string]*analyser.ParsedInfo)
-	var parseResults []*analyser.FileParseResult
+	parsedInfos := make(map[string]*analysis.ParsedInfo)
+	var parseResults []*analysis.FileParseResult
 	if utils.FileExists(projectPath) {
 		content, err := os.ReadFile(projectPath)
 		if err != nil {
@@ -145,7 +152,7 @@ func main() {
 		}
 		fileBase := filepath.Base(projectPath)
 		parsedInfos[fileBase] = info
-		parseResults = []*analyser.FileParseResult{{RelativePath: fileBase, ParsedInfo: info, Error: nil}}
+		parseResults = []*analysis.FileParseResult{{RelativePath: fileBase, ParsedInfo: info, Error: nil}}
 	} else {
 		pr, err := xparser.ParseProject(config.ProjectPath)
 		if err != nil {
@@ -160,7 +167,7 @@ func main() {
 
 	// 构建映射关系
 	logging.Infof("开始构建映射关系...")
-	mapBuilder := analyser.NewMapBuilder()
+	mapBuilder := analysis.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
 
 	totalTime := time.Since(startTime)
@@ -179,7 +186,7 @@ func main() {
 }
 
 // printStatistics 打印统计信息
-func printStatistics(parsedInfos map[string]*analyser.ParsedInfo, mappingResult *analyser.MappingResult, totalTime time.Duration) {
+func printStatistics(parsedInfos map[string]*analysis.ParsedInfo, mappingResult *analysis.MappingResult, totalTime time.Duration) {
 	totalFiles := len(parsedInfos)
 	totalMethods := 0
 	totalClasses := 0
@@ -219,7 +226,7 @@ func printStatistics(parsedInfos map[string]*analyser.ParsedInfo, mappingResult 
 }
 
 // saveResults 保存解析结果到文件
-func saveResults(parsedInfos map[string]*analyser.ParsedInfo, mappingResult *analyser.MappingResult, projectName, outputDir string) error {
+func saveResults(parsedInfos map[string]*analysis.ParsedInfo, mappingResult *analysis.MappingResult, projectName, outputDir string) error {
 	logging.Infof("正在保存解析结果到: %s", outputDir)
 
 	// 分离不同类型的信息
