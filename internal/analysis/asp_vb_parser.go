@@ -4,7 +4,7 @@ import (
 	"regexp"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // ASPVBLanguageParser 经典ASP最小解析（VBScript 函数/调用）
@@ -18,7 +18,7 @@ func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser
 func (p *ASPVBLanguageParser) GetLanguage() *tree_sitter.Language { return nil }
 func (p *ASPVBLanguageParser) GetFileExtensions() []string        { return []string{".asp"} }
 
-func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
+func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*symodels.FileParseResult, error) {
 	s := string(src)
 	methods := parseVBFunctions(s)
 	if aspStrict {
@@ -27,7 +27,7 @@ func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*models.Fi
 		for i := range methods {
 			info := methods[i]
 			// 预置空调用列表
-			info[string(models.MethodCalled)] = []map[string]interface{}{}
+			info[string(symodels.MethodCalled)] = []map[string]interface{}{}
 		}
 		lines := regexp.MustCompile("\r?\n").Split(s, -1)
 		for li, line := range lines {
@@ -38,21 +38,21 @@ func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*models.Fi
 					// 将调用附加到最后一个方法（近似）
 					if len(methods) > 0 {
 						last := methods[len(methods)-1]
-						arr, _ := last[string(models.MethodCalled)].([]map[string]interface{})
-						arr = append(arr, map[string]interface{}{"name": name, string(models.MethodStart): li + 1, string(models.MethodEnd): li + 1})
-						last[string(models.MethodCalled)] = arr
+						arr, _ := last[string(symodels.MethodCalled)].([]map[string]interface{})
+						arr = append(arr, map[string]interface{}{"name": name, string(symodels.MethodStart): li + 1, string(symodels.MethodEnd): li + 1})
+						last[string(symodels.MethodCalled)] = arr
 					}
 				}
 			}
 		}
 	}
-	parsedInfo := &models.ParsedInfo{
+	parsedInfo := &symodels.ParsedInfo{
 		MethodInfos:   methods,
 		ClassInfos:    nil,
 		VariableInfos: nil,
 		DependInfos:   map[string]interface{}{"language": "VBScript"},
 	}
-	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &symodels.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 func (p *ASPVBLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
@@ -81,8 +81,8 @@ func parseVBFunctions(text string) []map[string]interface{} {
 	for i, line := range lines {
 		m := re.FindStringSubmatch(line)
 		if len(m) >= 4 {
-			info := map[string]interface{}{string(models.MethodName): m[3], string(models.MethodStart): i + 1, string(models.MethodEnd): i + 1}
-			info[string(models.MethodUniqID)] = generateMethodID(info)
+			info := map[string]interface{}{string(symodels.MethodName): m[3], string(symodels.MethodStart): i + 1, string(symodels.MethodEnd): i + 1}
+			info[string(symodels.MethodUniqID)] = generateMethodID(info)
 			res = append(res, info)
 		}
 	}

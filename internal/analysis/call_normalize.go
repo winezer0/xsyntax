@@ -3,10 +3,10 @@ package analysis
 import (
 	"strings"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
-func NormalizeCallName(full string, lang models.LanguageType) (receiver string, funcName string, kind string) {
+func NormalizeCallName(full string, lang symodels.LanguageType) (receiver string, funcName string, kind string) {
 	s := strings.TrimSpace(full)
 	if s == "" {
 		return "", "", "local"
@@ -23,7 +23,7 @@ func NormalizeCallName(full string, lang models.LanguageType) (receiver string, 
 	builtinPy := map[string]bool{"print": true, "len": true, "range": true, "str": true, "int": true, "list": true}
 	// classify
 	switch lang {
-	case models.Go:
+	case symodels.Go:
 		if builtinGo[funcName] {
 			kind = "builtin"
 		} else if receiver != "" {
@@ -31,7 +31,7 @@ func NormalizeCallName(full string, lang models.LanguageType) (receiver string, 
 		} else {
 			kind = "local"
 		}
-	case models.Python:
+	case symodels.Python:
 		if builtinPy[funcName] {
 			kind = "builtin"
 		} else if receiver != "" {
@@ -39,7 +39,7 @@ func NormalizeCallName(full string, lang models.LanguageType) (receiver string, 
 		} else {
 			kind = "local"
 		}
-	case models.JavaScript, models.TypeScript, models.Java, models.CSharp, models.PHP:
+	case symodels.JavaScript, symodels.TypeScript, symodels.Java, symodels.CSharp, symodels.PHP:
 		if receiver != "" {
 			kind = "external"
 		} else {

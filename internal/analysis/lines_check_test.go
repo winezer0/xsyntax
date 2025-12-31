@@ -3,7 +3,7 @@ package analysis
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestAllParsersProvideLineNumbers(t *testing.T) {
@@ -30,22 +30,22 @@ func TestAllParsersProvideLineNumbers(t *testing.T) {
 		}
 		// check global methods and class methods if present
 		for _, m := range r.ParsedInfo.MethodInfos {
-			s, sOk := m[string(models.MethodStart)].(int)
-			e, eOk := m[string(models.MethodEnd)].(int)
+			s, sOk := m[string(symodels.MethodStart)].(int)
+			e, eOk := m[string(symodels.MethodEnd)].(int)
 			if !sOk || !eOk || s <= 0 || e < s {
 				t.Fatalf("%s method has no valid line info", c.name)
 			}
 		}
 		for _, cls := range r.ParsedInfo.ClassInfos {
-			cs, csOk := cls[string(models.ClassStart)].(int)
-			ce, ceOk := cls[string(models.ClassEnd)].(int)
+			cs, csOk := cls[string(symodels.ClassStart)].(int)
+			ce, ceOk := cls[string(symodels.ClassEnd)].(int)
 			if !csOk || !ceOk || cs <= 0 || ce < cs {
 				t.Fatalf("%s class has no valid line info", c.name)
 			}
-			if methods, ok := cls[string(models.ClassMethods)].([]map[string]interface{}); ok {
+			if methods, ok := cls[string(symodels.ClassMethods)].([]map[string]interface{}); ok {
 				for _, m := range methods {
-					s, sOk := m[string(models.MethodStart)].(int)
-					e, eOk := m[string(models.MethodEnd)].(int)
+					s, sOk := m[string(symodels.MethodStart)].(int)
+					e, eOk := m[string(symodels.MethodEnd)].(int)
 					if !sOk || !eOk || s <= 0 || e < s {
 						t.Fatalf("%s class method has no valid line info", c.name)
 					}

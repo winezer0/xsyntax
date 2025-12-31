@@ -5,7 +5,7 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 
 	"os"
 	"testing"
@@ -114,7 +114,7 @@ abstract class BaseModel {
 	}
 
 	// 创建解析结果映射
-	parsedInfos := map[string]*models.ParsedInfo{
+	parsedInfos := map[string]*symodels.ParsedInfo{
 		tempFile: fileResult.ParsedInfo,
 	}
 

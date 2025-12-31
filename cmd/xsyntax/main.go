@@ -12,7 +12,7 @@ import (
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/internal/utils"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 
 	"github.com/jessevdk/go-flags"
 )
@@ -120,7 +120,7 @@ func main() {
 	}
 
 	// 创建解析器配置
-	config := &models.ParserConfig{
+	config := &symodels.ParserConfig{
 		ProjectName: opts.ProjectName,
 		ProjectPath: projectPath,
 		Workers:     opts.Workers,
@@ -138,8 +138,8 @@ func main() {
 	startTime := time.Now()
 	logging.Infof("开始解析项目...")
 
-	parsedInfos := make(map[string]*models.ParsedInfo)
-	var parseResults []*models.FileParseResult
+	parsedInfos := make(map[string]*symodels.ParsedInfo)
+	var parseResults []*symodels.FileParseResult
 	if utils.FileExists(projectPath) {
 		content, err := os.ReadFile(projectPath)
 		if err != nil {
@@ -153,7 +153,7 @@ func main() {
 		}
 		fileBase := filepath.Base(projectPath)
 		parsedInfos[fileBase] = info
-		parseResults = []*models.FileParseResult{{RelativePath: fileBase, ParsedInfo: info, Error: nil}}
+		parseResults = []*symodels.FileParseResult{{RelativePath: fileBase, ParsedInfo: info, Error: nil}}
 	} else {
 		pr, err := xparser.ParseProject(config.ProjectPath)
 		if err != nil {
@@ -187,7 +187,7 @@ func main() {
 }
 
 // printStatistics 打印统计信息
-func printStatistics(parsedInfos map[string]*models.ParsedInfo, mappingResult *analysis.MappingResult, totalTime time.Duration) {
+func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *analysis.MappingResult, totalTime time.Duration) {
 	totalFiles := len(parsedInfos)
 	totalMethods := 0
 	totalClasses := 0
@@ -227,7 +227,7 @@ func printStatistics(parsedInfos map[string]*models.ParsedInfo, mappingResult *a
 }
 
 // saveResults 保存解析结果到文件
-func saveResults(parsedInfos map[string]*models.ParsedInfo, mappingResult *analysis.MappingResult, projectName, outputDir string) error {
+func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *analysis.MappingResult, projectName, outputDir string) error {
 	logging.Infof("正在保存解析结果到: %s", outputDir)
 
 	// 分离不同类型的信息

@@ -7,7 +7,7 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestMapping(t *testing.T) {
@@ -92,7 +92,7 @@ class BaseModel {
 	defer os.Remove(testFile)
 
 	// 创建解析器配置
-	config := &models.ParserConfig{
+	config := &symodels.ParserConfig{
 		ProjectName: "test_mapping",
 		ProjectPath: ".",
 		Workers:     1,
@@ -132,7 +132,7 @@ class BaseModel {
 		methods := mappingResult.GetMethodsByName(methodName)
 		fmt.Printf("   方法 '%s': 找到 %d 个\n", methodName, len(methods))
 		for i, method := range methods {
-			if name, ok := method[string(models.MethodName)].(string); ok {
+			if name, ok := method[string(symodels.MethodName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}
@@ -145,7 +145,7 @@ class BaseModel {
 		classes := mappingResult.GetClassesByName(className)
 		fmt.Printf("   类 '%s': 找到 %d 个\n", className, len(classes))
 		for i, class := range classes {
-			if name, ok := class[string(models.ClassName)].(string); ok {
+			if name, ok := class[string(symodels.ClassName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}
@@ -158,7 +158,7 @@ class BaseModel {
 		classes := mappingResult.GetClassesByNamespace(namespace)
 		fmt.Printf("   命名空间 '%s': 找到 %d 个类\n", namespace, len(classes))
 		for i, class := range classes {
-			if name, ok := class[string(models.ClassName)].(string); ok {
+			if name, ok := class[string(symodels.ClassName)].(string); ok {
 				fmt.Printf("     %d. %s\n", i+1, name)
 			}
 		}

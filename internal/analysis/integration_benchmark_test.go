@@ -3,7 +3,7 @@ package analysis
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // TestMultiLanguageIntegration 多语言集成测试
@@ -24,7 +24,7 @@ func H(){}`)
 	pcs := NewCSharpLanguageParser()
 	rcs, _ := pcs.ParseFile("a.cs", cs)
 
-	infos := map[string]*models.ParsedInfo{
+	infos := map[string]*symodels.ParsedInfo{
 		"a.php":  rphp.ParsedInfo,
 		"a.java": rjava.ParsedInfo,
 		"a.go":   rgo.ParsedInfo,

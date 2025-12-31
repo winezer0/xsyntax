@@ -3,14 +3,14 @@ package analysis
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestSupportedLanguagesContainsAll(t *testing.T) {
 	langs := SupportedLanguages()
-	want := map[models.LanguageType]bool{
-		models.PHP: true, models.Java: true, models.Go: true, models.CSharp: true,
-		models.ASPX: true, models.ASP: true, models.JavaScript: true, models.TypeScript: true, models.Python: true,
+	want := map[symodels.LanguageType]bool{
+		symodels.PHP: true, symodels.Java: true, symodels.Go: true, symodels.CSharp: true,
+		symodels.ASPX: true, symodels.ASP: true, symodels.JavaScript: true, symodels.TypeScript: true, symodels.Python: true,
 	}
 	if len(langs) != len(want) {
 		t.Fatalf("unexpected languages count: %d", len(langs))

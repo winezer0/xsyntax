@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // LanguageParser 语言解析器接口
@@ -16,7 +16,7 @@ type LanguageParser interface {
 	GetFileExtensions() []string
 
 	// ParseFile 解析文件
-	ParseFile(filePath string, sourceCode []byte) (*models.FileParseResult, error)
+	ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error)
 
 	// AnalyzeMethodInfos 分析方法信息
 	AnalyzeMethodInfos(rootNode *tree_sitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{}
@@ -35,21 +35,21 @@ type LanguageParser interface {
 }
 
 // NewLanguageParser 创建指定语言的解析器
-func NewLanguageParser(langType models.LanguageType) (LanguageParser, error) {
+func NewLanguageParser(langType symodels.LanguageType) (LanguageParser, error) {
 	switch langType {
-	case models.PHP:
+	case symodels.PHP:
 		return NewPHPLanguageParser(), nil
-	case models.Java:
+	case symodels.Java:
 		return NewJavaLanguageParser(), nil
-	case models.Go:
+	case symodels.Go:
 		return NewGoLanguageParser(), nil
-	case models.CSharp:
+	case symodels.CSharp:
 		return NewCSharpLanguageParser(), nil
-	case models.JavaScript:
+	case symodels.JavaScript:
 		return NewJavaScriptLanguageParser(), nil
-	case models.TypeScript:
+	case symodels.TypeScript:
 		return NewTypeScriptLanguageParser(), nil
-	case models.Python:
+	case symodels.Python:
 		return NewPythonLanguageParser(), nil
 	default:
 		return nil, fmt.Errorf("不支持的语言类型: %s", langType)

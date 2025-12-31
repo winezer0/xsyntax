@@ -1,31 +1,31 @@
 package syntax
 
 import (
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
-func GetGlobalExecutableBlocks(parsed *models.ParsedInfo) []BlockInfo {
+func GetGlobalExecutableBlocks(parsed *symodels.ParsedInfo) []BlockInfo {
 	if parsed == nil {
 		return nil
 	}
 	var ranges [][2]int
 	for _, m := range parsed.MethodInfos {
-		s, _ := m[string(models.MethodStart)].(int)
-		e, _ := m[string(models.MethodEnd)].(int)
+		s, _ := m[string(symodels.MethodStart)].(int)
+		e, _ := m[string(symodels.MethodEnd)].(int)
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
 	}
 	for _, c := range parsed.ClassInfos {
-		s, _ := c[string(models.ClassStart)].(int)
-		e, _ := c[string(models.ClassEnd)].(int)
+		s, _ := c[string(symodels.ClassStart)].(int)
+		e, _ := c[string(symodels.ClassEnd)].(int)
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
-		if methods, ok := c[string(models.ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := c[string(symodels.ClassMethods)].([]map[string]interface{}); ok {
 			for _, m := range methods {
-				s, _ := m[string(models.MethodStart)].(int)
-				e, _ := m[string(models.MethodEnd)].(int)
+				s, _ := m[string(symodels.MethodStart)].(int)
+				e, _ := m[string(symodels.MethodEnd)].(int)
 				if s > 0 && e >= s {
 					ranges = append(ranges, [2]int{s, e})
 				}
@@ -47,14 +47,14 @@ func GetGlobalExecutableBlocks(parsed *models.ParsedInfo) []BlockInfo {
 	// derive file from first method/class if available
 	file := ""
 	for _, m := range parsed.MethodInfos {
-		if f, ok := m[string(models.MethodFile)].(string); ok && f != "" {
+		if f, ok := m[string(symodels.MethodFile)].(string); ok && f != "" {
 			file = f
 			break
 		}
 	}
 	if file == "" {
 		for _, c := range parsed.ClassInfos {
-			if f, ok := c[string(models.MethodFile)].(string); ok && f != "" {
+			if f, ok := c[string(symodels.MethodFile)].(string); ok && f != "" {
 				file = f
 				break
 			}

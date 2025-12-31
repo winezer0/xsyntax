@@ -8,7 +8,7 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_php "github.com/tree-sitter/tree-sitter-php/bindings/go"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // PHPParser PHP解析器结构体
@@ -21,7 +21,7 @@ type PHPParser struct {
 }
 
 // NewPHPParser 创建新的PHP项目解析器
-func NewPHPParser(config *models.ParserConfig) (*PHPParser, error) {
+func NewPHPParser(config *symodels.ParserConfig) (*PHPParser, error) {
 	lang := tree_sitter.NewLanguage(tree_sitter_php.LanguagePHP())
 	parser := tree_sitter.NewParser()
 	parser.SetLanguage(lang)
@@ -35,8 +35,8 @@ func NewPHPParser(config *models.ParserConfig) (*PHPParser, error) {
 }
 
 // Analyze 分析项目
-func (p *PHPParser) Analyze(config *models.ParserConfig) (map[string]*models.ParsedInfo, error) {
-	parsedInfos := make(map[string]*models.ParsedInfo)
+func (p *PHPParser) Analyze(config *symodels.ParserConfig) (map[string]*symodels.ParsedInfo, error) {
+	parsedInfos := make(map[string]*symodels.ParsedInfo)
 	languageParser := NewPHPLanguageParser()
 	fileExts := languageParser.GetFileExtensions()
 

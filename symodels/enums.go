@@ -1,4 +1,4 @@
-package models
+package symodels
 
 // 方法信息字段
 type MethodInfoField string

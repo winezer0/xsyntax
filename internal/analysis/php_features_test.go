@@ -5,7 +5,7 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_php "github.com/tree-sitter/tree-sitter-php/bindings/go"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // TestPHPFeatures 测试PHP解析器的新特性
@@ -56,11 +56,11 @@ class UserManager {
 	// 验证构造函数
 	constructFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "__construct" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "__construct" {
 			constructFound = true
 
 			// 验证MethodType
-			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeConstruct {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeConstruct {
 				t.Errorf("Constructor should have MethodType 'construct', got %v", mType)
 			}
 		}
@@ -72,14 +72,14 @@ class UserManager {
 	// 验证返回类型
 	returnTypeFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "getUser" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "getUser" {
 			returnTypeFound = true
 
 			if rType, ok := m["return_type"].(string); !ok || rType != "string" {
 				t.Errorf("getUser should have return_type 'string', got %v", rType)
 			}
 
-			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeClass {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeClass {
 				t.Errorf("getUser should have MethodType 'class', got %v", mType)
 			}
 		}
@@ -91,10 +91,10 @@ class UserManager {
 	// 验证方法调用
 	callFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "createUser" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "createUser" {
 			callFound = true
 
-			calls, ok := m[string(models.MethodCalled)].([]map[string]interface{})
+			calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{})
 			if !ok {
 				t.Errorf("createUser should have calls")
 				continue

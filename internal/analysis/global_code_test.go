@@ -4,20 +4,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestMultiLanguageGlobalCodeExtraction(t *testing.T) {
 	tests := []struct {
 		name          string
-		lang          models.LanguageType
+		lang          symodels.LanguageType
 		code          string
 		expectedCalls []string // Calls expected in GLOBAL_CODE
 		excludedCalls []string // Calls expected NOT to be in GLOBAL_CODE (but present in code)
 	}{
 		{
 			name: "Python - Top level vs Function",
-			lang: models.Python,
+			lang: symodels.Python,
 			code: `
 import os
 print("top_level")
@@ -35,7 +35,7 @@ if __name__ == "__main__":
 		},
 		{
 			name: "JavaScript - Top level vs Function",
-			lang: models.JavaScript,
+			lang: symodels.JavaScript,
 			code: `
 console.log("top");
 function test() {
@@ -54,7 +54,7 @@ new A();
 		},
 		{
 			name: "TypeScript - Top level",
-			lang: models.TypeScript,
+			lang: symodels.TypeScript,
 			code: `
 console.log("ts_top");
 const x: number = 1;
@@ -67,7 +67,7 @@ foo();
 		},
 		{
 			name: "Java - Static Block",
-			lang: models.Java,
+			lang: symodels.Java,
 			code: `
 public class Test {
     static {
@@ -85,7 +85,7 @@ public class Test {
 		},
 		{
 			name: "Go - Global Var Init",
-			lang: models.Go,
+			lang: symodels.Go,
 			code: `
 package main
 import "fmt"
@@ -116,7 +116,7 @@ func main() {
 			// Find GLOBAL_CODE method
 			var globalMethod map[string]interface{}
 			for _, m := range res.ParsedInfo.MethodInfos {
-				if name, ok := m[string(models.MethodName)].(string); ok && name == "GLOBAL_CODE" {
+				if name, ok := m[string(symodels.MethodName)].(string); ok && name == "GLOBAL_CODE" {
 					globalMethod = m
 					break
 				}
@@ -126,7 +126,7 @@ func main() {
 				if globalMethod == nil {
 					t.Fatalf("Expected GLOBAL_CODE but found none")
 				}
-				called, _ := globalMethod[string(models.MethodCalled)].([]map[string]interface{})
+				called, _ := globalMethod[string(symodels.MethodCalled)].([]map[string]interface{})
 
 				// Verify expected calls are present
 				for _, exp := range tt.expectedCalls {

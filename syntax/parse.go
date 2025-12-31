@@ -5,12 +5,12 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
-func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*models.ParsedInfo, error) {
+func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*symodels.ParsedInfo, error) {
 	// 创建解析器配置，默认开启缓存
-	parserConfig := &models.ParserConfig{
+	parserConfig := &symodels.ParserConfig{
 		ProjectName: ProjectName,
 		ProjectPath: ProjectPath,
 		Workers:     Workers,
@@ -32,7 +32,7 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 	}
 
 	// 构建解析结果映射
-	parsedInfos := make(map[string]*models.ParsedInfo)
+	parsedInfos := make(map[string]*symodels.ParsedInfo)
 	for _, result := range parseResults {
 		if result.Error == nil {
 			parsedInfos[result.RelativePath] = result.ParsedInfo

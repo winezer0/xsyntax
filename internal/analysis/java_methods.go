@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // AnalyzeMethodInfos 分析Java方法信息
@@ -36,20 +36,20 @@ func parseJavaMethodInfo(node *tree_sitter.Node, sourceCode []byte, dependentInf
 	// 获取方法名
 	nameNode := getChildByFieldName(node, "name")
 	if nameNode != nil {
-		methodInfo[string(models.MethodName)] = getNodeText(nameNode, sourceCode)
+		methodInfo[string(symodels.MethodName)] = getNodeText(nameNode, sourceCode)
 	}
 
 	// 获取位置信息
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	methodInfo[string(models.MethodStart)] = int(startPos.Row) + 1
-	methodInfo[string(models.MethodEnd)] = int(endPos.Row) + 1
+	methodInfo[string(symodels.MethodStart)] = int(startPos.Row) + 1
+	methodInfo[string(symodels.MethodEnd)] = int(endPos.Row) + 1
 
 	// 获取参数信息
 	parametersNode := getChildByFieldName(node, "parameters")
 	if parametersNode != nil {
 		parameters := parseJavaParameters(parametersNode, sourceCode)
-		methodInfo[string(models.MethodParams)] = parameters
+		methodInfo[string(symodels.MethodParams)] = parameters
 	}
 
 	// 获取返回类型
@@ -63,34 +63,34 @@ func parseJavaMethodInfo(node *tree_sitter.Node, sourceCode []byte, dependentInf
 	methodInfo["is_constructor"] = isConstructor
 
 	// 设置方法类型
-	methodType := models.MethodTypeGeneral
+	methodType := symodels.MethodTypeGeneral
 	if isConstructor {
-		methodType = models.MethodTypeConstruct
+		methodType = symodels.MethodTypeConstruct
 	}
-	methodInfo[string(models.MethodType)] = methodType
+	methodInfo[string(symodels.MethodType)] = methodType
 
 	// 获取修饰符
 	modifiers := parseJavaModifiers(node, sourceCode)
-	methodInfo[string(models.MethodModifiers)] = modifiers
+	methodInfo[string(symodels.MethodModifiers)] = modifiers
 
 	// 判断修饰符
 	for _, modifier := range modifiers {
 		if modifier == "static" {
-			methodInfo[string(models.MethodIsStatic)] = true
+			methodInfo[string(symodels.MethodIsStatic)] = true
 		} else if modifier == "abstract" {
-			methodInfo[string(models.MethodIsAbstract)] = true
+			methodInfo[string(symodels.MethodIsAbstract)] = true
 		} else if modifier == "public" {
-			methodInfo[string(models.MethodIsPublic)] = true
+			methodInfo[string(symodels.MethodIsPublic)] = true
 		}
 	}
 
 	// 分析方法调用关系
 	// 为了使用统一DSL查询，这里通过解析器实例进行调用捕获
 	jp := NewJavaLanguageParser()
-	methodInfo[string(models.MethodCalled)] = jp.analyzeCalls(node, sourceCode)
+	methodInfo[string(symodels.MethodCalled)] = jp.analyzeCalls(node, sourceCode)
 
 	// 生成唯一ID
-	methodInfo[string(models.MethodUniqID)] = generateMethodID(methodInfo)
+	methodInfo[string(symodels.MethodUniqID)] = generateMethodID(methodInfo)
 
 	return methodInfo
 }
@@ -140,7 +140,7 @@ func (p *JavaLanguageParser) analyzeCalls(scope *tree_sitter.Node, src []byte) [
 			if name == "call.name" {
 				n := c.Node
 				nm := getNodeText(&n, src)
-				recv, fname, kind := NormalizeCallName(nm, models.Java)
+				recv, fname, kind := NormalizeCallName(nm, symodels.Java)
 				calls = append(calls, map[string]interface{}{
 					"name":       nm,
 					"func_name":  fname,
@@ -157,7 +157,7 @@ func (p *JavaLanguageParser) analyzeCalls(scope *tree_sitter.Node, src []byte) [
 
 // generateMethodID 生成方法唯一ID
 func generateMethodID(methodInfo map[string]interface{}) string {
-	name, _ := methodInfo[string(models.MethodName)].(string)
-	start, _ := methodInfo[string(models.MethodStart)].(int)
+	name, _ := methodInfo[string(symodels.MethodName)].(string)
+	start, _ := methodInfo[string(symodels.MethodStart)].(int)
 	return fmt.Sprintf("method_%s_%d", name, start)
 }

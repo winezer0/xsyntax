@@ -6,7 +6,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_c_sharp "github.com/tree-sitter/tree-sitter-c_sharp/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // CSharpLanguageParser C#语言解析器
@@ -40,7 +40,7 @@ func (p *CSharpLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析文件
-func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
+func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*symodels.FileParseResult, error) {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -61,14 +61,14 @@ func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*models.F
 	variableInfos := p.AnalyzeVariableInfos(rootNode, src, nil)
 	dependInfos := p.AnalyzeDependentInfos(rootNode, src)
 
-	parsedInfo := &models.ParsedInfo{
+	parsedInfo := &symodels.ParsedInfo{
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,
 		DependInfos:   dependInfos,
 	}
 
-	return &models.FileParseResult{
+	return &symodels.FileParseResult{
 		RelativePath: filePath,
 		ParsedInfo:   parsedInfo,
 	}, nil
@@ -94,13 +94,13 @@ func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []
 			case "method.def":
 				tn := n
 				defNode = &tn
-				info[string(models.MethodType)] = models.MethodTypeGeneral
+				info[string(symodels.MethodType)] = symodels.MethodTypeGeneral
 			case "constructor.def":
 				tn := n
 				defNode = &tn
-				info[string(models.MethodType)] = models.MethodTypeConstruct
+				info[string(symodels.MethodType)] = symodels.MethodTypeConstruct
 			case "method.name", "constructor.name":
-				info[string(models.MethodName)] = getNodeText(&n, src)
+				info[string(symodels.MethodName)] = getNodeText(&n, src)
 			case "param.name":
 				pNames = append(pNames, getNodeText(&n, src))
 			case "param.type":
@@ -111,11 +111,11 @@ func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []
 		if defNode != nil {
 			s := defNode.StartPosition()
 			e := defNode.EndPosition()
-			info[string(models.MethodStart)] = int(s.Row) + 1
-			info[string(models.MethodEnd)] = int(e.Row) + 1
+			info[string(symodels.MethodStart)] = int(s.Row) + 1
+			info[string(symodels.MethodEnd)] = int(e.Row) + 1
 			// 返回类型
 			if ret := getChildByFieldName(defNode, "type"); ret != nil {
-				info[string(models.MethodReturns)] = getNodeText(ret, src)
+				info[string(symodels.MethodReturns)] = getNodeText(ret, src)
 			}
 			// 参数组合为 name/type 结构
 			if len(pNames) > 0 || len(pTypes) > 0 {
@@ -134,15 +134,15 @@ func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []
 					}
 					params = append(params, map[string]interface{}{"name": nval, "type": tval})
 				}
-				info[string(models.MethodParams)] = params
+				info[string(symodels.MethodParams)] = params
 			}
 			body := getChildByFieldName(defNode, "body")
 			if body != nil {
-				info[string(models.MethodCalled)] = p.analyzeCalls(body, src)
+				info[string(symodels.MethodCalled)] = p.analyzeCalls(body, src)
 			} else {
-				info[string(models.MethodCalled)] = []map[string]interface{}{}
+				info[string(symodels.MethodCalled)] = []map[string]interface{}{}
 			}
-			info[string(models.MethodUniqID)] = generateCSharpMethodID(info)
+			info[string(symodels.MethodUniqID)] = generateCSharpMethodID(info)
 			methods = append(methods, info)
 		}
 	}
@@ -207,7 +207,7 @@ func (p *CSharpLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src []b
 				classInfo["start_line"] = int(node.StartPosition().Row) + 1
 				classInfo["end_line"] = int(node.EndPosition().Row) + 1
 			} else if captureName == "class.name" || captureName == "interface.name" || captureName == "struct.name" || captureName == "enum.name" {
-				classInfo[string(models.ClassName)] = getNodeText(&node, src)
+				classInfo[string(symodels.ClassName)] = getNodeText(&node, src)
 			}
 		}
 		if len(classInfo) > 0 {
@@ -234,7 +234,7 @@ func (p *CSharpLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, src 
 				varInfo["start_line"] = int(node.StartPosition().Row) + 1
 				varInfo["end_line"] = int(node.EndPosition().Row) + 1
 			} else if captureName == "field.name" || captureName == "property.name" {
-				varInfo[string(models.VarName)] = getNodeText(&node, src)
+				varInfo[string(symodels.VarName)] = getNodeText(&node, src)
 			}
 		}
 		if len(varInfo) > 0 {
@@ -280,7 +280,7 @@ func (p *CSharpLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node
 
 // generateCSharpMethodID 生成方法唯一ID
 func generateCSharpMethodID(methodInfo map[string]interface{}) string {
-	name, _ := methodInfo[string(models.MethodName)].(string)
-	start, _ := methodInfo[string(models.MethodStart)].(int)
+	name, _ := methodInfo[string(symodels.MethodName)].(string)
+	start, _ := methodInfo[string(symodels.MethodStart)].(int)
 	return fmt.Sprintf("method_%s_%d", name, start)
 }

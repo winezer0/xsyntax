@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // TestJavaFeatures 测试Java解析器的新特性
@@ -50,11 +50,11 @@ public class TestClass {
 	// 验证构造函数
 	constructorFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "TestClass" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "TestClass" {
 			constructorFound = true
 
 			// 验证MethodType
-			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeConstruct {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeConstruct {
 				t.Errorf("Constructor should have MethodType 'construct', got %v", mType)
 			}
 
@@ -71,14 +71,14 @@ public class TestClass {
 	// 验证返回类型
 	returnTypeFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "getMessage" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "getMessage" {
 			returnTypeFound = true
 
 			if rType, ok := m["return_type"].(string); !ok || rType != "String" {
 				t.Errorf("getMessage should have return_type 'String', got %v", rType)
 			}
 
-			if mType, ok := m[string(models.MethodType)].(string); !ok || mType != models.MethodTypeGeneral {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeGeneral {
 				t.Errorf("getMessage should have MethodType 'general', got %v", mType)
 			}
 		}
@@ -90,10 +90,10 @@ public class TestClass {
 	// 验证方法调用
 	callFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "doSomething" {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "doSomething" {
 			callFound = true
 
-			calls, ok := m[string(models.MethodCalled)].([]map[string]interface{})
+			calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{})
 			if !ok {
 				t.Errorf("doSomething should have calls")
 				continue

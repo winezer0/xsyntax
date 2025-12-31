@@ -7,7 +7,7 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestMultiLanguageParser(t *testing.T) {
@@ -15,7 +15,7 @@ func TestMultiLanguageParser(t *testing.T) {
 	err := logging.InitLogger(logging.NewLogConfig("", "", ""))
 
 	// 创建解析器配置
-	config := &models.ParserConfig{
+	config := &symodels.ParserConfig{
 		Workers: 4,
 	}
 
@@ -87,9 +87,9 @@ func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
 		if len(parsedInfo.ClassInfos) > 0 {
 			fmt.Println("\n类信息:")
 			for _, classInfo := range parsedInfo.ClassInfos {
-				fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
-				fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
-				fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
+				fmt.Printf("- 类名: %s\n", classInfo[string(symodels.ClassName)])
+				fmt.Printf("  开始行: %d\n", classInfo[string(symodels.ClassStart)])
+				fmt.Printf("  结束行: %d\n", classInfo[string(symodels.ClassEnd)])
 			}
 		}
 
@@ -97,9 +97,9 @@ func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
 		if len(parsedInfo.MethodInfos) > 0 {
 			fmt.Println("\n方法信息:")
 			for _, methodInfo := range parsedInfo.MethodInfos {
-				fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
-				fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
-				fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
+				fmt.Printf("- 方法名: %s\n", methodInfo[string(symodels.MethodName)])
+				fmt.Printf("  开始行: %d\n", methodInfo[string(symodels.MethodStart)])
+				fmt.Printf("  结束行: %d\n", methodInfo[string(symodels.MethodEnd)])
 			}
 		}
 	}
@@ -144,9 +144,9 @@ class UserController {
 	if len(parsedInfo.ClassInfos) > 0 {
 		fmt.Println("\n类信息:")
 		for _, classInfo := range parsedInfo.ClassInfos {
-			fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
-			fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
-			fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
+			fmt.Printf("- 类名: %s\n", classInfo[string(symodels.ClassName)])
+			fmt.Printf("  开始行: %d\n", classInfo[string(symodels.ClassStart)])
+			fmt.Printf("  结束行: %d\n", classInfo[string(symodels.ClassEnd)])
 		}
 	}
 
@@ -154,9 +154,9 @@ class UserController {
 	if len(parsedInfo.MethodInfos) > 0 {
 		fmt.Println("\n方法信息:")
 		for _, methodInfo := range parsedInfo.MethodInfos {
-			fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
-			fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
-			fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
+			fmt.Printf("- 方法名: %s\n", methodInfo[string(symodels.MethodName)])
+			fmt.Printf("  开始行: %d\n", methodInfo[string(symodels.MethodStart)])
+			fmt.Printf("  结束行: %d\n", methodInfo[string(symodels.MethodEnd)])
 		}
 	}
 }
@@ -210,9 +210,9 @@ public class Person {
 	if len(parsedInfo.ClassInfos) > 0 {
 		fmt.Println("\n类信息:")
 		for _, classInfo := range parsedInfo.ClassInfos {
-			fmt.Printf("- 类名: %s\n", classInfo[string(models.ClassName)])
-			fmt.Printf("  开始行: %d\n", classInfo[string(models.ClassStart)])
-			fmt.Printf("  结束行: %d\n", classInfo[string(models.ClassEnd)])
+			fmt.Printf("- 类名: %s\n", classInfo[string(symodels.ClassName)])
+			fmt.Printf("  开始行: %d\n", classInfo[string(symodels.ClassStart)])
+			fmt.Printf("  结束行: %d\n", classInfo[string(symodels.ClassEnd)])
 		}
 	}
 
@@ -220,9 +220,9 @@ public class Person {
 	if len(parsedInfo.MethodInfos) > 0 {
 		fmt.Println("\n方法信息:")
 		for _, methodInfo := range parsedInfo.MethodInfos {
-			fmt.Printf("- 方法名: %s\n", methodInfo[string(models.MethodName)])
-			fmt.Printf("  开始行: %d\n", methodInfo[string(models.MethodStart)])
-			fmt.Printf("  结束行: %d\n", methodInfo[string(models.MethodEnd)])
+			fmt.Printf("- 方法名: %s\n", methodInfo[string(symodels.MethodName)])
+			fmt.Printf("  开始行: %d\n", methodInfo[string(symodels.MethodStart)])
+			fmt.Printf("  结束行: %d\n", methodInfo[string(symodels.MethodEnd)])
 		}
 	}
 }

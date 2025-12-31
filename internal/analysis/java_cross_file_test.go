@@ -3,7 +3,7 @@ package analysis
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // TestJavaCrossFileReferences 跨文件引用测试
@@ -37,7 +37,7 @@ public class B {
 		t.Fatalf("parse B err: %v", err)
 	}
 
-	infos := map[string]*models.ParsedInfo{
+	infos := map[string]*symodels.ParsedInfo{
 		"A.java": ra.ParsedInfo,
 		"B.java": rb.ParsedInfo,
 	}
@@ -53,8 +53,8 @@ public class B {
 	// 验证B.doSomething包含调用
 	foundCall := false
 	for _, m := range rb.ParsedInfo.MethodInfos {
-		if name, ok := m[string(models.MethodName)].(string); ok && name == "doSomething" {
-			if calls, ok := m[string(models.MethodCalled)].([]map[string]interface{}); ok {
+		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "doSomething" {
+			if calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {
 					if c["name"] == "helperMethod" {
 						foundCall = true

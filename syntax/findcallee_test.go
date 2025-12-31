@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/winezer0/xsyntax/internal/analysis"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestGetCalledMethodCodesAndFindCallers(t *testing.T) {
@@ -21,8 +21,8 @@ func TestGetCalledMethodCodesAndFindCallers(t *testing.T) {
 	// locate main uniq id
 	var mainID string
 	for _, m := range parsed.MethodInfos {
-		if n, _ := m[string(models.MethodName)].(string); n == "main" {
-			mainID, _ = m[string(models.MethodUniqID)].(string)
+		if n, _ := m[string(symodels.MethodName)].(string); n == "main" {
+			mainID, _ = m[string(symodels.MethodUniqID)].(string)
 		}
 	}
 	if mainID == "" {
@@ -35,21 +35,21 @@ func TestGetCalledMethodCodesAndFindCallers(t *testing.T) {
 		t.Fatalf("expected called code snippets")
 	}
 	// build universe and find callers of helper
-	infos := map[string]*models.ParsedInfo{"b.java": parsed}
+	infos := map[string]*symodels.ParsedInfo{"b.java": parsed}
 	// identify helper id
 	var helperID string
 	// helper() may be in class methods, search both
 	for _, m := range parsed.MethodInfos {
-		if n, _ := m[string(models.MethodName)].(string); n == "helper" {
-			helperID, _ = m[string(models.MethodUniqID)].(string)
+		if n, _ := m[string(symodels.MethodName)].(string); n == "helper" {
+			helperID, _ = m[string(symodels.MethodUniqID)].(string)
 		}
 	}
 	if helperID == "" {
 		for _, c := range parsed.ClassInfos {
-			if methods, ok := c[string(models.ClassMethods)].([]map[string]interface{}); ok {
+			if methods, ok := c[string(symodels.ClassMethods)].([]map[string]interface{}); ok {
 				for _, m := range methods {
-					if n, _ := m[string(models.MethodName)].(string); n == "helper" {
-						helperID, _ = m[string(models.MethodUniqID)].(string)
+					if n, _ := m[string(symodels.MethodName)].(string); n == "helper" {
+						helperID, _ = m[string(symodels.MethodUniqID)].(string)
 					}
 				}
 			}

@@ -7,11 +7,11 @@ import (
 	"strings"
 
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // FindCodeByParsedInfo 根据解析信息找到源码信息 // TODO 实现调用流分析
-func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, parsedInfos map[string]*models.ParsedInfo) (string, []string, []string) {
+func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, parsedInfos map[string]*symodels.ParsedInfo) (string, []string, []string) {
 	// 统一路径格式，处理Windows反斜杠问题
 	vulnFile = strings.ReplaceAll(vulnFile, "\\", "/")
 
@@ -20,7 +20,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 	logging.Debugf("要查找的文件路径: %s", vulnFile)
 
 	// 查找对应的解析信息
-	var parsedInfo *models.ParsedInfo
+	var parsedInfo *symodels.ParsedInfo
 	var ok bool
 
 	// 1. 尝试直接匹配路径
@@ -119,7 +119,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 				}
 
 				// 在对应文件中查找被调用方法
-				var calledParsedInfo *models.ParsedInfo
+				var calledParsedInfo *symodels.ParsedInfo
 				var found bool
 
 				// 1. 尝试直接匹配路径

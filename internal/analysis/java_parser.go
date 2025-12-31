@@ -6,7 +6,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_java "github.com/tree-sitter/tree-sitter-java/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // JavaLanguageParser Java语言解析器
@@ -54,7 +54,7 @@ func (p *JavaLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析文件
-func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*models.FileParseResult, error) {
+func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error) {
 	// 创建解析器
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
@@ -86,14 +86,14 @@ func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*mod
 	variableInfos := p.AnalyzeVariableInfos(rootNode, sourceCode, dependentInfos)
 
 	// 返回解析结果
-	parsedInfo := &models.ParsedInfo{
+	parsedInfo := &symodels.ParsedInfo{
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,
 		DependInfos:   dependentInfos,
 	}
 
-	return &models.FileParseResult{
+	return &symodels.FileParseResult{
 		RelativePath: filePath,
 		ParsedInfo:   parsedInfo,
 	}, nil
@@ -124,13 +124,13 @@ func (p *JavaLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.Node, 
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(models.MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(models.MethodType)] = "global_code"
-	methodInfo[string(models.MethodCalled)] = calls
-	methodInfo[string(models.MethodStart)] = 1
-	methodInfo[string(models.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
-	methodInfo[string(models.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(models.MethodVisibility)] = "public"
+	methodInfo[string(symodels.MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(symodels.MethodType)] = "global_code"
+	methodInfo[string(symodels.MethodCalled)] = calls
+	methodInfo[string(symodels.MethodStart)] = 1
+	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(symodels.MethodVisibility)] = "public"
 	methodInfo["block_type"] = "static_initializer"
 
 	return methodInfo

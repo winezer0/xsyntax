@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // AnalyzeDependentInfos 分析依赖信息
@@ -98,9 +98,9 @@ func (p *PHPLanguageParser) parseMethodInfo(node *tree_sitter.Node, sourceCode [
 	methodInfo := make(map[string]interface{})
 
 	// Default values
-	methodInfo[string(models.MethodModifiers)] = []string{}
-	methodInfo[string(models.MethodParams)] = []map[string]interface{}{}
-	methodInfo[string(models.MethodCalled)] = []map[string]interface{}{}
+	methodInfo[string(symodels.MethodModifiers)] = []string{}
+	methodInfo[string(symodels.MethodParams)] = []map[string]interface{}{}
+	methodInfo[string(symodels.MethodCalled)] = []map[string]interface{}{}
 
 	// Run query on the method node to extract details
 	cursor := tree_sitter.NewQueryCursor()
@@ -146,11 +146,11 @@ func (p *PHPLanguageParser) parseMethodInfo(node *tree_sitter.Node, sourceCode [
 				// Only if direct child (name, return type) or modifier
 				switch cname {
 				case "method.name", "function.name":
-					methodInfo[string(models.MethodName)] = p.getNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodName)] = p.getNodeText(cnode, sourceCode)
 				case "method.return_type", "function.return_type":
 					methodInfo["return_type"] = p.getNodeText(cnode, sourceCode)
 				case "method.visibility":
-					methodInfo[string(models.MethodVisibility)] = p.getNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodVisibility)] = p.getNodeText(cnode, sourceCode)
 				case "method.modifier.static", "method.modifier.abstract", "method.modifier.final", "method.modifier.readonly":
 					modifiers = append(modifiers, p.getNodeText(cnode, sourceCode))
 				}
@@ -193,42 +193,42 @@ func (p *PHPLanguageParser) parseMethodInfo(node *tree_sitter.Node, sourceCode [
 		}
 	}
 
-	methodInfo[string(models.MethodParams)] = parameters
-	methodInfo[string(models.MethodModifiers)] = modifiers
-	methodInfo[string(models.MethodCalled)] = calls
+	methodInfo[string(symodels.MethodParams)] = parameters
+	methodInfo[string(symodels.MethodModifiers)] = modifiers
+	methodInfo[string(symodels.MethodCalled)] = calls
 
 	// Position
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	methodInfo[string(models.MethodStart)] = int(startPos.Row) + 1
-	methodInfo[string(models.MethodEnd)] = int(endPos.Row) + 1
+	methodInfo[string(symodels.MethodStart)] = int(startPos.Row) + 1
+	methodInfo[string(symodels.MethodEnd)] = int(endPos.Row) + 1
 
 	// Default visibility
-	if _, ok := methodInfo[string(models.MethodVisibility)]; !ok {
-		methodInfo[string(models.MethodVisibility)] = "public"
+	if _, ok := methodInfo[string(symodels.MethodVisibility)]; !ok {
+		methodInfo[string(symodels.MethodVisibility)] = "public"
 	}
 
 	// Method Type Logic
 	methodName := ""
-	if name, ok := methodInfo[string(models.MethodName)].(string); ok {
+	if name, ok := methodInfo[string(symodels.MethodName)].(string); ok {
 		methodName = name
 	}
 	nodeType := p.getNodeType(node)
-	methodType := models.MethodTypeGeneral
+	methodType := symodels.MethodTypeGeneral
 	if nodeType == "method_declaration" {
 		if methodName == "__construct" {
-			methodType = models.MethodTypeConstruct
+			methodType = symodels.MethodTypeConstruct
 		} else if len(methodName) >= 2 && methodName[:2] == "__" {
-			methodType = models.MethodTypeMagic
+			methodType = symodels.MethodTypeMagic
 		} else {
-			methodType = models.MethodTypeClass
+			methodType = symodels.MethodTypeClass
 		}
 	} else if nodeType == "function_definition" {
-		methodType = models.MethodTypeGeneral
+		methodType = symodels.MethodTypeGeneral
 	}
-	methodInfo[string(models.MethodType)] = methodType
+	methodInfo[string(symodels.MethodType)] = methodType
 
-	methodInfo[string(models.MethodUniqID)] = p.generateMethodID(methodInfo)
+	methodInfo[string(symodels.MethodUniqID)] = p.generateMethodID(methodInfo)
 
 	return methodInfo
 }
@@ -237,7 +237,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *tree_sitter.Node, sourceCode [
 func (p *PHPLanguageParser) parseClassInfo(node *tree_sitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) map[string]interface{} {
 	classInfo := make(map[string]interface{})
 
-	classInfo[string(models.ClassModifiers)] = []string{}
+	classInfo[string(symodels.ClassModifiers)] = []string{}
 	classInfo["visibility"] = "public" // Default?
 
 	// Run query on class node
@@ -291,10 +291,10 @@ func (p *PHPLanguageParser) parseClassInfo(node *tree_sitter.Node, sourceCode []
 				// Our query: (base_clause (qualified_name) @class.extends)
 				// qualified_name -> base_clause -> class
 				if cname == "class.name" || cname == "interface.name" {
-					classInfo[string(models.ClassName)] = p.getNodeText(cnode, sourceCode)
+					classInfo[string(symodels.ClassName)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "class.extends" || cname == "interface.extends" {
 					if isInterface(cnode) {
-						classInfo[string(models.ClassExtends)] = p.getNodeText(cnode, sourceCode)
+						classInfo[string(symodels.ClassExtends)] = p.getNodeText(cnode, sourceCode)
 					}
 				} else if cname == "class.implements" {
 					if isInterface(cnode) {
@@ -393,19 +393,19 @@ func (p *PHPLanguageParser) parseClassInfo(node *tree_sitter.Node, sourceCode []
 		}
 	}
 
-	classInfo[string(models.ClassMethods)] = methods
-	classInfo[string(models.ClassProperties)] = properties
-	classInfo[string(models.ClassInterfaces)] = interfaces
-	classInfo[string(models.ClassModifiers)] = modifiers
+	classInfo[string(symodels.ClassMethods)] = methods
+	classInfo[string(symodels.ClassProperties)] = properties
+	classInfo[string(symodels.ClassInterfaces)] = interfaces
+	classInfo[string(symodels.ClassModifiers)] = modifiers
 
-	classInfo[string(models.ClassIsInterface)] = p.getNodeType(node) == "interface_declaration"
+	classInfo[string(symodels.ClassIsInterface)] = p.getNodeType(node) == "interface_declaration"
 
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	classInfo[string(models.ClassStart)] = int(startPos.Row) + 1
-	classInfo[string(models.ClassEnd)] = int(endPos.Row) + 1
+	classInfo[string(symodels.ClassStart)] = int(startPos.Row) + 1
+	classInfo[string(symodels.ClassEnd)] = int(endPos.Row) + 1
 
-	classInfo[string(models.ClassUniqID)] = p.generateClassID(classInfo)
+	classInfo[string(symodels.ClassUniqID)] = p.generateClassID(classInfo)
 
 	return classInfo
 }
@@ -414,14 +414,14 @@ func (p *PHPLanguageParser) parseClassInfo(node *tree_sitter.Node, sourceCode []
 func (p *PHPLanguageParser) parseVariableInfo(node *tree_sitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) map[string]interface{} {
 	variableInfo := make(map[string]interface{})
 
-	variableInfo[string(models.VarName)] = p.getNodeText(node, sourceCode)
+	variableInfo[string(symodels.VarName)] = p.getNodeText(node, sourceCode)
 
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
-	variableInfo[string(models.VarStart)] = int(startPos.Row) + 1
-	variableInfo[string(models.VarEnd)] = int(endPos.Row) + 1
+	variableInfo[string(symodels.VarStart)] = int(startPos.Row) + 1
+	variableInfo[string(symodels.VarEnd)] = int(endPos.Row) + 1
 
-	variableInfo[string(models.VarNameType)] = p.getNodeType(node)
+	variableInfo[string(symodels.VarNameType)] = p.getNodeType(node)
 	variableInfo["full_text"] = p.getNodeText(node, sourceCode)
 
 	return variableInfo
@@ -568,14 +568,14 @@ func (p *PHPLanguageParser) getNodeText(node *tree_sitter.Node, sourceCode []byt
 }
 
 func (p *PHPLanguageParser) generateMethodID(methodInfo map[string]interface{}) string {
-	name, _ := methodInfo[string(models.MethodName)].(string)
-	start, _ := methodInfo[string(models.MethodStart)].(int)
+	name, _ := methodInfo[string(symodels.MethodName)].(string)
+	start, _ := methodInfo[string(symodels.MethodStart)].(int)
 	return fmt.Sprintf("method_%s_%d", name, start)
 }
 
 func (p *PHPLanguageParser) generateClassID(classInfo map[string]interface{}) string {
-	name, _ := classInfo[string(models.ClassName)].(string)
-	start, _ := classInfo[string(models.ClassStart)].(int)
+	name, _ := classInfo[string(symodels.ClassName)].(string)
+	start, _ := classInfo[string(symodels.ClassStart)].(int)
 	return fmt.Sprintf("class_%s_%d", name, start)
 }
 

@@ -6,7 +6,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tsjs "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 type JavaScriptLanguageParser struct {
@@ -36,7 +36,7 @@ func (p *JavaScriptLanguageParser) GetFileExtensions() []string {
 	return []string{".js", ".jsx", ".mjs", ".cjs"}
 }
 
-func (p *JavaScriptLanguageParser) ParseFile(filePath string, src []byte) (*models.FileParseResult, error) {
+func (p *JavaScriptLanguageParser) ParseFile(filePath string, src []byte) (*symodels.FileParseResult, error) {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -54,7 +54,7 @@ func (p *JavaScriptLanguageParser) ParseFile(filePath string, src []byte) (*mode
 	RewriteMethodIDs(filePath, methods)
 	classes := p.AnalyzeClassInfos(root, src, deps)
 	vars := p.AnalyzeVariableInfos(root, src, deps)
-	return &models.FileParseResult{RelativePath: filePath, ParsedInfo: &models.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	return &symodels.FileParseResult{RelativePath: filePath, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
 }
 
 func (p *JavaScriptLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
@@ -69,20 +69,20 @@ func (p *JavaScriptLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, sr
 			name := p.query.CaptureNames()[c.Index]
 			if name == "function.def" || name == "method.def" || name == "constructor.def" {
 				def = &c.Node
-				info[string(models.MethodStart)] = int(c.Node.StartPosition().Row) + 1
-				info[string(models.MethodEnd)] = int(c.Node.EndPosition().Row) + 1
+				info[string(symodels.MethodStart)] = int(c.Node.StartPosition().Row) + 1
+				info[string(symodels.MethodEnd)] = int(c.Node.EndPosition().Row) + 1
 			} else if name == "function.name" || name == "method.name" || name == "constructor.name" {
-				info[string(models.MethodName)] = getNodeText(&c.Node, src)
+				info[string(symodels.MethodName)] = getNodeText(&c.Node, src)
 			} else if name == "call.name" {
 				nm := getNodeText(&c.Node, src)
-				recv, fname, kind := NormalizeCallName(nm, models.JavaScript)
-				arr, _ := info[string(models.MethodCalled)].([]map[string]interface{})
+				recv, fname, kind := NormalizeCallName(nm, symodels.JavaScript)
+				arr, _ := info[string(symodels.MethodCalled)].([]map[string]interface{})
 				arr = append(arr, map[string]interface{}{"name": nm, "func_name": fname, "receiver": recv, "call_kind": kind})
-				info[string(models.MethodCalled)] = arr
+				info[string(symodels.MethodCalled)] = arr
 			}
 		}
 		if def != nil {
-			info[string(models.MethodUniqID)] = generateMethodID(info)
+			info[string(symodels.MethodUniqID)] = generateMethodID(info)
 			res = append(res, info)
 		}
 	}
@@ -101,14 +101,14 @@ func (p *JavaScriptLanguageParser) AnalyzeClassInfos(root *tree_sitter.Node, src
 			name := p.query.CaptureNames()[c.Index]
 			if name == "class.def" || name == "interface.def" || name == "enum.def" {
 				def = &c.Node
-				info[string(models.ClassStart)] = int(c.Node.StartPosition().Row) + 1
-				info[string(models.ClassEnd)] = int(c.Node.EndPosition().Row) + 1
+				info[string(symodels.ClassStart)] = int(c.Node.StartPosition().Row) + 1
+				info[string(symodels.ClassEnd)] = int(c.Node.EndPosition().Row) + 1
 			} else if name == "class.name" {
-				info[string(models.ClassName)] = getNodeText(&c.Node, src)
+				info[string(symodels.ClassName)] = getNodeText(&c.Node, src)
 			}
 		}
 		if def != nil {
-			info[string(models.ClassUniqID)] = generateClassID(info)
+			info[string(symodels.ClassUniqID)] = generateClassID(info)
 			res = append(res, info)
 		}
 	}
@@ -148,11 +148,11 @@ func (p *JavaScriptLanguageParser) AnalyzeVariableInfos(root *tree_sitter.Node, 
 			e := declNode.EndPosition()
 			info := map[string]interface{}{}
 			if nameNode != nil {
-				info[string(models.VarName)] = getNodeText(nameNode, src)
+				info[string(symodels.VarName)] = getNodeText(nameNode, src)
 			}
-			info[string(models.VarNameType)] = declNode.Kind()
-			info[string(models.VarStart)] = int(s.Row) + 1
-			info[string(models.VarEnd)] = int(e.Row) + 1
+			info[string(symodels.VarNameType)] = declNode.Kind()
+			info[string(symodels.VarStart)] = int(s.Row) + 1
+			info[string(symodels.VarEnd)] = int(e.Row) + 1
 			res = append(res, info)
 		}
 	}
@@ -212,7 +212,7 @@ func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.
 		if callNode != nil && nameNode != nil {
 			if !p.isInsideFunctionOrClass(callNode) {
 				nm := getNodeText(nameNode, sourceCode)
-				recv, fname, kind := NormalizeCallName(nm, models.JavaScript)
+				recv, fname, kind := NormalizeCallName(nm, symodels.JavaScript)
 				calls = append(calls, map[string]interface{}{
 					"name":       nm,
 					"func_name":  fname,
@@ -231,14 +231,14 @@ func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *tree_sitter.
 
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(models.MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(models.MethodType)] = "global_code"
-	methodInfo[string(models.MethodCalled)] = calls
-	methodInfo[string(models.MethodStart)] = 1
+	methodInfo[string(symodels.MethodName)] = "GLOBAL_CODE"
+	methodInfo[string(symodels.MethodType)] = "global_code"
+	methodInfo[string(symodels.MethodCalled)] = calls
+	methodInfo[string(symodels.MethodStart)] = 1
 	// End line is roughly the file end or last call
-	methodInfo[string(models.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
-	methodInfo[string(models.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(models.MethodVisibility)] = "public"
+	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(symodels.MethodVisibility)] = "public"
 	methodInfo["block_type"] = "top_level"
 
 	return methodInfo

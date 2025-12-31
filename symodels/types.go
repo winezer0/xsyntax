@@ -1,4 +1,4 @@
-package models
+package symodels
 
 // ParsedInfo 解析结果信息
 type ParsedInfo struct {

@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"path/filepath"
 
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func fileHash8(path string) string {
@@ -20,11 +20,11 @@ func RewriteMethodIDs(filePath string, methods []map[string]interface{}) {
 	}
 	prefix := fileHash8(filePath)
 	for _, m := range methods {
-		name, _ := m[string(models.MethodName)].(string)
-		start, _ := m[string(models.MethodStart)].(int)
+		name, _ := m[string(symodels.MethodName)].(string)
+		start, _ := m[string(symodels.MethodStart)].(int)
 		if name == "" || start == 0 {
 			continue
 		}
-		m[string(models.MethodUniqID)] = prefix + "_" + generateMethodID(m)
+		m[string(symodels.MethodUniqID)] = prefix + "_" + generateMethodID(m)
 	}
 }

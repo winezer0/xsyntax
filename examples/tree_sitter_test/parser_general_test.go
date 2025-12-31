@@ -7,7 +7,7 @@ import (
 
 	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestXSyntaxParserFull(t *testing.T) {
@@ -123,11 +123,11 @@ $users = ['john', 'jane', 'bob'];
 	for i, method := range parsedInfo.MethodInfos {
 		fmt.Printf("  %d. %s (行 %d-%d)\n",
 			i+1,
-			method[string(models.MethodName)],
-			method[string(models.MethodStart)],
-			method[string(models.MethodEnd)])
+			method[string(symodels.MethodName)],
+			method[string(symodels.MethodStart)],
+			method[string(symodels.MethodEnd)])
 
-		if params, ok := method[string(models.MethodParams)].([]map[string]interface{}); ok && len(params) > 0 {
+		if params, ok := method[string(symodels.MethodParams)].([]map[string]interface{}); ok && len(params) > 0 {
 			fmt.Printf("     参数: ")
 			for j, param := range params {
 				if j > 0 {
@@ -146,21 +146,21 @@ $users = ['john', 'jane', 'bob'];
 	for i, class := range parsedInfo.ClassInfos {
 		fmt.Printf("  %d. %s (行 %d-%d)\n",
 			i+1,
-			class[string(models.ClassName)],
-			class[string(models.ClassStart)],
-			class[string(models.ClassEnd)])
+			class[string(symodels.ClassName)],
+			class[string(symodels.ClassStart)],
+			class[string(symodels.ClassEnd)])
 
-		if isInterface, ok := class[string(models.ClassIsInterface)].(bool); ok && isInterface {
+		if isInterface, ok := class[string(symodels.ClassIsInterface)].(bool); ok && isInterface {
 			fmt.Printf("     类型: 接口\n")
 		} else {
 			fmt.Printf("     类型: 类\n")
 		}
 
-		if extends, ok := class[string(models.ClassExtends)].(string); ok && extends != "" {
+		if extends, ok := class[string(symodels.ClassExtends)].(string); ok && extends != "" {
 			fmt.Printf("     继承: %s\n", extends)
 		}
 
-		if interfaces, ok := class[string(models.ClassInterfaces)].([]string); ok && len(interfaces) > 0 {
+		if interfaces, ok := class[string(symodels.ClassInterfaces)].([]string); ok && len(interfaces) > 0 {
 			fmt.Printf("     实现接口: %v\n", interfaces)
 		}
 	}
@@ -173,8 +173,8 @@ $users = ['john', 'jane', 'bob'];
 		}
 		fmt.Printf("  %d. %s (行 %d)\n",
 			i+1,
-			variable[string(models.VarName)],
-			variable[string(models.VarStart)])
+			variable[string(symodels.VarName)],
+			variable[string(symodels.VarStart)])
 	}
 
 	fmt.Printf("\n依赖信息:\n")

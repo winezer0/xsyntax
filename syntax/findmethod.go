@@ -1,16 +1,16 @@
 package syntax
 
 import (
-	"github.com/winezer0/xsyntax/models"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
-func FindMethodByLine(parsed *models.ParsedInfo, file string, line int) map[string]interface{} {
+func FindMethodByLine(parsed *symodels.ParsedInfo, file string, line int) map[string]interface{} {
 	if parsed == nil {
 		return nil
 	}
 	match := func(m map[string]interface{}) bool {
-		s, sOk := m[string(models.MethodStart)].(int)
-		e, eOk := m[string(models.MethodEnd)].(int)
+		s, sOk := m[string(symodels.MethodStart)].(int)
+		e, eOk := m[string(symodels.MethodEnd)].(int)
 		if !sOk || !eOk {
 			return false
 		}
@@ -20,7 +20,7 @@ func FindMethodByLine(parsed *models.ParsedInfo, file string, line int) map[stri
 		if file == "" {
 			return true
 		}
-		if f, ok := m[string(models.MethodFile)].(string); ok {
+		if f, ok := m[string(symodels.MethodFile)].(string); ok {
 			return f == file
 		}
 		return true
@@ -31,7 +31,7 @@ func FindMethodByLine(parsed *models.ParsedInfo, file string, line int) map[stri
 		}
 	}
 	for _, c := range parsed.ClassInfos {
-		if methods, ok := c[string(models.ClassMethods)].([]map[string]interface{}); ok {
+		if methods, ok := c[string(symodels.ClassMethods)].([]map[string]interface{}); ok {
 			for _, m := range methods {
 				if match(m) {
 					return m
