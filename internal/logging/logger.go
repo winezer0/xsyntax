@@ -37,7 +37,7 @@ func NewLogConfig(level, logFile, consoleFormat string) LogConfig {
 		level = "info" // 默认info级别
 	}
 	if consoleFormat == "" {
-		consoleFormat = "TLC"
+		consoleFormat = "LCM"
 	}
 	return LogConfig{
 		Level:         level,
@@ -83,7 +83,7 @@ func (l *Logger) init() error {
 	// 文件输出(带日志轮转，正确配置时间格式)
 	if l.config.LogFile != "" {
 		if err := EnsureDir(l.config.LogFile); err != nil {
-			return fmt.Errorf("创建日志目录失败: %w", err)
+			return fmt.Errorf("failed to create log dir: %w", err)
 		}
 
 		// 日志轮转配置
@@ -114,7 +114,7 @@ func (l *Logger) init() error {
 	}
 
 	if len(cores) == 0 {
-		return fmt.Errorf("未配置日志输出目标(控制台/文件)")
+		return fmt.Errorf("no log output (console/file) has been configured")
 	}
 
 	// 创建zap日志器
@@ -243,7 +243,7 @@ func getManager() *loggerManager {
 // CreateLogger 创建新的日志器
 func CreateLogger(name string, config LogConfig) (*Logger, error) {
 	if name == "" {
-		return nil, fmt.Errorf("日志器名称不能为空")
+		return nil, fmt.Errorf("log recorder name cannot be empty")
 	}
 
 	manager := getManager()
@@ -251,7 +251,7 @@ func CreateLogger(name string, config LogConfig) (*Logger, error) {
 	_, exists := manager.loggers[name]
 	manager.mu.RUnlock()
 	if exists {
-		return nil, fmt.Errorf("日志器 '%s' 已存在", name)
+		return nil, fmt.Errorf("log recorder already exist: %s", name)
 	}
 
 	logger := &Logger{config: config}
@@ -284,7 +284,7 @@ func CloseAll() error {
 	var errList []error
 	for name, logger := range manager.loggers {
 		if err := logger.Sync(); err != nil {
-			errList = append(errList, fmt.Errorf("关闭日志器 '%s' 失败: %w", name, err))
+			errList = append(errList, fmt.Errorf("close log recorder '%s' error: %w", name, err))
 		}
 	}
 	manager.loggers = make(map[string]*Logger)
