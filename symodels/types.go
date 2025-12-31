@@ -2,10 +2,10 @@ package symodels
 
 // ParsedInfo 解析结果信息
 type ParsedInfo struct {
-	MethodInfos   []map[string]interface{} `json:"METHOD_INFOS"`
-	ClassInfos    []map[string]interface{} `json:"CLASS_INFOS"`
-	VariableInfos []map[string]interface{} `json:"VARIABLE_INFOS"`
-	DependInfos   map[string]interface{}   `json:"DEPEND_INFOS"`
+	MethodInfos   []map[string]interface{} `json:"methodInfos"`
+	ClassInfos    []map[string]interface{} `json:"classInfos"`
+	VariableInfos []map[string]interface{} `json:"variableInfos"`
+	DependInfos   map[string]interface{}   `json:"dependInfos"`
 }
 
 // ParserConfig 解析器配置
@@ -26,51 +26,51 @@ type FileParseResult struct {
 
 // MethodInfo 方法信息
 type MethodInfo struct {
-	UniqID          string                   `json:"UNIQ_ID"`
-	File            string                   `json:"FILE"`
-	Namespace       string                   `json:"NAMESPACE"`
-	Name            string                   `json:"NAME"`
-	FullName        string                   `json:"FULLNAME"`
-	Start           int                      `json:"START"`
-	End             int                      `json:"END"`
-	Visibility      Visibility               `json:"VISIBILITY"`
-	Modifiers       []Modifier               `json:"MODIFIERS"`
-	Returns         []map[string]interface{} `json:"RETURNS"`
-	Parameters      []map[string]interface{} `json:"PARAMETERS"`
-	Class           string                   `json:"CLASS"`
-	Object          string                   `json:"OBJECT"`
-	IsNative        bool                     `json:"IS_NATIVE"`
-	MethodTypeValue string                   `json:"METHOD_TYPE"`
-	CalledMethods   []map[string]interface{} `json:"CALLED_METHODS"`
+	UniqId          string                   `json:"uniqId"`
+	File            string                   `json:"file"`
+	Namespace       string                   `json:"namespace"`
+	Name            string                   `json:"name"`
+	FullName        string                   `json:"fullName"`
+	Start           int                      `json:"start"`
+	End             int                      `json:"end"`
+	Visibility      Visibility               `json:"visibility"`
+	Modifiers       []Modifier               `json:"modifiers"`
+	Returns         []map[string]interface{} `json:"returns"`
+	Parameters      []map[string]interface{} `json:"parameters"`
+	Class           string                   `json:"class"`
+	Object          string                   `json:"object"`
+	IsNative        bool                     `json:"isNative"`
+	MethodTypeValue string                   `json:"methodType"`
+	CalledMethods   []map[string]interface{} `json:"calledMethods"`
 }
 
 // ClassInfo 类信息
 type ClassInfo struct {
-	UniqID      string                   `json:"UNIQ_ID"`
-	File        string                   `json:"FILE"`
-	Name        string                   `json:"NAME"`
-	Start       int                      `json:"START"`
-	End         int                      `json:"END"`
-	Namespace   string                   `json:"NAMESPACE"`
-	Extends     string                   `json:"EXTENDS"`
-	Interfaces  []string                 `json:"INTERFACES"`
-	Visibility  Visibility               `json:"VISIBILITY"`
-	Modifiers   []Modifier               `json:"MODIFIERS"`
-	Properties  []map[string]interface{} `json:"PROPERTIES"`
-	Methods     []map[string]interface{} `json:"METHODS"`
-	IsInterface bool                     `json:"IS_INTERFACE"`
+	UniqID      string                   `json:"uniqId"`
+	File        string                   `json:"file"`
+	Name        string                   `json:"name"`
+	Start       int                      `json:"start"`
+	End         int                      `json:"end"`
+	Namespace   string                   `json:"namespace"`
+	Extends     string                   `json:"extends"`
+	Interfaces  []string                 `json:"interfaces"`
+	Visibility  Visibility               `json:"visibility"`
+	Modifiers   []Modifier               `json:"modifiers"`
+	Properties  []map[string]interface{} `json:"properties"`
+	Methods     []map[string]interface{} `json:"methods"`
+	IsInterface bool                     `json:"isInterface"`
 }
 
 // VariableInfo 变量信息
 type VariableInfo struct {
-	Start     int    `json:"START"`
-	End       int    `json:"END"`
-	Name      string `json:"NAME"`
-	NameType  string `json:"NAME_TYPE"`
-	Value     string `json:"VALUE"`
-	ValueType string `json:"VALUE_TYPE"`
-	FullText  string `json:"FULL_TEXT"`
-	Function  string `json:"FUNCTION"`
+	Start     int    `json:"start"`
+	End       int    `json:"end"`
+	Name      string `json:"name"`
+	NameType  string `json:"nameType"`
+	Value     string `json:"value"`
+	ValueType string `json:"valueType"`
+	FullText  string `json:"fullText"`
+	Function  string `json:"function"`
 }
 
 // DependentInfo 依赖信息

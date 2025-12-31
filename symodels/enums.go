@@ -15,7 +15,7 @@ const (
 	MethodIsAbstract    MethodInfoField = "is_abstract"    // 是否抽象方法
 	MethodIsPublic      MethodInfoField = "is_public"      // 是否公共方法
 	MethodIsNative      MethodInfoField = "is_native"      // 是否原生方法
-	MethodUniqID        MethodInfoField = "uniq_id"        // 唯一ID
+	MethodUniqID        MethodInfoField = "uniqId"         // 唯一ID
 	MethodCalled        MethodInfoField = "called_methods" // 调用关系
 	MethodCalledMethods MethodInfoField = "called_methods" // 调用关系(别名)
 	MethodVisibility    MethodInfoField = "visibility"     // 可见性
@@ -54,7 +54,7 @@ const (
 	ClassIsInterface ClassInfoField = "is_interface" // 是否接口
 	ClassIsEnum      ClassInfoField = "is_enum"      // 是否枚举
 	ClassNamespace   ClassInfoField = "namespace"    // 命名空间
-	ClassUniqID      ClassInfoField = "uniq_id"      // 唯一ID
+	ClassUniqID      ClassInfoField = "uniqId"       // 唯一ID
 	ClassModifiers   ClassInfoField = "modifiers"    // 类修饰符
 )
 
