@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/winezer0/xsyntax/internal/analysis"
-	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 
 	"os"
 	"testing"

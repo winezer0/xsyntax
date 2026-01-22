@@ -3,8 +3,8 @@ package analysis
 import (
 	"strings"
 
-	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 // MethodRelationBuilder 方法关系构建器

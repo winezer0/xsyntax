@@ -1,8 +1,8 @@
 package analysis
 
 import (
-	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 // MapBuilder 映射构建器，用于构建各种查找映射

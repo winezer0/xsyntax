@@ -8,11 +8,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/winezer0/xsyntax/internal/progress"
-	"github.com/winezer0/xsyntax/internal/utils"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/progress"
+	"github.com/winezer0/xutils/utils"
 
-	"github.com/winezer0/xsyntax/internal/logging"
+	"github.com/winezer0/xutils/logging"
 )
 
 // MultiLanguageParser 多语言解析器

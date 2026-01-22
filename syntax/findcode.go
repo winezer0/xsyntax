@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 // FindCodeByParsedInfo 根据解析信息找到源码信息 // TODO 实现调用流分析

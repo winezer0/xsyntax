@@ -10,9 +10,10 @@ import (
 	"time"
 
 	"github.com/winezer0/xsyntax/internal/analysis"
-	"github.com/winezer0/xsyntax/internal/logging"
-	"github.com/winezer0/xsyntax/internal/utils"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/cmdutils"
+	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/xutils/utils"
 
 	"github.com/jessevdk/go-flags"
 )
@@ -88,11 +89,11 @@ func main() {
 	}
 
 	// 语言列表、忽略目录支持逗号拆分
-	if len(opts.Languages) == 1 && opts.Languages[0] != "" && utils.ContainsComma(opts.Languages[0]) {
-		opts.Languages = utils.SplitComma(opts.Languages[0])
+	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
+		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
 	}
-	if len(opts.ExPathDirs) == 1 && opts.ExPathDirs[0] != "" && utils.ContainsComma(opts.ExPathDirs[0]) {
-		opts.ExPathDirs = utils.SplitComma(opts.ExPathDirs[0])
+	if len(opts.ExPathDirs) == 1 && opts.ExPathDirs[0] != "" && cmdutils.ContainsComma(opts.ExPathDirs[0]) {
+		opts.ExPathDirs = cmdutils.SplitComma(opts.ExPathDirs[0])
 	}
 
 	// 验证参数

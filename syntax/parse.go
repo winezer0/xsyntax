@@ -4,11 +4,18 @@ import (
 	"fmt"
 
 	"github.com/winezer0/xsyntax/internal/analysis"
-	"github.com/winezer0/xsyntax/internal/logging"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*symodels.ParsedInfo, error) {
+	// 1. 尝试加载缓存
+	cacheFile := GenerateCacheFileName(ProjectName, ProjectPath)
+	if cachedInfos, err := LoadCacheFromDisk(cacheFile); err == nil && cachedInfos != nil {
+		logging.Infof("Using cached syntax info for project: %s", ProjectName)
+		return cachedInfos, nil
+	}
+
 	// 创建解析器配置，默认开启缓存
 	parserConfig := &symodels.ParserConfig{
 		ProjectName: ProjectName,
@@ -40,5 +47,11 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 			logging.Debugf("parse result: RelativePath=%s", result.RelativePath)
 		}
 	}
+
+	// 2. 保存缓存
+	if err := SaveCacheToDisk(cacheFile, parsedInfos); err != nil {
+		logging.Warnf("Failed to save syntax cache: %v", err)
+	}
+
 	return parsedInfos, nil
 }
