@@ -115,12 +115,12 @@ func resRoot(r *x.FileParseResult) *tree_sitter.Node { /* obtain root via re-par
 
 ```json
 {
-  "METHOD_INFOS": [
-    {"NAME":"GLOBAL_CODE","METHOD_TYPE":"global_code","CALLED_METHODS":[{"name":"console.log","start_line":1,"end_line":1}],"START":1,"END":10,"VISIBILITY":"public","block_type":"top_level"}
+  "methodInfos": [
+    {"name":"GLOBAL_CODE","methodType":"global_code","calledMethods":[{"name":"console.log","start_line":1,"end_line":1}],"start":1,"end":10,"visibility":"public","block_type":"top_level"}
   ],
-  "CLASS_INFOS": [],
-  "VARIABLE_INFOS": [],
-  "DEPEND_INFOS": {"imports":["fmt","lodash"]}
+  "classInfos": [],
+  "variableInfos": [],
+  "dependInfos": {"imports":["fmt","lodash"]}
 }
 ```
 
