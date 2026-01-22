@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/winezer0/xsyntax/internal/progress"
 	"github.com/winezer0/xsyntax/internal/utils"
 	"github.com/winezer0/xsyntax/symodels"
 
@@ -135,7 +136,7 @@ func (p *MultiLanguageParser) GetSupportedExtensions() []string {
 // ParseProject 解析项目
 func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.FileParseResult, error) {
 	startTime := time.Now()
-	logging.Infof("开始解析项目: %s", projectPath)
+	logging.Infof("start analyzing the project: %s", projectPath)
 
 	// 获取项目中的所有文件
 	var files []string
@@ -158,7 +159,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 			// 计算相对路径
 			relPath, err := filepath.Rel(projectPath, path)
 			if err != nil {
-				logging.Warnf("计算相对路径失败: %v", err)
+				logging.Warnf("failed to calculate the relative path: %v", err)
 				return nil
 			}
 
@@ -169,10 +170,13 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 	})
 
 	if err != nil {
-		return nil, fmt.Errorf("遍历项目文件失败: %v", err)
+		return nil, fmt.Errorf("failed to traverse project files: %v", err)
 	}
 
-	logging.Infof("找到 %d 个文件需要解析", len(files))
+	logging.Infof("Found %d files that need to be parsed.", len(files))
+
+	// 初始化进度条
+	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "analysis progress")
 
 	// 创建工作池
 	filesChan := make(chan string, len(files))
@@ -187,6 +191,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 			for filePath := range filesChan {
 				result := p.parseFile(projectPath, filePath)
 				resultsChan <- result
+				_ = bar.Add(1)
 			}
 		}()
 	}
@@ -209,7 +214,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 		results = append(results, result)
 	}
 
-	logging.Infof("项目解析完成，耗时: %v", time.Since(startTime))
+	logging.Infof("project analysis completed. time taken: %v", time.Since(startTime))
 	return results, nil
 }
 
@@ -218,18 +223,18 @@ func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*sy
 	ext := strings.ToLower(filepath.Ext(filePath))
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
-		return nil, "", fmt.Errorf("不支持的文件类型: %s", ext)
+		return nil, "", fmt.Errorf("unsupported file type: %s", ext)
 	}
 
 	parser, ok := p.parsers[langType]
 	if !ok {
-		return nil, "", fmt.Errorf("找不到对应的解析器: %s", langType)
+		return nil, "", fmt.Errorf("not find lang parser: %s", langType)
 	}
 
 	// 解析文件
 	result, err := parser.ParseFile(filePath, sourceCode)
 	if err != nil {
-		return nil, "", fmt.Errorf("解析文件失败: %v", err)
+		return nil, "", fmt.Errorf("parsing file failed: %v", err)
 	}
 
 	// 返回解析结果
@@ -250,7 +255,7 @@ func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.F
 	if !ok {
 		return &symodels.FileParseResult{
 			RelativePath: relPath,
-			Error:        fmt.Errorf("不支持的文件类型: %s", ext),
+			Error:        fmt.Errorf("unsupported file type: %s", ext),
 		}
 	}
 
@@ -258,7 +263,7 @@ func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.F
 	if !ok {
 		return &symodels.FileParseResult{
 			RelativePath: relPath,
-			Error:        fmt.Errorf("找不到对应的解析器: %s", langType),
+			Error:        fmt.Errorf("not find the lang parser: %s", langType),
 		}
 	}
 
@@ -267,7 +272,7 @@ func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.F
 	if err != nil {
 		return &symodels.FileParseResult{
 			RelativePath: relPath,
-			Error:        fmt.Errorf("读取文件失败: %v", err),
+			Error:        fmt.Errorf("read file failed: %v", err),
 		}
 	}
 
@@ -276,7 +281,7 @@ func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.F
 	if err != nil {
 		return &symodels.FileParseResult{
 			RelativePath: relPath,
-			Error:        fmt.Errorf("解析文件失败: %v", err),
+			Error:        fmt.Errorf("parsing file failed: %v", err),
 		}
 	}
 

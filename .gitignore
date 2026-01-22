@@ -2,3 +2,4 @@
 /examples/X-SAST
 /output
 *.exe
+/output_test
