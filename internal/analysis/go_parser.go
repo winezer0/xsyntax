@@ -41,7 +41,7 @@ func (p *GoLanguageParser) GetLanguage() *tree_sitter.Language { return p.langua
 func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"} }
 
 // ParseFile 解析文件
-func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error) {
+func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedResult, error) {
 	parser := tree_sitter.NewParser()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(sourceCode, nil)
@@ -67,7 +67,7 @@ func (p *GoLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symod
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &symodels.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &symodels.ParsedResult{File: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 // AnalyzeMethodInfos 分析方法信息

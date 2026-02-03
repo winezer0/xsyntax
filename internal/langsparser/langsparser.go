@@ -19,7 +19,7 @@ type MultiLanguageParser struct {
 	parsers      map[symodels.LangType]analysis.LanguageParser
 	fileExtMap   map[string]symodels.LangType
 	config       *symodels.ParserConfig
-	parseResults []*symodels.FileParseResult
+	parseResults []*symodels.ParsedResult
 	mu           sync.Mutex
 }
 
@@ -133,7 +133,7 @@ func (p *MultiLanguageParser) GetSupportedExtensions() []string {
 }
 
 // ParseProject 解析项目
-func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.FileParseResult, error) {
+func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.ParsedResult, error) {
 	startTime := time.Now()
 	logging.Infof("start analyzing the project: %s", projectPath)
 
@@ -151,7 +151,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 
 	// 创建工作池
 	filesChan := make(chan string, len(files))
-	resultsChan := make(chan *symodels.FileParseResult, len(files))
+	resultsChan := make(chan *symodels.ParsedResult, len(files))
 	var wg sync.WaitGroup
 
 	// 启动工作线程
@@ -160,7 +160,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 		go func() {
 			defer wg.Done()
 			for filePath := range filesChan {
-				result := p.parseFile(projectPath, filePath)
+				result := p.parseFile(filePath)
 				resultsChan <- result
 				_ = bar.Add(1)
 			}
@@ -180,7 +180,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 	}()
 
 	// 收集结果
-	var results []*symodels.FileParseResult
+	var results []*symodels.ParsedResult
 	for result := range resultsChan {
 		results = append(results, result)
 	}
@@ -220,44 +220,42 @@ func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*sy
 }
 
 // parseFile 解析单个文件（内部方法）
-func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.FileParseResult {
-	fullPath := filepath.Join(projectPath, relPath)
-	ext := strings.ToLower(filepath.Ext(fullPath))
+func (p *MultiLanguageParser) parseFile(fullPath string) *symodels.ParsedResult {
+	ext := getFileExt(fullPath)
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
-		return &symodels.FileParseResult{
-			RelativePath: relPath,
-			Error:        fmt.Errorf("unsupported file type: %s", ext),
+		return &symodels.ParsedResult{
+			File:  fullPath,
+			Error: fmt.Errorf("unsupported file type: %s", ext),
 		}
+	}
+
+	// 初始化错误结果
+	errParsedResult := &symodels.ParsedResult{
+		File:  fullPath,
+		Lang:  langType,
+		Error: fmt.Errorf("unsupported file type: %s", ext),
 	}
 
 	parser, ok := p.parsers[langType]
 	if !ok {
-		return &symodels.FileParseResult{
-			RelativePath: relPath,
-			Error:        fmt.Errorf("not find the lang parser: %s", langType),
-		}
+		errParsedResult.Error = fmt.Errorf("not find the lang parser: %s", langType)
+		return errParsedResult
 	}
 
 	// 读取文件内容
 	content, err := os.ReadFile(fullPath)
 	if err != nil {
-		return &symodels.FileParseResult{
-			RelativePath: relPath,
-			Error:        fmt.Errorf("read file failed: %v", err),
-		}
+		errParsedResult.Error = fmt.Errorf("read file failed: %v", err)
+		return errParsedResult
 	}
 
 	// 解析文件
 	result, err := parser.ParseFile(fullPath, content)
 	if err != nil {
-		return &symodels.FileParseResult{
-			RelativePath: relPath,
-			Error:        fmt.Errorf("parsing file failed: %v", err),
-		}
+		errParsedResult.Error = fmt.Errorf("parsing file failed: %v", err)
+		return errParsedResult
 	}
 
-	// 设置相对路径
-	result.RelativePath = relPath
 	return result
 }

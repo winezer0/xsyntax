@@ -54,7 +54,7 @@ func (p *JavaLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析文件
-func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error) {
+func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedResult, error) {
 	// 创建解析器
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
@@ -93,9 +93,9 @@ func (p *JavaLanguageParser) ParseFile(filePath string, sourceCode []byte) (*sym
 		DependInfos:   dependentInfos,
 	}
 
-	return &symodels.FileParseResult{
-		RelativePath: filePath,
-		ParsedInfo:   parsedInfo,
+	return &symodels.ParsedResult{
+		File:       filePath,
+		ParsedInfo: parsedInfo,
 	}, nil
 }
 

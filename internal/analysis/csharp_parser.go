@@ -40,7 +40,7 @@ func (p *CSharpLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析文件
-func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*symodels.FileParseResult, error) {
+func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*symodels.ParsedResult, error) {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -68,9 +68,9 @@ func (p *CSharpLanguageParser) ParseFile(filePath string, src []byte) (*symodels
 		DependInfos:   dependInfos,
 	}
 
-	return &symodels.FileParseResult{
-		RelativePath: filePath,
-		ParsedInfo:   parsedInfo,
+	return &symodels.ParsedResult{
+		File:       filePath,
+		ParsedInfo: parsedInfo,
 	}, nil
 }
 

@@ -42,9 +42,9 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 	parsedInfos := make(map[string]*symodels.ParsedInfo)
 	for _, result := range parseResults {
 		if result.Error == nil {
-			parsedInfos[result.RelativePath] = result.ParsedInfo
+			parsedInfos[result.File] = result.ParsedInfo
 			// 调试：打印解析结果的文件路径
-			logging.Debugf("parse result: RelativePath=%s", result.RelativePath)
+			logging.Debugf("parse result: File=%s", result.File)
 		}
 	}
 

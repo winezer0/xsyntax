@@ -17,11 +17,12 @@ type ParserConfig struct {
 	ExPathDirs  []string
 }
 
-// FileParseResult 文件解析结果
-type FileParseResult struct {
-	RelativePath string
-	ParsedInfo   *ParsedInfo
-	Error        error
+// ParsedResult 文件解析结果
+type ParsedResult struct {
+	File       string
+	Lang       LangType
+	ParsedInfo *ParsedInfo
+	Error      error
 }
 
 // MethodInfo 方法信息

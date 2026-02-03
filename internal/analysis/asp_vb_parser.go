@@ -18,7 +18,7 @@ func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser
 func (p *ASPVBLanguageParser) GetLanguage() *tree_sitter.Language { return nil }
 func (p *ASPVBLanguageParser) GetFileExtensions() []string        { return []string{".asp"} }
 
-func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*symodels.FileParseResult, error) {
+func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*symodels.ParsedResult, error) {
 	s := string(src)
 	methods := parseVBFunctions(s)
 	if aspStrict {
@@ -52,7 +52,7 @@ func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*symodels.
 		VariableInfos: nil,
 		DependInfos:   map[string]interface{}{"language": "VBScript"},
 	}
-	return &symodels.FileParseResult{RelativePath: filePath, ParsedInfo: parsedInfo}, nil
+	return &symodels.ParsedResult{File: filePath, ParsedInfo: parsedInfo}, nil
 }
 
 func (p *ASPVBLanguageParser) AnalyzeMethodInfos(root *tree_sitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

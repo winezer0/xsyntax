@@ -16,7 +16,7 @@ type LanguageParser interface {
 	GetFileExtensions() []string
 
 	// ParseFile 解析文件
-	ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error)
+	ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedResult, error)
 
 	// AnalyzeMethodInfos 分析方法信息
 	AnalyzeMethodInfos(rootNode *tree_sitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{}

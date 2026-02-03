@@ -42,7 +42,7 @@ func (p *PHPLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析PHP文件
-func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.FileParseResult, error) {
+func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedResult, error) {
 	// 创建解析器
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
@@ -83,8 +83,8 @@ func (p *PHPLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symo
 		VariableInfos: variableInfos,
 		DependInfos:   dependentInfos,
 	}
-	return &symodels.FileParseResult{
-		RelativePath: filePath,
-		ParsedInfo:   parsedInfo,
+	return &symodels.ParsedResult{
+		File:       filePath,
+		ParsedInfo: parsedInfo,
 	}, nil
 }

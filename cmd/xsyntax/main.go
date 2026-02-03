@@ -141,33 +141,18 @@ func main() {
 	logging.Infof("开始解析项目...")
 
 	parsedInfos := make(map[string]*symodels.ParsedInfo)
-	var parseResults []*symodels.FileParseResult
-	if utils.FileExists(projectPath) {
-		content, err := os.ReadFile(projectPath)
-		if err != nil {
-			logging.Errorf("读取文件失败: %v", err)
-			os.Exit(1)
-		}
-		info, _, err := xparser.ParseFile(projectPath, content)
-		if err != nil {
-			logging.Errorf("解析文件失败: %v", err)
-			os.Exit(1)
-		}
-		fileBase := filepath.Base(projectPath)
-		parsedInfos[fileBase] = info
-		parseResults = []*symodels.FileParseResult{{RelativePath: fileBase, ParsedInfo: info, Error: nil}}
-	} else {
-		pr, err := xparser.ParseProject(config.ProjectPath)
-		if err != nil {
-			logging.Errorf("解析失败: %v", err)
-			os.Exit(1)
-		}
-		parseResults = pr
-		for _, result := range parseResults {
-			parsedInfos[result.RelativePath] = result.ParsedInfo
-		}
-	}
+	var parseResults []*symodels.ParsedResult
 
+	pr, err := xparser.ParseProject(config.ProjectPath)
+	if err != nil {
+		logging.Errorf("解析失败: %v", err)
+		os.Exit(1)
+	}
+	parseResults = pr
+	for _, result := range parseResults {
+		parsedInfos[result.File] = result.ParsedInfo
+	}
+	
 	// 构建映射关系
 	logging.Infof("开始构建映射关系...")
 	mapBuilder := analysis.NewMapBuilder()
