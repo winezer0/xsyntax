@@ -52,6 +52,10 @@ github.com/tree-sitter/tree-sitter-typescript v0.23.2 h1:/Odvphn18PniVixb9e97X0D
 github.com/tree-sitter/tree-sitter-typescript v0.23.2/go.mod h1:zjzMXT/Ulffel2xfOcAkQQkiAkmgnbtPGlFQw/5X4xA=
 github.com/winezer0/xutils v0.0.2 h1:AvBuek6BLuGElYSI99iki6qD21QNkFH+hQ7XHlAql8M=
 github.com/winezer0/xutils v0.0.2/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
+github.com/winezer0/xutils v0.0.8-0.20260203041715-abaca3aea721 h1:pCmqzEH8AmKl9YyLcXi/SeYO0Am0NVL/jZyr9M4u1Qk=
+github.com/winezer0/xutils v0.0.8-0.20260203041715-abaca3aea721/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
+github.com/winezer0/xutils v0.0.8 h1:qk/rQJ6pCsao3oiO9qjGUUrk419NvneXQiZEIVhh1g8=
+github.com/winezer0/xutils v0.0.8/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=
