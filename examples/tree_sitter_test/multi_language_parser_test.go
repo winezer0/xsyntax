@@ -2,10 +2,10 @@ package test
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/langsparser"
 	"io/ioutil"
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
@@ -20,7 +20,7 @@ func TestMultiLanguageParser(t *testing.T) {
 	}
 
 	// 创建多语言解析器
-	multiParser, err := analysis.NewMultiLanguageParser(config)
+	multiParser, err := langsparser.NewMultiLanguageParser(config)
 	if err != nil {
 		t.Fatalf("创建多语言解析器失败: %v\n", err)
 	}
@@ -53,7 +53,7 @@ func TestMultiLanguageParser(t *testing.T) {
 }
 
 // 测试解析本地文件
-func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
+func testParseLocalFiles(multiParser *langsparser.MultiLanguageParser) {
 	// 要解析的文件列表
 	files := []string{
 		"demo.php",
@@ -105,7 +105,7 @@ func testParseLocalFiles(multiParser *analysis.MultiLanguageParser) {
 	}
 }
 
-func testPHPParsing(multiParser *analysis.MultiLanguageParser) {
+func testPHPParsing(multiParser *langsparser.MultiLanguageParser) {
 	// PHP代码示例
 	phpCode := []byte(`<?php
 namespace App\Controllers;
@@ -161,7 +161,7 @@ class UserController {
 	}
 }
 
-func testJavaParsing(multiParser *analysis.MultiLanguageParser) {
+func testJavaParsing(multiParser *langsparser.MultiLanguageParser) {
 	// Java代码示例
 	javaCode := []byte(`package com.example.demo;
 

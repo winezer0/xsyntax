@@ -10,7 +10,7 @@ import (
 func TestMultiLanguageGlobalCodeExtraction(t *testing.T) {
 	tests := []struct {
 		name          string
-		lang          symodels.LanguageType
+		lang          symodels.LangType
 		code          string
 		expectedCalls []string // Calls expected in GLOBAL_CODE
 		excludedCalls []string // Calls expected NOT to be in GLOBAL_CODE (but present in code)

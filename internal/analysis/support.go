@@ -2,8 +2,8 @@ package analysis
 
 import "github.com/winezer0/xsyntax/symodels"
 
-func SupportedLanguages() []symodels.LanguageType {
-	return []symodels.LanguageType{
+func SupportedLanguages() []symodels.LangType {
+	return []symodels.LangType{
 		symodels.PHP,
 		symodels.Java,
 		symodels.Go,

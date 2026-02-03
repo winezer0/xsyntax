@@ -6,7 +6,7 @@ import (
 	"github.com/winezer0/xsyntax/symodels"
 )
 
-func NormalizeCallName(full string, lang symodels.LanguageType) (receiver string, funcName string, kind string) {
+func NormalizeCallName(full string, lang symodels.LangType) (receiver string, funcName string, kind string) {
 	s := strings.TrimSpace(full)
 	if s == "" {
 		return "", "", "local"

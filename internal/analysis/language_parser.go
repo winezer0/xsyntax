@@ -35,7 +35,7 @@ type LanguageParser interface {
 }
 
 // NewLanguageParser 创建指定语言的解析器
-func NewLanguageParser(langType symodels.LanguageType) (LanguageParser, error) {
+func NewLanguageParser(langType symodels.LangType) (LanguageParser, error) {
 	switch langType {
 	case symodels.PHP:
 		return NewPHPLanguageParser(), nil

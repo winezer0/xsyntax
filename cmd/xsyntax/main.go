@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/langsparser"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -130,7 +131,7 @@ func main() {
 	}
 
 	// 创建多语言解析器
-	xparser, err := analysis.NewMultiLanguageParser(config)
+	xparser, err := langsparser.NewMultiLanguageParser(config)
 	if err != nil {
 		logging.Errorf("创建解析器失败: %v", err)
 		os.Exit(1)

@@ -8,7 +8,7 @@ import (
 	"github.com/winezer0/xsyntax/symodels"
 )
 
-func snapshotGlobal(p LanguageParser, lang symodels.LanguageType, files map[string]string) string {
+func snapshotGlobal(p LanguageParser, lang symodels.LangType, files map[string]string) string {
 	var parts []string
 	for name, code := range files {
 		res, err := p.ParseFile(name, []byte(code))

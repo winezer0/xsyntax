@@ -8,7 +8,7 @@ import (
 
 func TestSupportedLanguagesContainsAll(t *testing.T) {
 	langs := SupportedLanguages()
-	want := map[symodels.LanguageType]bool{
+	want := map[symodels.LangType]bool{
 		symodels.PHP: true, symodels.Java: true, symodels.Go: true, symodels.CSharp: true,
 		symodels.ASPX: true, symodels.ASP: true, symodels.JavaScript: true, symodels.TypeScript: true, symodels.Python: true,
 	}

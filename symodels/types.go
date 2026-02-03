@@ -81,17 +81,42 @@ type DependentInfo struct {
 	Functions  []map[string]interface{} `json:"functions"`
 }
 
-// LanguageType 支持的编程语言类型（统一枚举）
-type LanguageType string
+// LangType 支持的编程语言类型（统一枚举）
+type LangType string
 
 const (
-	PHP        LanguageType = "php"
-	Java       LanguageType = "java"
-	Go         LanguageType = "go"
-	CSharp     LanguageType = "csharp"
-	ASPX       LanguageType = "aspx"
-	ASP        LanguageType = "asp"
-	JavaScript LanguageType = "javascript"
-	TypeScript LanguageType = "typescript"
-	Python     LanguageType = "python"
+	PHP        LangType = "php"
+	Java       LangType = "java"
+	Go         LangType = "go"
+	CSharp     LangType = "csharp"
+	ASPX       LangType = "aspx"
+	ASP        LangType = "asp"
+	JavaScript LangType = "javascript"
+	TypeScript LangType = "typescript"
+	Python     LangType = "python"
 )
+
+func ParseLangType(s string) LangType {
+	switch s {
+	case string(PHP):
+		return PHP
+	case string(Java):
+		return Java
+	case string(Go):
+		return Go
+	case string(CSharp):
+		return CSharp
+	case string(ASPX):
+		return ASPX
+	case string(ASP):
+		return ASP
+	case string(JavaScript):
+		return JavaScript
+	case string(TypeScript):
+		return TypeScript
+	case string(Python):
+		return Python
+	default:
+		return ""
+	}
+}

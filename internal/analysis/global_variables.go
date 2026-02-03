@@ -5,7 +5,7 @@ import (
 	"github.com/winezer0/xsyntax/symodels"
 )
 
-func AnalyzeGlobalVariables(lang symodels.LanguageType, p LanguageParser, root *tree_sitter.Node, src []byte) []map[string]interface{} {
+func AnalyzeGlobalVariables(lang symodels.LangType, p LanguageParser, root *tree_sitter.Node, src []byte) []map[string]interface{} {
 	switch lang {
 	case symodels.JavaScript, symodels.TypeScript:
 		return analyzeJSLikeGlobalVars(p, root, src)
@@ -20,7 +20,7 @@ func AnalyzeGlobalVariables(lang symodels.LanguageType, p LanguageParser, root *
 	}
 }
 
-func AnalyzeGlobalVariablesFromSource(lang symodels.LanguageType, p LanguageParser, src []byte) []map[string]interface{} {
+func AnalyzeGlobalVariablesFromSource(lang symodels.LangType, p LanguageParser, src []byte) []map[string]interface{} {
 	parser := tree_sitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.GetLanguage())

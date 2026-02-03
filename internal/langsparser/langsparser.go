@@ -1,7 +1,8 @@
-package analysis
+package langsparser
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/analysis"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,16 +10,14 @@ import (
 	"time"
 
 	"github.com/winezer0/xsyntax/symodels"
-	"github.com/winezer0/xutils/progress"
-	"github.com/winezer0/xutils/utils"
-
 	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/xutils/progress"
 )
 
 // MultiLanguageParser 多语言解析器
 type MultiLanguageParser struct {
-	parsers      map[symodels.LanguageType]LanguageParser
-	fileExtMap   map[string]symodels.LanguageType
+	parsers      map[symodels.LangType]analysis.LanguageParser
+	fileExtMap   map[string]symodels.LangType
 	config       *symodels.ParserConfig
 	parseResults []*symodels.FileParseResult
 	mu           sync.Mutex
@@ -34,8 +33,8 @@ func NewMultiLanguageParser(config *symodels.ParserConfig) (*MultiLanguageParser
 
 	// 创建多语言解析器
 	mlp := &MultiLanguageParser{
-		parsers:    make(map[symodels.LanguageType]LanguageParser),
-		fileExtMap: make(map[string]symodels.LanguageType),
+		parsers:    make(map[symodels.LangType]analysis.LanguageParser),
+		fileExtMap: make(map[string]symodels.LangType),
 		config:     config,
 	}
 
@@ -50,39 +49,39 @@ func NewMultiLanguageParser(config *symodels.ParserConfig) (*MultiLanguageParser
 // registerParsers 注册支持的语言解析器
 func (p *MultiLanguageParser) registerParsers() error {
 	// 注册PHP解析器
-	phpParser, err := NewLanguageParser(symodels.PHP)
+	phpParser, err := analysis.NewLanguageParser(symodels.PHP)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.PHP] = phpParser
 
 	// 注册Java解析器
-	javaParser, err := NewLanguageParser(symodels.Java)
+	javaParser, err := analysis.NewLanguageParser(symodels.Java)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.Java] = javaParser
 
 	// 注册Go解析器
-	p.parsers[symodels.Go] = NewGoLanguageParser()
+	p.parsers[symodels.Go] = analysis.NewGoLanguageParser()
 
 	// 注册C#解析器（用于ASPX code-behind）
-	p.parsers[symodels.CSharp] = NewCSharpLanguageParser()
+	p.parsers[symodels.CSharp] = analysis.NewCSharpLanguageParser()
 
 	// 注册ASPX解析器
-	p.parsers[symodels.ASPX] = NewASPXLanguageParser()
+	p.parsers[symodels.ASPX] = analysis.NewASPXLanguageParser()
 
 	// 注册ASP(VBScript)最小解析器
 	// 中文注释：最常见语法，以正则兜底
 	// 注意：此解析器非Tree-sitter，仅作为过渡实现
-	p.parsers[symodels.ASP] = NewASPVBLanguageParser()
+	p.parsers[symodels.ASP] = analysis.NewASPVBLanguageParser()
 
 	// 注册JavaScript解析器（Node.js）
-	p.parsers[symodels.JavaScript] = NewJavaScriptLanguageParser()
+	p.parsers[symodels.JavaScript] = analysis.NewJavaScriptLanguageParser()
 	// 注册TypeScript解析器（使用JS grammar轻量支持）
-	p.parsers[symodels.TypeScript] = NewTypeScriptLanguageParser()
+	p.parsers[symodels.TypeScript] = analysis.NewTypeScriptLanguageParser()
 	// 注册Python解析器
-	p.parsers[symodels.Python] = NewPythonLanguageParser()
+	p.parsers[symodels.Python] = analysis.NewPythonLanguageParser()
 
 	// 构建文件扩展名映射
 	for langType, parser := range p.parsers {
@@ -92,9 +91,9 @@ func (p *MultiLanguageParser) registerParsers() error {
 	}
 
 	if len(p.config.Languages) > 0 {
-		allowed := make(map[symodels.LanguageType]bool)
+		allowed := make(map[symodels.LangType]bool)
 		for _, s := range p.config.Languages {
-			lt := parseLangType(strings.ToLower(strings.TrimSpace(s)))
+			lt := symodels.ParseLangType(strings.ToLower(strings.TrimSpace(s)))
 			if lt != "" {
 				allowed[lt] = true
 			}
@@ -104,7 +103,7 @@ func (p *MultiLanguageParser) registerParsers() error {
 				delete(p.parsers, lt)
 			}
 		}
-		p.fileExtMap = make(map[string]symodels.LanguageType)
+		p.fileExtMap = make(map[string]symodels.LangType)
 		for langType, parser := range p.parsers {
 			for _, ext := range parser.GetFileExtensions() {
 				p.fileExtMap[ext] = langType
@@ -116,8 +115,8 @@ func (p *MultiLanguageParser) registerParsers() error {
 }
 
 // GetSupportedLanguages 获取支持的语言列表
-func (p *MultiLanguageParser) GetSupportedLanguages() []symodels.LanguageType {
-	var languages []symodels.LanguageType
+func (p *MultiLanguageParser) GetSupportedLanguages() []symodels.LangType {
+	var languages []symodels.LangType
 	for langType := range p.parsers {
 		languages = append(languages, langType)
 	}
@@ -139,35 +138,7 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 	logging.Infof("start analyzing the project: %s", projectPath)
 
 	// 获取项目中的所有文件
-	var files []string
-	err := filepath.Walk(projectPath, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		// 跳过目录
-		if info.IsDir() {
-			if shouldSkipDir(path, p.config.ExPathDirs) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-
-		// 检查文件扩展名
-		ext := strings.ToLower(filepath.Ext(path))
-		if _, ok := p.fileExtMap[ext]; ok {
-			// 计算相对路径
-			relPath, err := filepath.Rel(projectPath, path)
-			if err != nil {
-				logging.Warnf("failed to calculate the relative path: %v", err)
-				return nil
-			}
-
-			files = append(files, relPath)
-		}
-
-		return nil
-	})
+	files, err := filesFilter(projectPath, p.config.ExPathDirs, p.fileExtMap)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to traverse project files: %v", err)
@@ -215,11 +186,12 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.File
 	}
 
 	logging.Infof("project analysis completed. time taken: %v", time.Since(startTime))
+	bar.Finish()
 	return results, nil
 }
 
 // ParseFile 解析单个文件
-func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedInfo, symodels.LanguageType, error) {
+func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
@@ -288,36 +260,4 @@ func (p *MultiLanguageParser) parseFile(projectPath, relPath string) *symodels.F
 	// 设置相对路径
 	result.RelativePath = relPath
 	return result
-}
-
-func parseLangType(s string) symodels.LanguageType {
-	switch s {
-	case string(symodels.PHP):
-		return symodels.PHP
-	case string(symodels.Java):
-		return symodels.Java
-	case string(symodels.Go):
-		return symodels.Go
-	case string(symodels.CSharp):
-		return symodels.CSharp
-	case string(symodels.ASPX):
-		return symodels.ASPX
-	case string(symodels.ASP):
-		return symodels.ASP
-	case string(symodels.JavaScript):
-		return symodels.JavaScript
-	case string(symodels.TypeScript):
-		return symodels.TypeScript
-	case string(symodels.Python):
-		return symodels.Python
-	default:
-		return ""
-	}
-}
-
-func shouldSkipDir(path string, exPathDirs []string) bool {
-	if len(exPathDirs) == 0 {
-		return false
-	}
-	return utils.StringHasOneKey(path, exPathDirs, true)
 }
