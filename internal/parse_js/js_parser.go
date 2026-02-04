@@ -36,7 +36,7 @@ func (p *JavaScriptLanguageParser) GetFileExtensions() []string {
 	return []string{".js", ".jsx", ".mjs", ".cjs"}
 }
 
-func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -54,7 +54,8 @@ func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	langutils.RewriteMethodIDs(path, methods)
 	classes := p.AnalyzeClassInfos(root, content, deps)
 	vars := p.AnalyzeVariableInfos(root, content, deps)
-	return &symodels.ParsedResult{File: path, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	parsedInfo := &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}
+	return parsedInfo, nil
 }
 
 func (p *JavaScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

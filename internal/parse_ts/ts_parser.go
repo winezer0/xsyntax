@@ -57,7 +57,7 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 func (p *TypeScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }
 func (p *TypeScriptLanguageParser) GetFileExtensions() []string       { return []string{".ts", ".tsx"} }
 
-func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -76,7 +76,8 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	langutils.RewriteMethodIDs(path, methods)
 	classes := p.AnalyzeClassInfos(root, content, deps)
 	vars := p.AnalyzeVariableInfos(root, content, deps)
-	return &symodels.ParsedResult{File: path, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	parsedInfo := &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}
+	return parsedInfo, nil
 }
 
 func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

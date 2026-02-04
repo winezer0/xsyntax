@@ -41,8 +41,8 @@ func (p *PHPLanguageParser) GetFileExtensions() []string {
 	return []string{".php", ".phtml", ".php5", ".php7", ".phps"}
 }
 
-// ParseFile 解析PHP文件
-func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+// ParseContent 解析PHP文件
+func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	// 创建解析器
 	parser := treesitter.NewParser()
 	defer parser.Close()
@@ -83,8 +83,5 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 		VariableInfos: variableInfos,
 		DependInfos:   dependentInfos,
 	}
-	return &symodels.ParsedResult{
-		File:       path,
-		ParsedInfo: parsedInfo,
-	}, nil
+	return parsedInfo, nil
 }

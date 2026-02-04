@@ -23,7 +23,7 @@ func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.langu
 
 func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".parse_aspx", ".ascx"} }
 
-func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	lang := detectAspxLanguage(string(content))
 	blocks := extractAspxCodeBlocks(string(content))
 	var methods, classes, vars []map[string]interface{}
@@ -108,7 +108,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &symodels.ParsedResult{File: path, ParsedInfo: parsedInfo}, nil
+	return parsedInfo, nil
 }
 
 func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

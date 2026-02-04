@@ -14,7 +14,6 @@ import (
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -202,35 +201,6 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 	return parsedInfos, nil
 }
 
-// ParseFile 解析单个文件
-func (p *LangsParser) ParseFile(path string, content []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
-	ext := strings.ToLower(filepath.Ext(path))
-	langType, ok := p.fileExtMap[ext]
-	if !ok {
-		return nil, "", fmt.Errorf("unsupported file type: %s", ext)
-	}
-
-	parser, ok := p.parsersMap[langType]
-	if !ok {
-		return nil, "", fmt.Errorf("not find lang parser: %s", langType)
-	}
-
-	// 解析文件
-	result, err := parser.ParseContent(path, content)
-	if err != nil {
-		return nil, "", fmt.Errorf("parsing file failed: %v", err)
-	}
-
-	// 返回解析结果
-	parsedInfo := &symodels.ParsedInfo{
-		MethodInfos:   result.ParsedInfo.MethodInfos,
-		ClassInfos:    result.ParsedInfo.ClassInfos,
-		VariableInfos: result.ParsedInfo.VariableInfos,
-		DependInfos:   result.ParsedInfo.DependInfos,
-	}
-	return parsedInfo, langType, nil
-}
-
 // parseFile 解析单个文件（内部方法）
 func (p *LangsParser) parseFile(path string) *symodels.ParsedResult {
 	ext := getFileExt(path)
@@ -263,11 +233,17 @@ func (p *LangsParser) parseFile(path string) *symodels.ParsedResult {
 	}
 
 	// 解析文件
-	result, err := parser.ParseContent(path, content)
+	parsedInfo, err := parser.ParseContent(path, content)
 	if err != nil {
 		errParsedResult.Error = fmt.Errorf("parsing file failed: %v", err)
 		return errParsedResult
 	}
 
-	return result
+	parsedResult := &symodels.ParsedResult{
+		File:       path,
+		Lang:       langType,
+		ParsedInfo: parsedInfo,
+		Error:      nil,
+	}
+	return parsedResult
 }

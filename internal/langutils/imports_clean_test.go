@@ -17,7 +17,7 @@ func TestGoImportCleaning(t *testing.T) {
 	if err != nil || res == nil {
 		t.Fatalf("parse error: %v", err)
 	}
-	deps := res.ParsedInfo.DependInfos
+	deps := res.DependInfos
 	arr, _ := deps["imports"].([]string)
 	if len(arr) < 2 {
 		t.Fatalf("expected >=2 imports, got %d", len(arr))

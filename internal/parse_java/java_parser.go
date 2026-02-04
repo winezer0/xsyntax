@@ -54,8 +54,8 @@ func (p *JavaLanguageParser) GetFileExtensions() []string {
 	return []string{".java"}
 }
 
-// ParseFile 解析文件
-func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+// ParseContent 解析文件
+func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	// 创建解析器
 	parser := treesitter.NewParser()
 	defer parser.Close()
@@ -94,10 +94,7 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 		DependInfos:   dependentInfos,
 	}
 
-	return &symodels.ParsedResult{
-		File:       path,
-		ParsedInfo: parsedInfo,
-	}, nil
+	return parsedInfo, nil
 }
 
 // AnalyzeGlobalCodeCalls 分析全局代码调用 (Java static blocks)

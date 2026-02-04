@@ -34,7 +34,7 @@ func NewPythonLanguageParser() *PythonLanguageParser {
 func (p *PythonLanguageParser) GetLanguage() *treesitter.Language { return p.language }
 func (p *PythonLanguageParser) GetFileExtensions() []string       { return []string{".py"} }
 
-func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
@@ -53,7 +53,8 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	langutils.RewriteMethodIDs(path, methods)
 	classes := p.AnalyzeClassInfos(root, content, deps)
 	vars := p.AnalyzeVariableInfos(root, content, deps)
-	return &symodels.ParsedResult{File: path, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	parsedInfo := &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}
+	return parsedInfo, nil
 }
 
 func (p *PythonLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

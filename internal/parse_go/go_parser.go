@@ -41,8 +41,8 @@ func (p *GoLanguageParser) GetLanguage() *treesitter.Language { return p.languag
 // GetFileExtensions 获取文件扩展名列表
 func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"} }
 
-// ParseFile 解析文件
-func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+// ParseContent 解析文件
+func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	parser := treesitter.NewParser()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(content, nil)
@@ -68,7 +68,7 @@ func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &symodels.ParsedResult{File: path, ParsedInfo: parsedInfo}, nil
+	return parsedInfo, nil
 }
 
 // AnalyzeMethodInfos 分析方法信息
