@@ -1,9 +1,9 @@
 package langutils
 
-import tree_sitter "github.com/tree-sitter/go-tree-sitter"
+import treesitter "github.com/tree-sitter/go-tree-sitter"
 
 // GetChildByFieldName 通过字段名获取子节点
-func GetChildByFieldName(node *tree_sitter.Node, fieldName string) *tree_sitter.Node {
+func GetChildByFieldName(node *treesitter.Node, fieldName string) *treesitter.Node {
 	for i := 0; i < int(node.ChildCount()); i++ {
 		child := node.Child(uint(i))
 		field := node.FieldNameForChild(uint32(i))
@@ -15,7 +15,7 @@ func GetChildByFieldName(node *tree_sitter.Node, fieldName string) *tree_sitter.
 }
 
 // GetChildByType 通过类型获取子节点
-func GetChildByType(node *tree_sitter.Node, nodeType string) *tree_sitter.Node {
+func GetChildByType(node *treesitter.Node, nodeType string) *treesitter.Node {
 	for i := 0; i < int(node.ChildCount()); i++ {
 		child := node.Child(uint(i))
 		if GetNodeType(child) == nodeType {
@@ -26,7 +26,7 @@ func GetChildByType(node *tree_sitter.Node, nodeType string) *tree_sitter.Node {
 }
 
 // GetNodeType 获取节点类型
-func GetNodeType(node *tree_sitter.Node) string {
+func GetNodeType(node *treesitter.Node) string {
 	if node == nil {
 		return ""
 	}
@@ -34,7 +34,7 @@ func GetNodeType(node *tree_sitter.Node) string {
 }
 
 // GetNodeText 获取节点文本
-func GetNodeText(node *tree_sitter.Node, sourceCode []byte) string {
+func GetNodeText(node *treesitter.Node, sourceCode []byte) string {
 	if node == nil {
 		return ""
 	}
