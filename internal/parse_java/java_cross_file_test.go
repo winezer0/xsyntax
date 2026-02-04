@@ -1,7 +1,7 @@
 package parse_java
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
+	"github.com/winezer0/xsyntax/mapper"
 	"testing"
 
 	"github.com/winezer0/xsyntax/symodels"
@@ -43,7 +43,7 @@ public class B {
 		"B.java": rb.ParsedInfo,
 	}
 
-	mb := langutils.NewMapBuilder()
+	mb := mapper.NewMapBuilder()
 	mres := mb.BuildAllMaps(infos)
 
 	methods := mres.GetMethodsByName("helperMethod")

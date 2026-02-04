@@ -1,4 +1,4 @@
-package langutils
+package mapper
 
 import (
 	"github.com/winezer0/xsyntax/symodels"

@@ -1,7 +1,7 @@
 package parse_go
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
+	"github.com/winezer0/xsyntax/mapper"
 	"strings"
 	"testing"
 
@@ -32,7 +32,7 @@ func Do() {
 	}
 
 	infos := map[string]*symodels.ParsedInfo{"a.go": ra.ParsedInfo, "b.go": rb.ParsedInfo}
-	mb := langutils.NewMapBuilder()
+	mb := mapper.NewMapBuilder()
 	mres := mb.BuildAllMaps(infos)
 	if len(mres.GetMethodsByName("Helper")) == 0 {
 		t.Fatalf("expected Helper method present")

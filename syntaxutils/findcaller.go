@@ -1,7 +1,7 @@
 package syntaxutils
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
+	"github.com/winezer0/xsyntax/mapper"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
@@ -9,7 +9,7 @@ func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []
 	if methodID == "" || len(parsedInfos) == 0 {
 		return nil
 	}
-	mr := langutils.NewMapBuilder().BuildAllMaps(parsedInfos)
+	mr := mapper.NewMapBuilder().BuildAllMaps(parsedInfos)
 	targetInfo, ok := mr.MethodIDToInfo[methodID]
 	if !ok {
 		return nil

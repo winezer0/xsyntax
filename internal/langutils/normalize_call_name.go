@@ -5,6 +5,16 @@ import (
 	"strings"
 )
 
+// NormalizeCallName 对多语言的函数完整调用名进行标准化解析与分类
+// full: 完整的函数调用名字符串（如"obj.func"、"len"、"pkg.Method"）
+// lang: 函数调用对应的编程语言类型，由symodels.LangType指定
+// receiver: 解析后的调用接收者（句点前内容，无则为空，如"obj"、"pkg"）
+// funcName: 解析后的纯函数名（句点后内容，无句点则为原字符串，如"func"、"len"）
+// kind: 函数调用的类型分类，分为三类：
+//
+//	"builtin" - 语言内置函数调用（如Go的make、Python的print）
+//	"external" - 带接收者的外部函数调用（如对象方法、包级函数）
+//	"local" - 无接收者的本地函数调用，空输入也默认返回此类型
 func NormalizeCallName(full string, lang symodels.LangType) (receiver string, funcName string, kind string) {
 	s := strings.TrimSpace(full)
 	if s == "" {
