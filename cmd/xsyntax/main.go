@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langsparser"
+	"github.com/winezer0/xsyntax/syntax"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -102,16 +102,15 @@ func main() {
 		logging.Fatalf("options validation error: %v\n", err)
 	}
 
-	projectPath := opts.ProjectPath
 	logging.Infof("启动 %s %s", AppName, AppVersion)
-	logging.Infof("项目路径: %s", projectPath)
+	logging.Infof("项目路径: %s", opts.ProjectPath)
 	logging.Infof("项目名称: %s", opts.ProjectName)
 	logging.Infof("工作线程: %d", opts.Workers)
 	logging.Infof("输出目录: %s", opts.OutputDir)
 
 	// 检查项目路径是否存在
-	if !utils.DirExists(projectPath) {
-		logging.Errorf("项目路径不存在: %s", projectPath)
+	if !utils.DirExists(opts.ProjectPath) {
+		logging.Errorf("项目路径不存在: %s", opts.ProjectPath)
 		os.Exit(1)
 	}
 
@@ -121,28 +120,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 创建解析器配置
-	config := &symodels.ParserConfig{
-		ProjectName: opts.ProjectName,
-		ProjectPath: projectPath,
-		Workers:     opts.Workers,
-		Languages:   opts.Languages,
-		ExPathDirs:  opts.ExPathDirs,
-	}
-
 	// 创建多语言解析器
-	xparser, err := langsparser.NewLangsParser(config)
-	if err != nil {
-		logging.Errorf("创建解析器失败: %v", err)
-		os.Exit(1)
-	}
-
 	startTime := time.Now()
-	logging.Infof("开始解析项目...")
-
-	parsedInfos, err := xparser.ParseProject(config.ProjectPath)
+	parsedInfos, err := syntax.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.ExPathDirs, opts.Languages)
 	if err != nil {
-		logging.Fatalf("语法解析失败: %v", err)
+		logging.Fatalf("创建解析器失败: %v", err)
 	}
 
 	// 构建映射关系
@@ -150,17 +132,13 @@ func main() {
 	mapBuilder := analysis.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
 
-	totalTime := time.Since(startTime)
-	logging.Infof("解析完成，总用时: %.2f 秒", totalTime.Seconds())
+	// 打印统计信息
+	printStatistics(parsedInfos, mappingResult, time.Since(startTime))
 
 	// 保存解析结果
 	if err := saveResults(parsedInfos, mappingResult, opts.ProjectName, opts.OutputDir); err != nil {
-		logging.Errorf("保存结果失败: %v", err)
-		os.Exit(1)
+		logging.Fatalf("保存结果失败: %v", err)
 	}
-
-	// 打印统计信息
-	printStatistics(parsedInfos, mappingResult, totalTime)
 
 	logging.Infof("程序执行完成")
 }
@@ -182,22 +160,22 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 	mapStats := mappingResult.GetStatistics()
 
 	fmt.Println("\n" + strings.Repeat("=", 60))
-	fmt.Printf("📊 解析器统计信息\n")
+	fmt.Printf("解析器统计信息\n")
 	fmt.Println(strings.Repeat("=", 60))
-	fmt.Printf("📁 解析文件数: %d\n", totalFiles)
-	fmt.Printf("🔧 方法总数: %d (唯一方法名: %d)\n", totalMethods, mapStats["unique_method_names"])
-	fmt.Printf("🏗️  类总数: %d (唯一类名: %d)\n", totalClasses, mapStats["unique_class_names"])
-	fmt.Printf("📝 变量总数: %d\n", totalVariables)
-	fmt.Printf("📦 命名空间数: %d\n", mapStats["unique_namespaces"])
-	fmt.Printf("🔗 类方法全名: %d\n", mapStats["class_method_fullnames"])
-	fmt.Printf("⏱️  总用时: %.2f 秒\n", totalTime.Seconds())
+	fmt.Printf("    解析文件数: %d\n", totalFiles)
+	fmt.Printf("    方法总数: %d (唯一方法名: %d)\n", totalMethods, mapStats["unique_method_names"])
+	fmt.Printf("    类总数: %d (唯一类名: %d)\n", totalClasses, mapStats["unique_class_names"])
+	fmt.Printf("    变量总数: %d\n", totalVariables)
+	fmt.Printf("    命名空间数: %d\n", mapStats["unique_namespaces"])
+	fmt.Printf("    类方法全名: %d\n", mapStats["class_method_fullnames"])
+	fmt.Printf("    总用时: %.2f 秒\n", totalTime.Seconds())
 
 	if totalFiles > 0 {
 		fmt.Printf("⚡ 平均速度: %.2f 文件/秒\n", float64(totalFiles)/totalTime.Seconds())
 	}
 
 	fmt.Println(strings.Repeat("-", 60))
-	fmt.Printf("💡 映射功能已启用，支持以下查询:\n")
+	fmt.Printf("映射功能已启用，支持以下查询:\n")
 	fmt.Printf("   • 根据方法名查找方法信息\n")
 	fmt.Printf("   • 根据类名查找类信息\n")
 	fmt.Printf("   • 根据命名空间查找类\n")

@@ -3,18 +3,18 @@ package syntax
 import (
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langsparser"
-
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
 
-func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (map[string]*symodels.ParsedInfo, error) {
+func Parse(projectName, projectPath string, workers int, skipDirs, languages []string) (map[string]*symodels.ParsedInfo, error) {
 	// 创建解析器配置，默认开启缓存
 	parserConfig := &symodels.ParserConfig{
-		ProjectName: ProjectName,
-		ProjectPath: ProjectPath,
-		Workers:     Workers,
-		ExPathDirs:  ExPathDirs,
+		ProjectName: projectName,
+		ProjectPath: projectPath,
+		Workers:     workers,
+		ExPathDirs:  skipDirs,
+		Languages:   languages,
 	}
 
 	// 创建多语言解析器
@@ -26,9 +26,10 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 
 	// 解析项目
 	logging.Infof("start parsing the project code...")
-	parsedInfos, err := parserInstance.ParseProject(ProjectPath)
+	parsedInfos, err := parserInstance.ParseProject(projectPath)
 	if err != nil {
 		return nil, fmt.Errorf("parsing the project code error: %v", err)
 	}
+
 	return parsedInfos, nil
 }
