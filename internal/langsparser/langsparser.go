@@ -3,19 +3,18 @@ package langsparser
 import (
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/xutils/progress"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/winezer0/xsyntax/symodels"
-	"github.com/winezer0/xutils/logging"
-	"github.com/winezer0/xutils/progress"
 )
 
-// MultiLanguageParser 多语言解析器
-type MultiLanguageParser struct {
+// LangsParser 多语言解析器
+type LangsParser struct {
 	parsers      map[symodels.LangType]analysis.LanguageParser
 	fileExtMap   map[string]symodels.LangType
 	config       *symodels.ParserConfig
@@ -23,8 +22,8 @@ type MultiLanguageParser struct {
 	mu           sync.Mutex
 }
 
-// NewMultiLanguageParser 创建多语言解析器
-func NewMultiLanguageParser(config *symodels.ParserConfig) (*MultiLanguageParser, error) {
+// NewLangsParser 创建多语言解析器
+func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 	if config == nil {
 		config = &symodels.ParserConfig{
 			Workers: 10,
@@ -32,7 +31,7 @@ func NewMultiLanguageParser(config *symodels.ParserConfig) (*MultiLanguageParser
 	}
 
 	// 创建多语言解析器
-	mlp := &MultiLanguageParser{
+	mlp := &LangsParser{
 		parsers:    make(map[symodels.LangType]analysis.LanguageParser),
 		fileExtMap: make(map[string]symodels.LangType),
 		config:     config,
@@ -47,7 +46,7 @@ func NewMultiLanguageParser(config *symodels.ParserConfig) (*MultiLanguageParser
 }
 
 // registerParsers 注册支持的语言解析器
-func (p *MultiLanguageParser) registerParsers() error {
+func (p *LangsParser) registerParsers() error {
 	// 注册PHP解析器
 	phpParser, err := analysis.NewLanguageParser(symodels.PHP)
 	if err != nil {
@@ -115,7 +114,7 @@ func (p *MultiLanguageParser) registerParsers() error {
 }
 
 // GetSupportedLanguages 获取支持的语言列表
-func (p *MultiLanguageParser) GetSupportedLanguages() []symodels.LangType {
+func (p *LangsParser) GetSupportedLanguages() []symodels.LangType {
 	var languages []symodels.LangType
 	for langType := range p.parsers {
 		languages = append(languages, langType)
@@ -124,7 +123,7 @@ func (p *MultiLanguageParser) GetSupportedLanguages() []symodels.LangType {
 }
 
 // GetSupportedExtensions 获取支持的文件扩展名列表
-func (p *MultiLanguageParser) GetSupportedExtensions() []string {
+func (p *LangsParser) GetSupportedExtensions() []string {
 	var extensions []string
 	for ext := range p.fileExtMap {
 		extensions = append(extensions, ext)
@@ -132,29 +131,15 @@ func (p *MultiLanguageParser) GetSupportedExtensions() []string {
 	return extensions
 }
 
-// ParseProject 解析项目
-func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.ParsedResult, error) {
+func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	startTime := time.Now()
-	logging.Infof("start analyzing the project: %s", projectPath)
-
-	// 获取项目中的所有文件
-	files, err := filesFilter(projectPath, p.config.ExPathDirs, p.fileExtMap)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to traverse project files: %v", err)
-	}
-
-	logging.Infof("Found %d files that need to be parsed.", len(files))
-
-	// 初始化进度条
 	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "analysis progress")
 
-	// 创建工作池
 	filesChan := make(chan string, len(files))
 	resultsChan := make(chan *symodels.ParsedResult, len(files))
 	var wg sync.WaitGroup
 
-	// 启动工作线程
+	// 启动 workers
 	for i := 0; i < p.config.Workers; i++ {
 		wg.Add(1)
 		go func() {
@@ -162,36 +147,56 @@ func (p *MultiLanguageParser) ParseProject(projectPath string) ([]*symodels.Pars
 			for filePath := range filesChan {
 				result := p.parseFile(filePath)
 				resultsChan <- result
+				// 假设 bar.Add 是线程安全的；否则移至此处外部
 				_ = bar.Add(1)
 			}
 		}()
 	}
 
-	// 发送文件到工作池
-	for _, filePath := range files {
-		filesChan <- filePath
+	// 发送任务
+	for _, f := range files {
+		filesChan <- f
 	}
 	close(filesChan)
 
-	// 等待所有工作线程完成
+	// 等待完成并关闭结果通道
 	go func() {
 		wg.Wait()
 		close(resultsChan)
 	}()
 
-	// 收集结果
-	var results []*symodels.ParsedResult
-	for result := range resultsChan {
-		results = append(results, result)
+	// 收集结果（预分配容量）
+	parsedResults := make([]*symodels.ParsedResult, 0, len(files))
+	for res := range resultsChan {
+		parsedResults = append(parsedResults, res)
 	}
 
-	logging.Infof("project analysis completed. time taken: %v", time.Since(startTime))
 	bar.Finish()
-	return results, nil
+	logging.Infof("project analysis completed. time taken: %v", time.Since(startTime))
+	return parsedResults
+}
+
+// ParseProject 中相应调整
+func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.ParsedInfo, error) {
+	logging.Infof("start analyzing the project: %s", projectPath)
+	// 获取项目中的所有文件
+	files, err := filesFilter(projectPath, p.config.ExPathDirs, p.fileExtMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to traverse project files: %v", err)
+	}
+	logging.Infof("Found %d files that need to be parsed.", len(files))
+	parsedResults := p.parseFiles(files)
+	// 转换为parsedInfoMap
+	parsedInfos := make(map[string]*symodels.ParsedInfo)
+	for _, r := range parsedResults {
+		parsedInfos[r.File] = r.ParsedInfo
+	}
+
+	return parsedInfos, nil
 }
 
 // ParseFile 解析单个文件
-func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
+func (p *LangsParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
@@ -220,7 +225,7 @@ func (p *MultiLanguageParser) ParseFile(filePath string, sourceCode []byte) (*sy
 }
 
 // parseFile 解析单个文件（内部方法）
-func (p *MultiLanguageParser) parseFile(fullPath string) *symodels.ParsedResult {
+func (p *LangsParser) parseFile(fullPath string) *symodels.ParsedResult {
 	ext := getFileExt(fullPath)
 	langType, ok := p.fileExtMap[ext]
 	if !ok {

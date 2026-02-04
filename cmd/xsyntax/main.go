@@ -131,7 +131,7 @@ func main() {
 	}
 
 	// 创建多语言解析器
-	xparser, err := langsparser.NewMultiLanguageParser(config)
+	xparser, err := langsparser.NewLangsParser(config)
 	if err != nil {
 		logging.Errorf("创建解析器失败: %v", err)
 		os.Exit(1)
@@ -152,7 +152,7 @@ func main() {
 	for _, result := range parseResults {
 		parsedInfos[result.File] = result.ParsedInfo
 	}
-	
+
 	// 构建映射关系
 	logging.Infof("开始构建映射关系...")
 	mapBuilder := analysis.NewMapBuilder()

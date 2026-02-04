@@ -26,7 +26,7 @@ func Parse(ProjectName, ProjectPath string, Workers int, ExPathDirs []string) (m
 
 	// 创建多语言解析器
 	logging.Infof("create grammar parser...")
-	parserInstance, err := langsparser.NewMultiLanguageParser(parserConfig)
+	parserInstance, err := langsparser.NewLangsParser(parserConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create grammar parser error: %v", err)
 	}
