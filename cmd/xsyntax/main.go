@@ -60,13 +60,13 @@ func validateOptions(opts *Options) error {
 func main() {
 	// 解析命令行参数
 	var opts Options
-	flgparser := flags.NewParser(&opts, flags.Default)
-	flgparser.Usage = "[OPTIONS]"
-	flgparser.ShortDescription = AppShortDesc
-	flgparser.LongDescription = AppLongDesc
+	flagParser := flags.NewParser(&opts, flags.Default)
+	flagParser.Usage = "[OPTIONS]"
+	flagParser.ShortDescription = AppShortDesc
+	flagParser.LongDescription = AppLongDesc
 
 	// 解析命令行参数
-	if _, err := flgparser.Parse(); err != nil {
+	if _, err := flagParser.Parse(); err != nil {
 		if errors.Is(err, flags.ErrHelp) {
 			os.Exit(0)
 		}
@@ -140,17 +140,9 @@ func main() {
 	startTime := time.Now()
 	logging.Infof("开始解析项目...")
 
-	parsedInfos := make(map[string]*symodels.ParsedInfo)
-	var parseResults []*symodels.ParsedResult
-
-	pr, err := xparser.ParseProject(config.ProjectPath)
+	parsedInfos, err := xparser.ParseProject(config.ProjectPath)
 	if err != nil {
-		logging.Errorf("解析失败: %v", err)
-		os.Exit(1)
-	}
-	parseResults = pr
-	for _, result := range parseResults {
-		parsedInfos[result.File] = result.ParsedInfo
+		logging.Fatalf("语法解析失败: %v", err)
 	}
 
 	// 构建映射关系
