@@ -3,13 +3,13 @@ package syntax
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestGetCalledMethodCodesAndFindCallers(t *testing.T) {
 	src := []byte(`class A{ void main(){ helper(); } } class B{ static void helper(){} }`)
-	p := analysis.NewJavaLanguageParser()
+	p := langparser.NewJavaLanguageParser()
 	r, err := p.ParseFile("b.java", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

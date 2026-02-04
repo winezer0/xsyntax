@@ -3,7 +3,7 @@ package test
 import (
 	"fmt"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 
@@ -100,7 +100,7 @@ abstract class BaseModel {
 	}
 
 	// 创建PHP解析器
-	phpParser := analysis.NewPHPLanguageParser()
+	phpParser := langparser.NewPHPLanguageParser()
 	if phpParser == nil {
 		fmt.Printf("创建PHP解析器失败\n")
 		return
@@ -119,7 +119,7 @@ abstract class BaseModel {
 	}
 
 	// 构建方法关系映射
-	relationBuilder := analysis.NewMethodRelationBuilder()
+	relationBuilder := langparser.NewMethodRelationBuilder()
 	relationMap := relationBuilder.BuildMethodRelationMap(parsedInfos)
 
 	// 修补被调用函数信息

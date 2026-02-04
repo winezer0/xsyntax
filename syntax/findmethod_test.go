@@ -3,7 +3,7 @@ package syntax
 import (
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 )
 
 func TestFindMethodByLineAndGlobals(t *testing.T) {
@@ -12,7 +12,7 @@ function helper(){ return 1; }
 class A{ public function m(){ helper(); } }
 echo 123;
 `)
-	p := analysis.NewPHPLanguageParser()
+	p := langparser.NewPHPLanguageParser()
 	r, err := p.ParseFile("testdata/a.php", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

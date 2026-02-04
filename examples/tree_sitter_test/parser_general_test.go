@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
@@ -93,7 +93,7 @@ $users = ['john', 'jane', 'bob'];
 	defer os.Remove(tempFile)
 
 	// 创建PHP解析器
-	phpParser := analysis.NewPHPLanguageParser()
+	phpParser := langparser.NewPHPLanguageParser()
 	if phpParser == nil {
 		t.Fatal("创建PHP解析器失败")
 	}

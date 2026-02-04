@@ -1,7 +1,7 @@
 package syntax
 
 import (
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
@@ -9,7 +9,7 @@ func FindCaller(targetMethodID string, allParsedInfos map[string]*symodels.Parse
 	if targetMethodID == "" || len(allParsedInfos) == 0 {
 		return nil
 	}
-	mr := analysis.NewMapBuilder().BuildAllMaps(allParsedInfos)
+	mr := langparser.NewMapBuilder().BuildAllMaps(allParsedInfos)
 	targetInfo, ok := mr.MethodIDToInfo[targetMethodID]
 	if !ok {
 		return nil

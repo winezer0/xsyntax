@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
@@ -100,7 +100,7 @@ class BaseModel {
 	}
 
 	// 创建PHP解析器
-	phpParser, err := analysis.NewPHPParser(config)
+	phpParser, err := langparser.NewPHPParser(config)
 	if err != nil {
 		fmt.Printf("❌ 创建PHP解析器失败: %v\n", err)
 		return
@@ -119,7 +119,7 @@ class BaseModel {
 
 	// 构建映射关系
 	fmt.Println("🔗 构建映射关系...")
-	mapBuilder := analysis.NewMapBuilder()
+	mapBuilder := langparser.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
 
 	// 测试映射功能

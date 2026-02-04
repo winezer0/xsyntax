@@ -2,7 +2,7 @@ package langsparser
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/analysis"
+	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
@@ -15,7 +15,7 @@ import (
 
 // LangsParser 多语言解析器
 type LangsParser struct {
-	parsers      map[symodels.LangType]analysis.LanguageParser
+	parsers      map[symodels.LangType]langparser.LanguageParser
 	fileExtMap   map[string]symodels.LangType
 	config       *symodels.ParserConfig
 	parseResults []*symodels.ParsedResult
@@ -32,7 +32,7 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 
 	// 创建多语言解析器
 	mlp := &LangsParser{
-		parsers:    make(map[symodels.LangType]analysis.LanguageParser),
+		parsers:    make(map[symodels.LangType]langparser.LanguageParser),
 		fileExtMap: make(map[string]symodels.LangType),
 		config:     config,
 	}
@@ -48,39 +48,39 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 // registerParsers 注册支持的语言解析器
 func (p *LangsParser) registerParsers() error {
 	// 注册PHP解析器
-	phpParser, err := analysis.NewLanguageParser(symodels.PHP)
+	phpParser, err := langparser.NewLanguageParser(symodels.PHP)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.PHP] = phpParser
 
 	// 注册Java解析器
-	javaParser, err := analysis.NewLanguageParser(symodels.Java)
+	javaParser, err := langparser.NewLanguageParser(symodels.Java)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.Java] = javaParser
 
 	// 注册Go解析器
-	p.parsers[symodels.Go] = analysis.NewGoLanguageParser()
+	p.parsers[symodels.Go] = langparser.NewGoLanguageParser()
 
 	// 注册C#解析器（用于ASPX code-behind）
-	p.parsers[symodels.CSharp] = analysis.NewCSharpLanguageParser()
+	p.parsers[symodels.CSharp] = langparser.NewCSharpLanguageParser()
 
 	// 注册ASPX解析器
-	p.parsers[symodels.ASPX] = analysis.NewASPXLanguageParser()
+	p.parsers[symodels.ASPX] = langparser.NewASPXLanguageParser()
 
 	// 注册ASP(VBScript)最小解析器
 	// 中文注释：最常见语法，以正则兜底
 	// 注意：此解析器非Tree-sitter，仅作为过渡实现
-	p.parsers[symodels.ASP] = analysis.NewASPVBLanguageParser()
+	p.parsers[symodels.ASP] = langparser.NewASPVBLanguageParser()
 
 	// 注册JavaScript解析器（Node.js）
-	p.parsers[symodels.JavaScript] = analysis.NewJavaScriptLanguageParser()
+	p.parsers[symodels.JavaScript] = langparser.NewJavaScriptLanguageParser()
 	// 注册TypeScript解析器（使用JS grammar轻量支持）
-	p.parsers[symodels.TypeScript] = analysis.NewTypeScriptLanguageParser()
+	p.parsers[symodels.TypeScript] = langparser.NewTypeScriptLanguageParser()
 	// 注册Python解析器
-	p.parsers[symodels.Python] = analysis.NewPythonLanguageParser()
+	p.parsers[symodels.Python] = langparser.NewPythonLanguageParser()
 
 	// 构建文件扩展名映射
 	for langType, parser := range p.parsers {
@@ -133,7 +133,7 @@ func (p *LangsParser) GetSupportedExtensions() []string {
 
 func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	startTime := time.Now()
-	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "analysis progress")
+	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "langparser progress")
 
 	filesChan := make(chan string, len(files))
 	resultsChan := make(chan *symodels.ParsedResult, len(files))
@@ -172,7 +172,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	}
 
 	bar.Finish()
-	logging.Infof("project analysis completed. time taken: %v", time.Since(startTime))
+	logging.Infof("project langparser completed. time taken: %v", time.Since(startTime))
 	return parsedResults
 }
 
