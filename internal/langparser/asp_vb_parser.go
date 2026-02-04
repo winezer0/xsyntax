@@ -16,7 +16,8 @@ var aspStrict bool = true
 func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser{} }
 
 func (p *ASPVBLanguageParser) GetLanguage() *treesitter.Language { return nil }
-func (p *ASPVBLanguageParser) GetFileExtensions() []string       { return []string{".asp"} }
+
+func (p *ASPVBLanguageParser) GetFileExtensions() []string { return []string{".asp"} }
 
 func (p *ASPVBLanguageParser) ParseFile(filePath string, src []byte) (*symodels.ParsedResult, error) {
 	s := string(src)

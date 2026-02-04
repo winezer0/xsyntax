@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	treesitter "github.com/tree-sitter/go-tree-sitter"
-	tshtml "github.com/tree-sitter/tree-sitter-html/bindings/go"
+	treesitterhtml "github.com/tree-sitter/tree-sitter-html/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
 )
@@ -17,10 +17,11 @@ type ASPXLanguageParser struct{ language *treesitter.Language }
 var aspxStrict bool = true
 
 func NewASPXLanguageParser() *ASPXLanguageParser {
-	return &ASPXLanguageParser{language: treesitter.NewLanguage(tshtml.Language())}
+	return &ASPXLanguageParser{language: treesitter.NewLanguage(treesitterhtml.Language())}
 }
 func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.language }
-func (p *ASPXLanguageParser) GetFileExtensions() []string       { return []string{".aspx", ".ascx"} }
+
+func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".aspx", ".ascx"} }
 
 func (p *ASPXLanguageParser) ParseFile(filePath string, src []byte) (*symodels.ParsedResult, error) {
 	lang := detectAspxLanguage(string(src))
