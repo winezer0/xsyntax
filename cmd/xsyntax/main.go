@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langutils"
-	"github.com/winezer0/xsyntax/syntax"
+	"github.com/winezer0/xsyntax/langsparser"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -122,7 +122,7 @@ func main() {
 
 	// 创建多语言解析器
 	startTime := time.Now()
-	parsedInfos, err := syntax.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages)
+	parsedInfos, err := langsparser.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages)
 	if err != nil {
 		logging.Fatalf("创建解析器失败: %v", err)
 	}

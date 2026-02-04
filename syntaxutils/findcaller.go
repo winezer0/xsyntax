@@ -5,12 +5,12 @@ import (
 	"github.com/winezer0/xsyntax/symodels"
 )
 
-func FindCaller(targetMethodID string, parsedInfos map[string]*symodels.ParsedInfo) []CallerRef {
-	if targetMethodID == "" || len(parsedInfos) == 0 {
+func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []CallerRef {
+	if methodID == "" || len(parsedInfos) == 0 {
 		return nil
 	}
 	mr := langutils.NewMapBuilder().BuildAllMaps(parsedInfos)
-	targetInfo, ok := mr.MethodIDToInfo[targetMethodID]
+	targetInfo, ok := mr.MethodIDToInfo[methodID]
 	if !ok {
 		return nil
 	}

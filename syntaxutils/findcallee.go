@@ -46,7 +46,7 @@ func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []Code
 				file, _ := info[string(symodels.MethodFile)].(string)
 				s, _ := info[string(symodels.MethodStart)].(int)
 				e, _ := info[string(symodels.MethodEnd)].(int)
-				content := ReadCodeByRange(file, s, e)
+				content := ReadFileByRange(file, s, e)
 				snippets = append(snippets, CodeSnippet{MethodID: mid, MethodName: n, File: file, StartLine: s, EndLine: e, Content: content})
 			}
 		}
@@ -59,7 +59,7 @@ func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []Code
 						file, _ := info[string(symodels.MethodFile)].(string)
 						s, _ := info[string(symodels.MethodStart)].(int)
 						e, _ := info[string(symodels.MethodEnd)].(int)
-						content := ReadCodeByRange(file, s, e)
+						content := ReadFileByRange(file, s, e)
 						snippets = append(snippets, CodeSnippet{MethodID: mid, MethodName: n, File: file, StartLine: s, EndLine: e, Content: content})
 					}
 				}

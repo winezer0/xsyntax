@@ -11,23 +11,23 @@ import (
 )
 
 // FindCodeByParsedInfo 根据解析信息找到源码信息 // TODO 实现调用流分析
-func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, parsedInfos map[string]*symodels.ParsedInfo) (string, []string, []string) {
+func FindCodeByParsedInfo(file string, line int, projectPath string, parsedInfos map[string]*symodels.ParsedInfo) (string, []string, []string) {
 	// 统一路径格式，处理Windows反斜杠问题
-	vulnFile = strings.ReplaceAll(vulnFile, "\\", "/")
+	file = strings.ReplaceAll(file, "\\", "/")
 
 	// 调试：打印parsedInfos中的所有文件路径
 	logging.Debugf("parsedInfos中的文件路径: %v", reflect.ValueOf(parsedInfos).MapKeys())
-	logging.Debugf("要查找的文件路径: %s", vulnFile)
+	logging.Debugf("要查找的文件路径: %s", file)
 
 	// 查找对应的解析信息
 	var parsedInfo *symodels.ParsedInfo
 	var ok bool
 
 	// 1. 尝试直接匹配路径
-	parsedInfo, ok = parsedInfos[vulnFile]
+	parsedInfo, ok = parsedInfos[file]
 	if !ok {
 		// 2. 尝试匹配文件名
-		vulnFileName := filepath.Base(vulnFile)
+		vulnFileName := filepath.Base(file)
 		logging.Debugf("尝试匹配文件名: %s", vulnFileName)
 		for path, info := range parsedInfos {
 			parsedFileName := filepath.Base(strings.ReplaceAll(path, "\\", "/"))
@@ -51,7 +51,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 	}
 
 	if !ok {
-		logging.Debugf("未找到对应的解析信息: %s", vulnFile)
+		logging.Debugf("未找到对应的解析信息: %s", file)
 		return "", nil, nil
 	}
 	logging.Debugf("找到解析信息，MethodInfos数量: %d", len(parsedInfo.MethodInfos))
@@ -63,8 +63,8 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 	for _, m := range parsedInfo.MethodInfos {
 		start, _ := m["start_line"].(int)
 		end, _ := m["end_line"].(int)
-		logging.Debugf("方法名: %v, 开始行: %d, 结束行: %d, 漏洞行: %d", m["name"], start, end, vulnLine)
-		if vulnLine >= start && vulnLine <= end {
+		logging.Debugf("方法名: %v, 开始行: %d, 结束行: %d, 漏洞行: %d", m["name"], start, end, line)
+		if line >= start && line <= end {
 			methodInfo = m
 			break
 		}
@@ -76,11 +76,11 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 
 	// 读取文件内容
 	// vulnFile已经是完整的文件路径，直接使用
-	logging.Debugf("直接读取vulnFile: %s", vulnFile)
-	content, err := os.ReadFile(vulnFile)
+	logging.Debugf("直接读取vulnFile: %s", file)
+	content, err := os.ReadFile(file)
 	if err != nil {
 		// 如果直接读取失败，尝试使用基本文件名
-		fallbackPath := filepath.Join(filepath.Dir(projectPath), filepath.Base(vulnFile))
+		fallbackPath := filepath.Join(filepath.Dir(projectPath), filepath.Base(file))
 		fallbackPath = strings.ReplaceAll(fallbackPath, "\\", "/")
 		logging.Debugf("尝试回退路径: %s", fallbackPath)
 		content, err = os.ReadFile(fallbackPath)
@@ -115,7 +115,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 				// 确定要查找的文件（如果没有指定文件，则在当前文件中查找）
 				targetFile := callFile
 				if targetFile == "" {
-					targetFile = vulnFile
+					targetFile = file
 				}
 
 				// 在对应文件中查找被调用方法
@@ -149,7 +149,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 								if callFile != "" {
 									calledFilePath = filepath.Join(projectPath, callFile)
 								} else {
-									calledFilePath = vulnFile // 当前文件
+									calledFilePath = file // 当前文件
 								}
 								calledFilePath = strings.ReplaceAll(calledFilePath, "\\", "/")
 								calledContent, err := os.ReadFile(calledFilePath)
@@ -185,7 +185,7 @@ func FindCodeByParsedInfo(vulnFile string, vulnLine int, projectPath string, par
 						// 统一路径格式
 						normalizedCallFile := strings.ReplaceAll(callFile, "\\", "/")
 						// 如果调用的方法名与当前方法名一致，并且调用文件是当前文件或未指定（同一文件）
-						if callMethodName == currentMethodName && (normalizedCallFile == "" || strings.EqualFold(normalizedCallFile, vulnFile)) {
+						if callMethodName == currentMethodName && (normalizedCallFile == "" || strings.EqualFold(normalizedCallFile, file)) {
 							// 获取调用方法的代码
 							callingStart, _ := method["start_line"].(int)
 							callingEnd, _ := method["end_line"].(int)

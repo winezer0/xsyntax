@@ -2,7 +2,7 @@ package test
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langsparser"
+	"github.com/winezer0/xsyntax/langsparser"
 	"io/ioutil"
 	"testing"
 

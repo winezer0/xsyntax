@@ -1,8 +1,7 @@
-package syntax
+package langsparser
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langsparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
@@ -19,7 +18,7 @@ func Parse(projectName, projectPath string, workers int, skipDirs, languages []s
 
 	// 创建多语言解析器
 	logging.Infof("create grammar parser...")
-	parserInstance, err := langsparser.NewLangsParser(parserConfig)
+	parserInstance, err := NewLangsParser(parserConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create grammar parser error: %v", err)
 	}
