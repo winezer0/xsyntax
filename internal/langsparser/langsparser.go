@@ -3,6 +3,13 @@ package langsparser
 import (
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langparser"
+	"github.com/winezer0/xsyntax/internal/parse_asp"
+	"github.com/winezer0/xsyntax/internal/parse_aspx"
+	"github.com/winezer0/xsyntax/internal/parse_csharp"
+	"github.com/winezer0/xsyntax/internal/parse_go"
+	"github.com/winezer0/xsyntax/internal/parse_js"
+	"github.com/winezer0/xsyntax/internal/parse_py"
+	"github.com/winezer0/xsyntax/internal/parse_ts"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
@@ -15,7 +22,7 @@ import (
 
 // LangsParser 多语言解析器
 type LangsParser struct {
-	parsers      map[symodels.LangType]langparser.LanguageParser
+	parsers      map[symodels.LangType]langparser.LangParser
 	fileExtMap   map[string]symodels.LangType
 	config       *symodels.ParserConfig
 	parseResults []*symodels.ParsedResult
@@ -32,7 +39,7 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 
 	// 创建多语言解析器
 	mlp := &LangsParser{
-		parsers:    make(map[symodels.LangType]langparser.LanguageParser),
+		parsers:    make(map[symodels.LangType]langparser.LangParser),
 		fileExtMap: make(map[string]symodels.LangType),
 		config:     config,
 	}
@@ -48,39 +55,39 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 // registerParsers 注册支持的语言解析器
 func (p *LangsParser) registerParsers() error {
 	// 注册PHP解析器
-	phpParser, err := langparser.NewLanguageParser(symodels.PHP)
+	phpParser, err := langparser.NewLangParser(symodels.PHP)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.PHP] = phpParser
 
 	// 注册Java解析器
-	javaParser, err := langparser.NewLanguageParser(symodels.Java)
+	javaParser, err := langparser.NewLangParser(symodels.Java)
 	if err != nil {
 		return err
 	}
 	p.parsers[symodels.Java] = javaParser
 
 	// 注册Go解析器
-	p.parsers[symodels.Go] = langparser.NewGoLanguageParser()
+	p.parsers[symodels.Go] = parse_go.NewGoLanguageParser()
 
 	// 注册C#解析器（用于ASPX code-behind）
-	p.parsers[symodels.CSharp] = langparser.NewCSharpLanguageParser()
+	p.parsers[symodels.CSharp] = parse_csharp.NewCSharpLanguageParser()
 
 	// 注册ASPX解析器
-	p.parsers[symodels.ASPX] = langparser.NewASPXLanguageParser()
+	p.parsers[symodels.ASPX] = parse_aspx.NewASPXLanguageParser()
 
 	// 注册ASP(VBScript)最小解析器
 	// 中文注释：最常见语法，以正则兜底
 	// 注意：此解析器非Tree-sitter，仅作为过渡实现
-	p.parsers[symodels.ASP] = langparser.NewASPVBLanguageParser()
+	p.parsers[symodels.ASP] = parse_asp.NewASPVBLanguageParser()
 
 	// 注册JavaScript解析器（Node.js）
-	p.parsers[symodels.JavaScript] = langparser.NewJavaScriptLanguageParser()
+	p.parsers[symodels.JavaScript] = parse_js.NewJavaScriptLanguageParser()
 	// 注册TypeScript解析器（使用JS grammar轻量支持）
-	p.parsers[symodels.TypeScript] = langparser.NewTypeScriptLanguageParser()
+	p.parsers[symodels.TypeScript] = parse_ts.NewTypeScriptLanguageParser()
 	// 注册Python解析器
-	p.parsers[symodels.Python] = langparser.NewPythonLanguageParser()
+	p.parsers[symodels.Python] = parse_py.NewPythonLanguageParser()
 
 	// 构建文件扩展名映射
 	for langType, parser := range p.parsers {
@@ -209,7 +216,7 @@ func (p *LangsParser) ParseFile(filePath string, sourceCode []byte) (*symodels.P
 	}
 
 	// 解析文件
-	result, err := parser.ParseFile(filePath, sourceCode)
+	result, err := parser.ParseContent(filePath, sourceCode)
 	if err != nil {
 		return nil, "", fmt.Errorf("parsing file failed: %v", err)
 	}
@@ -256,7 +263,7 @@ func (p *LangsParser) parseFile(fullPath string) *symodels.ParsedResult {
 	}
 
 	// 解析文件
-	result, err := parser.ParseFile(fullPath, content)
+	result, err := parser.ParseContent(fullPath, content)
 	if err != nil {
 		errParsedResult.Error = fmt.Errorf("parsing file failed: %v", err)
 		return errParsedResult

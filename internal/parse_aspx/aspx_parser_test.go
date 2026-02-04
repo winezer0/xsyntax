@@ -1,0 +1,33 @@
+package parse_aspx
+
+import "testing"
+
+func TestASPXSyntaxParserBlocks(t *testing.T) {
+	src := []byte(`
+<%@ Page Language="C#" %>
+<html>
+<body>
+<% int x = 1; %>
+</body>
+</html>
+`)
+	p := NewASPXLanguageParser()
+	r, err := p.ParseContent("page.parse_aspx", src)
+	if err != nil {
+		t.Fatalf("parse err: %v", err)
+	}
+	if len(r.ParsedInfo.MethodInfos) == 0 {
+		t.Fatalf("expected code blocks parsed")
+	}
+	// 严格模式下包含 snippet
+	foundSnippet := false
+	for _, m := range r.ParsedInfo.MethodInfos {
+		if _, ok := m["snippet"]; ok {
+			foundSnippet = true
+			break
+		}
+	}
+	if !foundSnippet {
+		t.Fatalf("expected snippet in strict mode")
+	}
+}

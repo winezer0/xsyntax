@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/syntax"
 	"os"
 	"path/filepath"
@@ -10,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/cmdutils"
 	"github.com/winezer0/xutils/logging"
@@ -129,7 +129,7 @@ func main() {
 
 	// 构建映射关系
 	logging.Infof("开始构建映射关系...")
-	mapBuilder := langparser.NewMapBuilder()
+	mapBuilder := langutils.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
 
 	// 打印统计信息
@@ -144,7 +144,7 @@ func main() {
 }
 
 // printStatistics 打印统计信息
-func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *langparser.MappingResult, totalTime time.Duration) {
+func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *langutils.MappingResult, totalTime time.Duration) {
 	totalFiles := len(parsedInfos)
 	totalMethods := 0
 	totalClasses := 0
@@ -184,7 +184,7 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 }
 
 // saveResults 保存解析结果到文件
-func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *langparser.MappingResult, projectName, outputDir string) error {
+func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *langutils.MappingResult, projectName, outputDir string) error {
 	logging.Infof("正在保存解析结果到: %s", outputDir)
 
 	// 分离不同类型的信息

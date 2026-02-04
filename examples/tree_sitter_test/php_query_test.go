@@ -2,17 +2,17 @@ package test
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/parse_php"
 	"testing"
 	"time"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/winezer0/xsyntax/internal/langparser"
 )
 
 // TestQuerySyntaxCorrectness 验证查询语法正确性
 func TestQuerySyntaxCorrectness(t *testing.T) {
 	// 实例化 PHPLanguageParser 来测试，因为它会加载查询
-	p := langparser.NewPHPLanguageParser()
+	p := parse_php.NewPHPLanguageParser()
 	if p == nil {
 		t.Fatal("Failed to create PHPLanguageParser")
 	}
@@ -43,7 +43,7 @@ func TestQuerySyntaxCorrectness(t *testing.T) {
 
 // TestFaultTolerance 针对语法变动场景添加容错测试
 func TestFaultTolerance(t *testing.T) {
-	p := langparser.NewPHPLanguageParser()
+	p := parse_php.NewPHPLanguageParser()
 
 	tsParser := tree_sitter.NewParser()
 	defer tsParser.Close()
@@ -118,7 +118,7 @@ func TestFaultTolerance(t *testing.T) {
 
 // TestPerformanceBenchmark 简单的性能基准测试
 func TestPerformanceBenchmark(t *testing.T) {
-	p := langparser.NewPHPLanguageParser()
+	p := parse_php.NewPHPLanguageParser()
 
 	tsParser := tree_sitter.NewParser()
 	defer tsParser.Close()

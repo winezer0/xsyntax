@@ -2,10 +2,10 @@ package test
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/parse_php"
 	"os"
 	"testing"
 
-	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 )
@@ -93,7 +93,7 @@ $users = ['john', 'jane', 'bob'];
 	defer os.Remove(tempFile)
 
 	// 创建PHP解析器
-	phpParser := langparser.NewPHPLanguageParser()
+	phpParser := parse_php.NewPHPLanguageParser()
 	if phpParser == nil {
 		t.Fatal("创建PHP解析器失败")
 	}
@@ -105,7 +105,7 @@ $users = ['john', 'jane', 'bob'];
 	}
 
 	// 解析单个文件
-	result, err := phpParser.ParseFile(tempFile, sourceCode)
+	result, err := phpParser.ParseContent(tempFile, sourceCode)
 	if err != nil {
 		t.Fatalf("解析文件失败: %v", err)
 	}

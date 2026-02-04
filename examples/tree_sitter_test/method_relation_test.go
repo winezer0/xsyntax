@@ -2,8 +2,9 @@ package test
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/internal/langutils"
+	"github.com/winezer0/xsyntax/internal/parse_php"
 
-	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 
@@ -100,14 +101,14 @@ abstract class BaseModel {
 	}
 
 	// 创建PHP解析器
-	phpParser := langparser.NewPHPLanguageParser()
+	phpParser := parse_php.NewPHPLanguageParser()
 	if phpParser == nil {
 		fmt.Printf("创建PHP解析器失败\n")
 		return
 	}
 
 	// 解析单个文件
-	fileResult, err := phpParser.ParseFile(tempFile, sourceCode)
+	fileResult, err := phpParser.ParseContent(tempFile, sourceCode)
 	if err != nil {
 		fmt.Printf("解析PHP文件失败: %v\n", err)
 		return
@@ -119,7 +120,7 @@ abstract class BaseModel {
 	}
 
 	// 构建方法关系映射
-	relationBuilder := langparser.NewMethodRelationBuilder()
+	relationBuilder := langutils.NewMethodRelationBuilder()
 	relationMap := relationBuilder.BuildMethodRelationMap(parsedInfos)
 
 	// 修补被调用函数信息
