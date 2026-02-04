@@ -41,26 +41,26 @@ func (p *CSharpLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析文件
-func (p *CSharpLanguageParser) ParseContent(filePath string, src []byte) (*symodels.ParsedResult, error) {
+func (p *CSharpLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
 
-	tree := parser.Parse(src, nil)
+	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse C# file: %s", filePath)
+		return nil, fmt.Errorf("failed to parse C# file: %s", path)
 	}
 	defer tree.Close()
 
 	rootNode := tree.RootNode()
 
-	methodInfos := p.AnalyzeMethodInfos(rootNode, src, nil)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(rootNode, src); globalCalls != nil {
+	methodInfos := p.AnalyzeMethodInfos(rootNode, content, nil)
+	if globalCalls := p.AnalyzeGlobalCodeCalls(rootNode, content); globalCalls != nil {
 		methodInfos = append(methodInfos, globalCalls)
 	}
-	classInfos := p.AnalyzeClassInfos(rootNode, src, nil)
-	variableInfos := p.AnalyzeVariableInfos(rootNode, src, nil)
-	dependInfos := p.AnalyzeDependentInfos(rootNode, src)
+	classInfos := p.AnalyzeClassInfos(rootNode, content, nil)
+	variableInfos := p.AnalyzeVariableInfos(rootNode, content, nil)
+	dependInfos := p.AnalyzeDependentInfos(rootNode, content)
 
 	parsedInfo := &symodels.ParsedInfo{
 		MethodInfos:   methodInfos,
@@ -70,7 +70,7 @@ func (p *CSharpLanguageParser) ParseContent(filePath string, src []byte) (*symod
 	}
 
 	return &symodels.ParsedResult{
-		File:       filePath,
+		File:       path,
 		ParsedInfo: parsedInfo,
 	}, nil
 }

@@ -22,11 +22,11 @@ import (
 
 // LangsParser 多语言解析器
 type LangsParser struct {
-	parsers      map[symodels.LangType]langparser.LangParser
+	parsersMap   map[symodels.LangType]langparser.LangParser
 	fileExtMap   map[string]symodels.LangType
-	config       *symodels.ParserConfig
+	parserConfig *symodels.ParserConfig
 	parseResults []*symodels.ParsedResult
-	mu           sync.Mutex
+	mutex        sync.Mutex
 }
 
 // NewLangsParser 创建多语言解析器
@@ -39,9 +39,9 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 
 	// 创建多语言解析器
 	mlp := &LangsParser{
-		parsers:    make(map[symodels.LangType]langparser.LangParser),
-		fileExtMap: make(map[string]symodels.LangType),
-		config:     config,
+		parsersMap:   make(map[symodels.LangType]langparser.LangParser),
+		fileExtMap:   make(map[string]symodels.LangType),
+		parserConfig: config,
 	}
 
 	// 注册支持的语言解析器
@@ -59,58 +59,58 @@ func (p *LangsParser) registerParsers() error {
 	if err != nil {
 		return err
 	}
-	p.parsers[symodels.PHP] = phpParser
+	p.parsersMap[symodels.PHP] = phpParser
 
 	// 注册Java解析器
 	javaParser, err := langparser.NewLangParser(symodels.Java)
 	if err != nil {
 		return err
 	}
-	p.parsers[symodels.Java] = javaParser
+	p.parsersMap[symodels.Java] = javaParser
 
 	// 注册Go解析器
-	p.parsers[symodels.Go] = parse_go.NewGoLanguageParser()
+	p.parsersMap[symodels.Go] = parse_go.NewGoLanguageParser()
 
 	// 注册C#解析器（用于ASPX code-behind）
-	p.parsers[symodels.CSharp] = parse_csharp.NewCSharpLanguageParser()
+	p.parsersMap[symodels.CSharp] = parse_csharp.NewCSharpLanguageParser()
 
 	// 注册ASPX解析器
-	p.parsers[symodels.ASPX] = parse_aspx.NewASPXLanguageParser()
+	p.parsersMap[symodels.ASPX] = parse_aspx.NewASPXLanguageParser()
 
 	// 注册ASP(VBScript)最小解析器
 	// 中文注释：最常见语法，以正则兜底
 	// 注意：此解析器非Tree-sitter，仅作为过渡实现
-	p.parsers[symodels.ASP] = parse_asp.NewASPVBLanguageParser()
+	p.parsersMap[symodels.ASP] = parse_asp.NewASPVBLanguageParser()
 
 	// 注册JavaScript解析器（Node.js）
-	p.parsers[symodels.JavaScript] = parse_js.NewJavaScriptLanguageParser()
+	p.parsersMap[symodels.JavaScript] = parse_js.NewJavaScriptLanguageParser()
 	// 注册TypeScript解析器（使用JS grammar轻量支持）
-	p.parsers[symodels.TypeScript] = parse_ts.NewTypeScriptLanguageParser()
+	p.parsersMap[symodels.TypeScript] = parse_ts.NewTypeScriptLanguageParser()
 	// 注册Python解析器
-	p.parsers[symodels.Python] = parse_py.NewPythonLanguageParser()
+	p.parsersMap[symodels.Python] = parse_py.NewPythonLanguageParser()
 
 	// 构建文件扩展名映射
-	for langType, parser := range p.parsers {
+	for langType, parser := range p.parsersMap {
 		for _, ext := range parser.GetFileExtensions() {
 			p.fileExtMap[ext] = langType
 		}
 	}
 
-	if len(p.config.Languages) > 0 {
+	if len(p.parserConfig.Languages) > 0 {
 		allowed := make(map[symodels.LangType]bool)
-		for _, s := range p.config.Languages {
+		for _, s := range p.parserConfig.Languages {
 			lt := symodels.ParseLangType(strings.ToLower(strings.TrimSpace(s)))
 			if lt != "" {
 				allowed[lt] = true
 			}
 		}
-		for lt := range p.parsers {
+		for lt := range p.parsersMap {
 			if !allowed[lt] {
-				delete(p.parsers, lt)
+				delete(p.parsersMap, lt)
 			}
 		}
 		p.fileExtMap = make(map[string]symodels.LangType)
-		for langType, parser := range p.parsers {
+		for langType, parser := range p.parsersMap {
 			for _, ext := range parser.GetFileExtensions() {
 				p.fileExtMap[ext] = langType
 			}
@@ -123,7 +123,7 @@ func (p *LangsParser) registerParsers() error {
 // GetSupportedLanguages 获取支持的语言列表
 func (p *LangsParser) GetSupportedLanguages() []symodels.LangType {
 	var languages []symodels.LangType
-	for langType := range p.parsers {
+	for langType := range p.parsersMap {
 		languages = append(languages, langType)
 	}
 	return languages
@@ -147,7 +147,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	var wg sync.WaitGroup
 
 	// 启动 workers
-	for i := 0; i < p.config.Workers; i++ {
+	for i := 0; i < p.parserConfig.Workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -179,7 +179,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	}
 
 	bar.Finish()
-	logging.Infof("project langparser completed. time taken: %v", time.Since(startTime))
+	logging.Infof("langparser completed. time taken: %v", time.Since(startTime))
 	return parsedResults
 }
 
@@ -187,7 +187,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.ParsedInfo, error) {
 	logging.Infof("start analyzing the project: %s", projectPath)
 	// 获取项目中的所有文件
-	files, err := filesFilter(projectPath, p.config.SkipDirs, p.fileExtMap)
+	files, err := filesFilter(projectPath, p.parserConfig.SkipDirs, p.fileExtMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to traverse project files: %v", err)
 	}
@@ -203,20 +203,20 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 }
 
 // ParseFile 解析单个文件
-func (p *LangsParser) ParseFile(filePath string, sourceCode []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
-	ext := strings.ToLower(filepath.Ext(filePath))
+func (p *LangsParser) ParseFile(path string, content []byte) (*symodels.ParsedInfo, symodels.LangType, error) {
+	ext := strings.ToLower(filepath.Ext(path))
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
 		return nil, "", fmt.Errorf("unsupported file type: %s", ext)
 	}
 
-	parser, ok := p.parsers[langType]
+	parser, ok := p.parsersMap[langType]
 	if !ok {
 		return nil, "", fmt.Errorf("not find lang parser: %s", langType)
 	}
 
 	// 解析文件
-	result, err := parser.ParseContent(filePath, sourceCode)
+	result, err := parser.ParseContent(path, content)
 	if err != nil {
 		return nil, "", fmt.Errorf("parsing file failed: %v", err)
 	}
@@ -232,38 +232,38 @@ func (p *LangsParser) ParseFile(filePath string, sourceCode []byte) (*symodels.P
 }
 
 // parseFile 解析单个文件（内部方法）
-func (p *LangsParser) parseFile(fullPath string) *symodels.ParsedResult {
-	ext := getFileExt(fullPath)
+func (p *LangsParser) parseFile(path string) *symodels.ParsedResult {
+	ext := getFileExt(path)
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
 		return &symodels.ParsedResult{
-			File:  fullPath,
+			File:  path,
 			Error: fmt.Errorf("unsupported file type: %s", ext),
 		}
 	}
 
 	// 初始化错误结果
 	errParsedResult := &symodels.ParsedResult{
-		File:  fullPath,
+		File:  path,
 		Lang:  langType,
 		Error: fmt.Errorf("unsupported file type: %s", ext),
 	}
 
-	parser, ok := p.parsers[langType]
+	parser, ok := p.parsersMap[langType]
 	if !ok {
 		errParsedResult.Error = fmt.Errorf("not find the lang parser: %s", langType)
 		return errParsedResult
 	}
 
 	// 读取文件内容
-	content, err := os.ReadFile(fullPath)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		errParsedResult.Error = fmt.Errorf("read file failed: %v", err)
 		return errParsedResult
 	}
 
 	// 解析文件
-	result, err := parser.ParseContent(fullPath, content)
+	result, err := parser.ParseContent(path, content)
 	if err != nil {
 		errParsedResult.Error = fmt.Errorf("parsing file failed: %v", err)
 		return errParsedResult

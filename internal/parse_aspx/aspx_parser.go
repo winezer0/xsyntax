@@ -23,9 +23,9 @@ func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.langu
 
 func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".parse_aspx", ".ascx"} }
 
-func (p *ASPXLanguageParser) ParseContent(filePath string, src []byte) (*symodels.ParsedResult, error) {
-	lang := detectAspxLanguage(string(src))
-	blocks := extractAspxCodeBlocks(string(src))
+func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
+	lang := detectAspxLanguage(string(content))
+	blocks := extractAspxCodeBlocks(string(content))
 	var methods, classes, vars []map[string]interface{}
 	deps := map[string]interface{}{"language": lang}
 	for i, b := range blocks {
@@ -40,30 +40,30 @@ func (p *ASPXLanguageParser) ParseContent(filePath string, src []byte) (*symodel
 		methods = append(methods, m)
 	}
 	// 识别数据绑定与表达式块
-	bindMatches := regexp.MustCompile(`(?s)<%#\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(src), -1)
+	bindMatches := regexp.MustCompile(`(?s)<%#\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(content), -1)
 	for i, idx := range bindMatches {
 		start := idx[0]
 		end := idx[1]
-		text := string(src[start:end])
+		text := string(content[start:end])
 		m := map[string]interface{}{
 			string(symodels.MethodName):  "bind_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(src, start),
-			string(symodels.MethodEnd):   pointFromByteOffset(src, end),
+			string(symodels.MethodStart): pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
 		}
 		if aspxStrict {
 			m["snippet"] = text
 		}
 		methods = append(methods, m)
 	}
-	exprMatches := regexp.MustCompile(`(?s)<%=\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(src), -1)
+	exprMatches := regexp.MustCompile(`(?s)<%=\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(content), -1)
 	for i, idx := range exprMatches {
 		start := idx[0]
 		end := idx[1]
-		text := string(src[start:end])
+		text := string(content[start:end])
 		m := map[string]interface{}{
 			string(symodels.MethodName):  "expr_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(src, start),
-			string(symodels.MethodEnd):   pointFromByteOffset(src, end),
+			string(symodels.MethodStart): pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
 		}
 		if aspxStrict {
 			m["snippet"] = text
@@ -81,14 +81,14 @@ func (p *ASPXLanguageParser) ParseContent(filePath string, src []byte) (*symodel
 		parser := treesitter.NewParser()
 		defer parser.Close()
 		parser.SetLanguage(p.language)
-		tree := parser.Parse(src, nil)
+		tree := parser.Parse(content, nil)
 		if tree != nil {
 			defer tree.Close()
 			root := tree.RootNode()
-			matches := cur.Matches(q, root, src)
+			matches := cur.Matches(q, root, content)
 			for m := matches.Next(); m != nil; m = matches.Next() {
 				for _, capture := range m.Captures {
-					text := capture.Node.Utf8Text(src)
+					text := capture.Node.Utf8Text(content)
 					if hasAspxBlock(text) {
 						methods = append(methods, map[string]interface{}{
 							string(symodels.MethodName):  "html_block",
@@ -108,7 +108,7 @@ func (p *ASPXLanguageParser) ParseContent(filePath string, src []byte) (*symodel
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &symodels.ParsedResult{File: filePath, ParsedInfo: parsedInfo}, nil
+	return &symodels.ParsedResult{File: path, ParsedInfo: parsedInfo}, nil
 }
 
 func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

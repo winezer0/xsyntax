@@ -42,25 +42,25 @@ func (p *GoLanguageParser) GetLanguage() *treesitter.Language { return p.languag
 func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"} }
 
 // ParseFile 解析文件
-func (p *GoLanguageParser) ParseContent(filePath string, sourceCode []byte) (*symodels.ParsedResult, error) {
+func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
 	parser := treesitter.NewParser()
 	parser.SetLanguage(p.language)
-	tree := parser.Parse(sourceCode, nil)
+	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse Go file: %s", filePath)
+		return nil, fmt.Errorf("failed to parse Go file: %s", path)
 	}
 	defer tree.Close()
 
 	root := tree.RootNode()
 
-	deps := p.AnalyzeDependentInfos(root, sourceCode)
-	methods := p.AnalyzeMethodInfos(root, sourceCode, deps)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(root, sourceCode); globalCalls != nil {
+	deps := p.AnalyzeDependentInfos(root, content)
+	methods := p.AnalyzeMethodInfos(root, content, deps)
+	if globalCalls := p.AnalyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
-	langutils.RewriteMethodIDs(filePath, methods)
-	classes := p.AnalyzeClassInfos(root, sourceCode, deps)
-	vars := p.AnalyzeVariableInfos(root, sourceCode, deps)
+	langutils.RewriteMethodIDs(path, methods)
+	classes := p.AnalyzeClassInfos(root, content, deps)
+	vars := p.AnalyzeVariableInfos(root, content, deps)
 
 	parsedInfo := &symodels.ParsedInfo{
 		MethodInfos:   methods,
@@ -68,7 +68,7 @@ func (p *GoLanguageParser) ParseContent(filePath string, sourceCode []byte) (*sy
 		VariableInfos: vars,
 		DependInfos:   deps,
 	}
-	return &symodels.ParsedResult{File: filePath, ParsedInfo: parsedInfo}, nil
+	return &symodels.ParsedResult{File: path, ParsedInfo: parsedInfo}, nil
 }
 
 // AnalyzeMethodInfos 分析方法信息

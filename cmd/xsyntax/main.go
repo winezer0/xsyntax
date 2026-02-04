@@ -74,7 +74,7 @@ func main() {
 func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	// 解析命令行参数
 	opts := &Options{}
-	parser := flags.NewParser(&opts, flags.Default)
+	parser := flags.NewParser(opts, flags.Default)
 	parser.Usage = "[OPTIONS]"
 	parser.ShortDescription = AppShortDesc
 	parser.LongDescription = AppLongDesc

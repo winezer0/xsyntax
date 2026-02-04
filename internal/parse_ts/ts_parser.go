@@ -57,26 +57,26 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 func (p *TypeScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }
 func (p *TypeScriptLanguageParser) GetFileExtensions() []string       { return []string{".ts", ".tsx"} }
 
-func (p *TypeScriptLanguageParser) ParseContent(filePath string, src []byte) (*symodels.ParsedResult, error) {
+func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
-	tree := parser.Parse(src, nil)
+	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse: %s", filePath)
+		return nil, fmt.Errorf("failed to parse: %s", path)
 	}
 	defer tree.Close()
 	root := tree.RootNode()
-	deps := p.AnalyzeDependentInfos(root, src)
-	methods := p.AnalyzeMethodInfos(root, src, deps)
-	langutils.RewriteMethodIDs(filePath, methods)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(root, src); globalCalls != nil {
+	deps := p.AnalyzeDependentInfos(root, content)
+	methods := p.AnalyzeMethodInfos(root, content, deps)
+	langutils.RewriteMethodIDs(path, methods)
+	if globalCalls := p.AnalyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
-	langutils.RewriteMethodIDs(filePath, methods)
-	classes := p.AnalyzeClassInfos(root, src, deps)
-	vars := p.AnalyzeVariableInfos(root, src, deps)
-	return &symodels.ParsedResult{File: filePath, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
+	langutils.RewriteMethodIDs(path, methods)
+	classes := p.AnalyzeClassInfos(root, content, deps)
+	vars := p.AnalyzeVariableInfos(root, content, deps)
+	return &symodels.ParsedResult{File: path, ParsedInfo: &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}}, nil
 }
 
 func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

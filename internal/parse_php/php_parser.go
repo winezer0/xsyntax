@@ -42,16 +42,16 @@ func (p *PHPLanguageParser) GetFileExtensions() []string {
 }
 
 // ParseFile 解析PHP文件
-func (p *PHPLanguageParser) ParseContent(filePath string, sourceCode []byte) (*symodels.ParsedResult, error) {
+func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedResult, error) {
 	// 创建解析器
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
 
 	// 解析代码
-	tree := parser.Parse(sourceCode, nil)
+	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("解析失败，无法生成语法树: %s", filePath)
+		return nil, fmt.Errorf("解析失败，无法生成语法树: %s", path)
 	}
 	defer tree.Close()
 
@@ -60,21 +60,21 @@ func (p *PHPLanguageParser) ParseContent(filePath string, sourceCode []byte) (*s
 	// 这里我们只负责生成AST并分析
 
 	// 分析依赖信息
-	dependentInfos := p.AnalyzeDependentInfos(rootNode, sourceCode)
+	dependentInfos := p.AnalyzeDependentInfos(rootNode, content)
 
 	// 分析方法信息
-	methodInfos := p.AnalyzeMethodInfos(rootNode, sourceCode, dependentInfos)
+	methodInfos := p.AnalyzeMethodInfos(rootNode, content, dependentInfos)
 
 	// 分析全局代码调用
-	if globalCallInfo := p.AnalyzeGlobalCodeCalls(rootNode, sourceCode); globalCallInfo != nil {
+	if globalCallInfo := p.AnalyzeGlobalCodeCalls(rootNode, content); globalCallInfo != nil {
 		methodInfos = append(methodInfos, globalCallInfo)
 	}
 
 	// 分析类信息
-	classInfos := p.AnalyzeClassInfos(rootNode, sourceCode, dependentInfos)
+	classInfos := p.AnalyzeClassInfos(rootNode, content, dependentInfos)
 
 	// 分析变量信息
-	variableInfos := p.AnalyzeVariableInfos(rootNode, sourceCode, dependentInfos)
+	variableInfos := p.AnalyzeVariableInfos(rootNode, content, dependentInfos)
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{
@@ -84,7 +84,7 @@ func (p *PHPLanguageParser) ParseContent(filePath string, sourceCode []byte) (*s
 		DependInfos:   dependentInfos,
 	}
 	return &symodels.ParsedResult{
-		File:       filePath,
+		File:       path,
 		ParsedInfo: parsedInfo,
 	}, nil
 }
