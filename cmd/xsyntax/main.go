@@ -44,81 +44,9 @@ type Options struct {
 	Version       bool   `short:"v" long:"version" description:"show version"`
 }
 
-// validateOptions 验证命令行参数
-func validateOptions(opts *Options) error {
-	if opts.ProjectPath == "" {
-		return fmt.Errorf("需要指定项目路径")
-	}
-
-	// 检查工作线程数
-	if opts.Workers < 1 {
-		opts.Workers = runtime.NumCPU()
-	}
-	return nil
-}
-
 func main() {
-	// 解析命令行参数
-	var opts Options
-	flagParser := flags.NewParser(&opts, flags.Default)
-	flagParser.Usage = "[OPTIONS]"
-	flagParser.ShortDescription = AppShortDesc
-	flagParser.LongDescription = AppLongDesc
-
-	// 解析命令行参数
-	if _, err := flagParser.Parse(); err != nil {
-		if errors.Is(err, flags.ErrHelp) {
-			os.Exit(0)
-		}
-		fmt.Fprintf(os.Stderr, "flag parsing error: %v\n", err)
-		os.Exit(1)
-	}
-
-	// 初始化日志系统
-	logCfg := logging.NewLogConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
-	if err := logging.InitLogger(logCfg); err != nil {
-		fmt.Printf("Failed to initialize logger: %v\n", err)
-		os.Exit(1)
-	}
-	defer logging.Sync()
-
-	// 新增：判断是否需要显示版本信息
-	if opts.Version {
-		fmt.Printf("%s version %s\n", AppName, AppVersion)
-		fmt.Printf("Build Date: %s\n", BuildDate)
-		os.Exit(0) // 显示后退出，不执行后续逻辑
-	}
-
-	// 语言列表、忽略目录支持逗号拆分
-	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
-		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
-	}
-	if len(opts.SkipDirs) == 1 && opts.SkipDirs[0] != "" && cmdutils.ContainsComma(opts.SkipDirs[0]) {
-		opts.SkipDirs = cmdutils.SplitComma(opts.SkipDirs[0])
-	}
-
-	// 验证参数
-	if err := validateOptions(&opts); err != nil {
-		logging.Fatalf("options validation error: %v\n", err)
-	}
-
-	logging.Infof("启动 %s %s", AppName, AppVersion)
-	logging.Infof("项目路径: %s", opts.ProjectPath)
-	logging.Infof("项目名称: %s", opts.ProjectName)
-	logging.Infof("工作线程: %d", opts.Workers)
-	logging.Infof("输出目录: %s", opts.OutputDir)
-
-	// 检查项目路径是否存在
-	if !utils.DirExists(opts.ProjectPath) {
-		logging.Errorf("项目路径不存在: %s", opts.ProjectPath)
-		os.Exit(1)
-	}
-
-	// 确保输出目录存在
-	if err := utils.EnsureDir(opts.OutputDir, false); err != nil {
-		logging.Errorf("创建输出目录失败: %v", err)
-		os.Exit(1)
-	}
+	// 打印命令行输入配置
+	opts, _ := InitOptionsArgs(1)
 
 	// 创建多语言解析器
 	startTime := time.Now()
@@ -141,6 +69,77 @@ func main() {
 	}
 
 	logging.Infof("程序执行完成")
+}
+
+func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
+	// 解析命令行参数
+	opts := &Options{}
+	parser := flags.NewParser(&opts, flags.Default)
+	parser.Usage = "[OPTIONS]"
+	parser.ShortDescription = AppShortDesc
+	parser.LongDescription = AppLongDesc
+
+	// 命令行参数数量检查 指不包含程序名本身的参数数量
+	if minimumParams > 0 && len(os.Args)-1 < minimumParams {
+		parser.WriteHelp(os.Stdout)
+		os.Exit(0)
+	}
+
+	// 命令行参数解析检查
+	if _, err := parser.Parse(); err != nil {
+		var flagsErr *flags.Error
+		if errors.As(err, &flagsErr) && errors.Is(flagsErr.Type, flags.ErrHelp) {
+			os.Exit(0)
+		}
+		fmt.Printf("Error:%v\n", err)
+		os.Exit(1)
+	}
+
+	// 版本号输出
+	if opts.Version {
+		fmt.Printf("%s version %s\n", AppName, AppVersion)
+		fmt.Printf("Build Date: %s\n", BuildDate)
+		os.Exit(0)
+	}
+
+	// 初始化日志器
+	logCfg := logging.NewLogConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
+	if err := logging.InitLogger(logCfg); err != nil {
+		fmt.Printf("Failed to initialize logger: %v\n", err)
+		os.Exit(1)
+	}
+	defer logging.Sync()
+
+	// 检查项目路径是否存在
+	if !utils.DirExists(opts.ProjectPath) {
+		logging.Fatalf("项目路径不存在: %s", opts.ProjectPath)
+	}
+
+	// 确保输出目录存在
+	if err := utils.EnsureDir(opts.OutputDir, false); err != nil {
+		logging.Fatalf("创建输出目录失败: %v", err)
+	}
+
+	// 语言列表、忽略目录支持逗号拆分
+	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
+		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
+	}
+	if len(opts.SkipDirs) == 1 && opts.SkipDirs[0] != "" && cmdutils.ContainsComma(opts.SkipDirs[0]) {
+		opts.SkipDirs = cmdutils.SplitComma(opts.SkipDirs[0])
+	}
+
+	// 检查工作线程数
+	if opts.Workers < 1 {
+		opts.Workers = runtime.NumCPU()
+	}
+
+	logging.Infof("启动 %s %s", AppName, AppVersion)
+	logging.Infof("项目路径: %s", opts.ProjectPath)
+	logging.Infof("项目名称: %s", opts.ProjectName)
+	logging.Infof("工作线程: %d", opts.Workers)
+	logging.Infof("输出目录: %s", opts.OutputDir)
+
+	return opts, parser
 }
 
 // printStatistics 打印统计信息
