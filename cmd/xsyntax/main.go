@@ -33,9 +33,9 @@ type Options struct {
 	ProjectPath string `short:"p" long:"project-path" description:"项目路径（目录模式）"`
 	Workers     int    `short:"w" long:"workers" description:"并发工作线程数" default:"0"`
 
-	ExPathDirs []string `long:"expathdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
-	Languages  []string `long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
-	OutputDir  string   `short:"o" long:"output-dir" description:"输出目录" default:"output"`
+	SkipDirs  []string `long:"skipdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
+	Languages []string `long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
+	OutputDir string   `short:"o" long:"output-dir" description:"输出目录" default:"output"`
 
 	// 日志配置
 	LogFile       string `long:"lf" description:"日志文件路径(默认仅输出到控制台)" default:""`
@@ -93,8 +93,8 @@ func main() {
 	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
 		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
 	}
-	if len(opts.ExPathDirs) == 1 && opts.ExPathDirs[0] != "" && cmdutils.ContainsComma(opts.ExPathDirs[0]) {
-		opts.ExPathDirs = cmdutils.SplitComma(opts.ExPathDirs[0])
+	if len(opts.SkipDirs) == 1 && opts.SkipDirs[0] != "" && cmdutils.ContainsComma(opts.SkipDirs[0]) {
+		opts.SkipDirs = cmdutils.SplitComma(opts.SkipDirs[0])
 	}
 
 	// 验证参数
@@ -122,7 +122,7 @@ func main() {
 
 	// 创建多语言解析器
 	startTime := time.Now()
-	parsedInfos, err := syntax.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.ExPathDirs, opts.Languages)
+	parsedInfos, err := syntax.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages)
 	if err != nil {
 		logging.Fatalf("创建解析器失败: %v", err)
 	}

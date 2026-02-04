@@ -8,11 +8,11 @@ import (
 	"strings"
 )
 
-func shouldSkipDir(path string, exPathDirs []string) bool {
-	if len(exPathDirs) == 0 {
+func shouldSkipDir(path string, skipDirs []string) bool {
+	if len(skipDirs) == 0 {
 		return false
 	}
-	return utils.StringHasOneKey(path, exPathDirs, true)
+	return utils.StringHasOneKey(path, skipDirs, true)
 }
 func getFileExt(path string) string {
 	return strings.ToLower(filepath.Ext(path))

@@ -180,7 +180,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.ParsedInfo, error) {
 	logging.Infof("start analyzing the project: %s", projectPath)
 	// 获取项目中的所有文件
-	files, err := filesFilter(projectPath, p.config.ExPathDirs, p.fileExtMap)
+	files, err := filesFilter(projectPath, p.config.SkipDirs, p.fileExtMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to traverse project files: %v", err)
 	}

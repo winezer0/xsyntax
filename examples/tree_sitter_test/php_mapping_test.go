@@ -96,7 +96,7 @@ class BaseModel {
 		ProjectName: "test_mapping",
 		ProjectPath: ".",
 		Workers:     1,
-		ExPathDirs:  []string{},
+		SkipDirs:    []string{},
 	}
 
 	// 创建PHP解析器

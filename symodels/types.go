@@ -14,7 +14,7 @@ type ParserConfig struct {
 	ProjectPath string
 	Workers     int
 	Languages   []string
-	ExPathDirs  []string
+	SkipDirs    []string
 }
 
 // ParsedResult 文件解析结果

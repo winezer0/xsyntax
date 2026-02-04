@@ -13,7 +13,7 @@ func Parse(projectName, projectPath string, workers int, skipDirs, languages []s
 		ProjectName: projectName,
 		ProjectPath: projectPath,
 		Workers:     workers,
-		ExPathDirs:  skipDirs,
+		SkipDirs:    skipDirs,
 		Languages:   languages,
 	}
 
