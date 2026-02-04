@@ -33,8 +33,8 @@ type Options struct {
 	ProjectPath string `short:"p" long:"project-path" description:"项目路径（目录模式）"`
 	Workers     int    `short:"w" long:"workers" description:"并发工作线程数" default:"0"`
 
-	SkipDirs  []string `long:"skipdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
-	Languages []string `long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
+	SkipDirs  []string `short:"s" long:"skipdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
+	Languages []string `short:"l" long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
 	OutputDir string   `short:"o" long:"output-dir" description:"输出目录" default:"output"`
 
 	// 日志配置
