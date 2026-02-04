@@ -3,6 +3,7 @@ package mapper
 import (
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
+	"strings"
 )
 
 // BuildMethodNameMethodIDsMap 构建方法名称到方法ID列表的映射 {方法名称:[函数ID,函数ID]}
@@ -32,12 +33,11 @@ func (mb *MapBuilder) BuildMethodIDMethodInfoMap(allMethodInfos []map[string]int
 			continue
 		}
 
-		// 深拷贝方法信息，移除调用方法信息以节省内存
+		// 深拷贝方法信息
+		// 注意：不要移除 CalledMethods，因为查找 Caller 时需要用到
 		copyMethodInfo := make(map[string]interface{})
 		for k, v := range methodInfo {
-			if k != string(symodels.MethodCalledMethods) {
-				copyMethodInfo[k] = v
-			}
+			copyMethodInfo[k] = v
 		}
 
 		methodIDMethodInfoMap[methodUniqID] = copyMethodInfo
@@ -186,4 +186,23 @@ func (mb *MapBuilder) BuildClassNamespaceClassIDsMap(allClassInfos []map[string]
 
 	logging.Infof("构建类命名空间映射完成，包含 %d 个命名空间", len(classNamespaceClassIDsMap))
 	return classNamespaceClassIDsMap
+}
+
+// BuildFileToMethodIDsMap 构建文件路径到方法ID列表的映射 {文件路径:[函数ID,函数ID]}
+// 路径将被规范化（反斜杠转正斜杠）
+func (mb *MapBuilder) BuildFileToMethodIDsMap(allMethodInfos []map[string]interface{}) map[string][]string {
+	fileToMethodIDsMap := make(map[string][]string)
+
+	for _, methodInfo := range allMethodInfos {
+		methodFile, ok1 := methodInfo[string(symodels.MethodFile)].(string)
+		methodUniqID, ok2 := methodInfo[string(symodels.MethodUniqID)].(string)
+
+		if ok1 && ok2 && methodFile != "" && methodUniqID != "" {
+			normalizedPath := strings.ReplaceAll(methodFile, "\\", "/")
+			fileToMethodIDsMap[normalizedPath] = append(fileToMethodIDsMap[normalizedPath], methodUniqID)
+		}
+	}
+
+	logging.Infof("构建文件索引映射完成，包含 %d 个文件", len(fileToMethodIDsMap))
+	return fileToMethodIDsMap
 }
