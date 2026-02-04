@@ -18,9 +18,9 @@ func (mb *MapBuilder) BuildAllMaps(parsedInfos map[string]*symodels.ParsedInfo) 
 	logging.Info("开始构建所有映射关系...")
 
 	// 获取所有信息
-	allGlobalMethods := mb.GetAllGlobalMethods(parsedInfos)
-	allClassMethods := mb.GetAllClassMethods(parsedInfos)
-	allClassInfos := mb.GetAllClassInfos(parsedInfos)
+	allGlobalMethods := GetAllGlobalMethods(parsedInfos)
+	allClassMethods := GetAllClassMethods(parsedInfos)
+	allClassInfos := GetAllClassInfos(parsedInfos)
 
 	// 合并所有方法信息
 	allMethods := append(allGlobalMethods, allClassMethods...)

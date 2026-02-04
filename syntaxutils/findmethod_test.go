@@ -12,11 +12,10 @@ class A{ public function m(){ helper(); } }
 echo 123;
 `)
 	p := parse_php.NewPHPLanguageParser()
-	r, err := p.ParseContent("testdata/a.php", src)
+	parsed, err := p.ParseContent("testdata/a.php", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	parsed := r.ParsedInfo
 	if len(parsed.MethodInfos) == 0 {
 		t.Fatalf("no methods")
 	}

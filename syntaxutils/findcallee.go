@@ -5,6 +5,15 @@ import (
 	"github.com/winezer0/xutils/utils"
 )
 
+type CodeSnippet struct {
+	MethodID   string
+	MethodName string
+	File       string
+	StartLine  int
+	EndLine    int
+	Content    string
+}
+
 func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []CodeSnippet {
 	if parsedInfo == nil || method == "" {
 		return nil

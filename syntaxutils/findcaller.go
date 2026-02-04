@@ -3,9 +3,19 @@ package syntaxutils
 import (
 	"github.com/winezer0/xsyntax/mapper"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
-func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []CallerRef {
+type CallerInfo struct {
+	CallerID   string
+	CallerName string
+	File       string
+	StartLine  int
+	EndLine    int
+	Content    string
+}
+
+func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []CallerInfo {
 	if methodID == "" || len(parsedInfos) == 0 {
 		return nil
 	}
@@ -15,7 +25,7 @@ func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []
 		return nil
 	}
 	targetName, _ := targetInfo[string(symodels.MethodName)].(string)
-	var refs []CallerRef
+	var refs []CallerInfo
 	for _, parsed := range parsedInfos {
 		// global methods
 		for _, m := range parsed.MethodInfos {
@@ -28,7 +38,9 @@ func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []
 					s, _ := m[string(symodels.MethodStart)].(int)
 					e, _ := m[string(symodels.MethodEnd)].(int)
 					id, _ := m[string(symodels.MethodUniqID)].(string)
-					refs = append(refs, CallerRef{CallerID: id, CallerName: name, File: file, StartLine: s, EndLine: e})
+					content := utils.ReadFileByRange(file, s, e)
+					ref := CallerInfo{CallerID: id, CallerName: name, File: file, StartLine: s, EndLine: e, Content: content}
+					refs = append(refs, ref)
 					break
 				}
 			}
@@ -46,7 +58,9 @@ func FindCaller(methodID string, parsedInfos map[string]*symodels.ParsedInfo) []
 							s, _ := m[string(symodels.MethodStart)].(int)
 							e, _ := m[string(symodels.MethodEnd)].(int)
 							id, _ := m[string(symodels.MethodUniqID)].(string)
-							refs = append(refs, CallerRef{CallerID: id, CallerName: name, File: file, StartLine: s, EndLine: e})
+							content := utils.ReadFileByRange(file, s, e)
+							ref := CallerInfo{CallerID: id, CallerName: name, File: file, StartLine: s, EndLine: e, Content: content}
+							refs = append(refs, ref)
 							break
 						}
 					}

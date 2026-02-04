@@ -10,11 +10,10 @@ import (
 func TestGetCalledMethodCodesAndFindCallers(t *testing.T) {
 	src := []byte(`class A{ void main(){ helper(); } } class B{ static void helper(){} }`)
 	p := parse_java.NewJavaLanguageParser()
-	r, err := p.ParseContent("b.java", src)
+	parsed, err := p.ParseContent("b.java", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	parsed := r.ParsedInfo
 	if len(parsed.MethodInfos) < 2 {
 		t.Fatalf("need two methods")
 	}

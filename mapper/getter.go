@@ -6,7 +6,7 @@ import (
 )
 
 // GetAllGlobalMethods 获取解析结果中的所有全局方法信息
-func (mb *MapBuilder) GetAllGlobalMethods(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
+func GetAllGlobalMethods(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
 	var allMethodInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
@@ -20,7 +20,7 @@ func (mb *MapBuilder) GetAllGlobalMethods(parsedInfos map[string]*symodels.Parse
 }
 
 // GetAllClassMethods 获取解析结果中的所有类方法信息
-func (mb *MapBuilder) GetAllClassMethods(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
+func GetAllClassMethods(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
 	var allMethodInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
@@ -38,7 +38,7 @@ func (mb *MapBuilder) GetAllClassMethods(parsedInfos map[string]*symodels.Parsed
 }
 
 // GetAllClassInfos 获取解析结果中的所有类信息
-func (mb *MapBuilder) GetAllClassInfos(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
+func GetAllClassInfos(parsedInfos map[string]*symodels.ParsedInfo) []map[string]interface{} {
 	var allClassInfos []map[string]interface{}
 
 	for _, parsedInfo := range parsedInfos {
