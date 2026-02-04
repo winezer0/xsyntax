@@ -2,6 +2,7 @@ package syntaxutils
 
 import (
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []CodeSnippet {
@@ -46,7 +47,7 @@ func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []Code
 				file, _ := info[string(symodels.MethodFile)].(string)
 				s, _ := info[string(symodels.MethodStart)].(int)
 				e, _ := info[string(symodels.MethodEnd)].(int)
-				content := ReadFileByRange(file, s, e)
+				content := utils.ReadFileByRange(file, s, e)
 				snippets = append(snippets, CodeSnippet{MethodID: mid, MethodName: n, File: file, StartLine: s, EndLine: e, Content: content})
 			}
 		}
@@ -59,7 +60,7 @@ func GetCalleeMethodCodes(method string, parsedInfo *symodels.ParsedInfo) []Code
 						file, _ := info[string(symodels.MethodFile)].(string)
 						s, _ := info[string(symodels.MethodStart)].(int)
 						e, _ := info[string(symodels.MethodEnd)].(int)
-						content := ReadFileByRange(file, s, e)
+						content := utils.ReadFileByRange(file, s, e)
 						snippets = append(snippets, CodeSnippet{MethodID: mid, MethodName: n, File: file, StartLine: s, EndLine: e, Content: content})
 					}
 				}
