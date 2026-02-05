@@ -350,3 +350,24 @@ func generateCSharpMethodID(methodInfo map[string]interface{}) string {
 	start, _ := methodInfo[string(symodels.MethodStart)].(int)
 	return fmt.Sprintf("method_%s_%d", name, start)
 }
+
+func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+    m, _, c, _ := p.analyzeAll(root, src)
+    p.linkCallsToMethods(m, c)
+    return m
+}
+
+func (p *CSharpLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+    _, c, _, _ := p.analyzeAll(root, src)
+    return c
+}
+
+func (p *CSharpLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+    _, _, _, v := p.analyzeAll(root, src)
+    return v
+}
+
+func (p *CSharpLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+     m, _, c, _ := p.analyzeAll(rootNode, sourceCode)
+     return p.identifyGlobalCalls(rootNode, m, c, sourceCode)
+}

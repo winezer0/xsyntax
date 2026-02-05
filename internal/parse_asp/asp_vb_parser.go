@@ -18,7 +18,7 @@ func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser
 
 func (p *ASPVBLanguageParser) GetLanguage() *treesitter.Language { return nil }
 
-func (p *ASPVBLanguageParser) GetFileExtensions() []string { return []string{".parse_asp"} }
+func (p *ASPVBLanguageParser) GetFileExtensions() []string { return []string{".asp"} }
 
 func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	s := string(content)
@@ -204,6 +204,22 @@ func isVBKeyword(name string) bool {
 		"On": true, "Error": true, "Resume": true, "GoTo": true, "Exit": true,
 	}
 	return keywords[name]
+}
+
+func (p *ASPVBLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+
+func (p *ASPVBLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+
+func (p *ASPVBLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	return nil
+}
+
+func (p *ASPVBLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+	return nil
 }
 
 // Remove old parseVBFunctions

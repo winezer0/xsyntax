@@ -151,12 +151,15 @@ const (
 	VarCategoryLocal      VarCategoryValue = "local"
 	VarCategoryParam      VarCategoryValue = "parameter"
 	VarCategoryAssignment VarCategoryValue = "assignment"
+	VarCategoryProperty   VarCategoryValue = "property"   // 属性
+	VarCategoryConstant   VarCategoryValue = "constant"   // 常量
 )
 
 // 常用方法名常量
 const (
 	MethodNameAnonymous      = "anonymous"
 	MethodNameAnonymousArrow = "anonymous_arrow"
+	MethodNameConstruct      = "__construct" // 构造函数(PHP)
 )
 
 
