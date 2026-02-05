@@ -2,12 +2,12 @@ package parse_ts
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langutils"
-	"github.com/winezer0/xsyntax/internal/parse_js"
+	"strings"
 
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesitterjs "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
 	treesitterts "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
+	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
 )
@@ -16,6 +16,7 @@ type TypeScriptLanguageParser struct {
 	language *treesitter.Language
 	query    *treesitter.Query
 	globalQ  *treesitter.Query
+	varQ     *treesitter.Query
 }
 
 func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
@@ -51,7 +52,20 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 			panic(fmt.Sprintf("Failed to compile TS global call queries: %v", err))
 		}
 	}
-	return &TypeScriptLanguageParser{language: lang, query: q, globalQ: gq}
+
+	// 预编译变量查询
+	varQStr := `
+        (variable_declaration (variable_declarator name: (identifier) @name) @decl)
+        (lexical_declaration (variable_declarator name: (identifier) @name) @decl)
+    `
+	vq, err := treesitter.NewQuery(lang, varQStr)
+	if err != nil {
+		// 如果是 JS grammar 且不支持某些 TS 结构，尝试简化查询?
+		// 这里简单处理，如果失败则 varQ 为 nil
+		vq = nil
+	}
+
+	return &TypeScriptLanguageParser{language: lang, query: q, globalQ: gq, varQ: vq}
 }
 
 func (p *TypeScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }
@@ -88,29 +102,127 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 }
 
 func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return parse_js.NewJavaScriptLanguageParser().AnalyzeMethodInfos(root, src, deps)
+	var methods []map[string]interface{}
+	var calls []map[string]interface{}
+
+	cur := treesitter.NewQueryCursor()
+	defer cur.Close()
+	m := cur.Matches(p.query, root, src)
+	for match := m.Next(); match != nil; match = m.Next() {
+		info := map[string]interface{}{}
+		var def *treesitter.Node
+		for _, c := range match.Captures {
+			name := p.query.CaptureNames()[c.Index]
+			if name == "function.def" || name == "method.def" || name == "constructor.def" {
+				def = &c.Node
+				info[string(symodels.MethodStart)] = int(c.Node.StartPosition().Row) + 1
+				info[string(symodels.MethodEnd)] = int(c.Node.EndPosition().Row) + 1
+			} else if name == "function.name" || name == "method.name" || name == "constructor.name" {
+				info[string(symodels.MethodName)] = langutils.GetNodeText(&c.Node, src)
+			} else if name == "method.return_type" {
+				rt := langutils.GetNodeText(&c.Node, src)
+				rt = strings.TrimPrefix(rt, ":")
+				info[string(symodels.MethodReturns)] = strings.TrimSpace(rt)
+			} else if name == "call.name" {
+				nm := langutils.GetNodeText(&c.Node, src)
+				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.TypeScript)
+				callInfo := map[string]interface{}{
+					string(symodels.CallName):     nm,
+					string(symodels.CallFuncName): fname,
+					string(symodels.CallReceiver): recv,
+					string(symodels.CallKindKey):  kind,
+					string(symodels.CallStart):    int(c.Node.StartPosition().Row) + 1,
+				}
+				calls = append(calls, callInfo)
+			}
+		}
+		if def != nil {
+			info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
+			methods = append(methods, info)
+		}
+	}
+
+	// Assign calls to methods
+	for _, call := range calls {
+		cStart := call[string(symodels.CallStart)].(int)
+		var bestMethod map[string]interface{}
+		var bestLen int = 1000000000
+
+		for _, method := range methods {
+			mStart := method[string(symodels.MethodStart)].(int)
+			mEnd := method[string(symodels.MethodEnd)].(int)
+			if cStart >= mStart && cStart <= mEnd {
+				mLen := mEnd - mStart
+				if mLen < bestLen {
+					bestLen = mLen
+					bestMethod = method
+				}
+			}
+		}
+
+		if bestMethod != nil {
+			arr, _ := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			arr = append(arr, call)
+			bestMethod[string(symodels.MethodCalled)] = arr
+		}
+	}
+
+	return methods
 }
+
 func (p *TypeScriptLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return parse_js.NewJavaScriptLanguageParser().AnalyzeClassInfos(root, src, deps)
-}
-func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
-	q, err := treesitter.NewQuery(p.language, `
-        (variable_declaration (variable_declarator name: (identifier) @name) @decl)
-        (lexical_declaration (variable_declarator name: (identifier) @name) @decl)
-    `)
-	if err != nil {
+	m := cur.Matches(p.query, root, src)
+	for match := m.Next(); match != nil; match = m.Next() {
+		info := map[string]interface{}{}
+		var def *treesitter.Node
+		isInterface := false
+		isEnum := false
+		for _, c := range match.Captures {
+			name := p.query.CaptureNames()[c.Index]
+			if name == "class.def" {
+				def = &c.Node
+			} else if name == "interface.def" {
+				def = &c.Node
+				isInterface = true
+			} else if name == "enum.def" {
+				def = &c.Node
+				isEnum = true
+			} else if name == "class.name" {
+				info[string(symodels.ClassName)] = langutils.GetNodeText(&c.Node, src)
+			}
+		}
+		if def != nil {
+			info[string(symodels.ClassStart)] = int(def.StartPosition().Row) + 1
+			info[string(symodels.ClassEnd)] = int(def.EndPosition().Row) + 1
+			if isInterface {
+				info[string(symodels.ClassIsInterface)] = true
+			}
+			if isEnum {
+				info[string(symodels.ClassIsEnum)] = true
+			}
+			info[string(symodels.ClassUniqID)] = langutils.GenerateClassID(info)
+			res = append(res, info)
+		}
+	}
+	return res
+}
+
+func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+	if p.varQ == nil {
 		return nil
 	}
-	defer q.Close()
-	m := cur.Matches(q, root, src)
+	var res []map[string]interface{}
+	cur := treesitter.NewQueryCursor()
+	defer cur.Close()
+	m := cur.Matches(p.varQ, root, src)
 	for match := m.Next(); match != nil; match = m.Next() {
 		var nameNode *treesitter.Node
 		var declNode *treesitter.Node
 		for _, c := range match.Captures {
-			cname := q.CaptureNames()[c.Index]
+			cname := p.varQ.CaptureNames()[c.Index]
 			if cname == "name" {
 				n := c.Node
 				nameNode = &n
@@ -135,27 +247,33 @@ func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, s
 	}
 	return res
 }
+
 func (p *TypeScriptLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
-	return parse_js.NewJavaScriptLanguageParser().AnalyzeDependentInfos(root, src)
+	deps := make(map[string]interface{})
+	cur := treesitter.NewQueryCursor()
+	defer cur.Close()
+	var imports []string
+	m := cur.Matches(p.query, root, src)
+	for match := m.Next(); match != nil; match = m.Next() {
+		for _, c := range match.Captures {
+			name := p.query.CaptureNames()[c.Index]
+			if name == "import.def" || name == "import.path" {
+				// 有些 query 可能直接 capture path string
+				// 这里简单收集所有相关文本，交给 CleanImports 处理
+				txt := langutils.GetNodeText(&c.Node, src)
+				// 去除引号
+				txt = strings.Trim(txt, "\"'`")
+				imports = append(imports, txt)
+			}
+		}
+	}
+	deps["imports"] = langutils.CleanImports(imports)
+	return deps
 }
 
 func (p *TypeScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-	// Re-use JS implementation since TS global code structure is similar
-	// However, JS Parser uses JS grammar for querying.
-	// If the node structure is compatible (likely yes for calls), it works.
-	// But p.language here is TS (or JS fallback).
-	// AnalyzeGlobalCodeCalls in JS parser creates a query using p.language (which is JS in that struct).
-	// If we call it, it will use JS grammar to query TS tree.
-	// TS tree nodes for calls are usually same: call_expression, new_expression.
-	// So it should work.
-	// But we need to pass the rootNode which belongs to the tree parsed with TS language.
-	// Querying a TS tree with a JS query object (created from JS language) MIGHT fail if node types differ slightly.
-	// But let's try.
-	// A better way is to duplicate the logic but use p.language (TS).
-
 	var calls []map[string]interface{}
 	query := p.globalQ
-
 	cursor := treesitter.NewQueryCursor()
 	defer cursor.Close()
 
@@ -218,7 +336,7 @@ func (p *TypeScriptLanguageParser) isInsideFunctionOrClass(node *treesitter.Node
 			t == "class_declaration" ||
 			t == "arrow_function" ||
 			t == "function_expression" ||
-			t == "interface_declaration" { // TS specific
+			t == "interface_declaration" {
 			return true
 		}
 		curr = curr.Parent()
