@@ -125,7 +125,7 @@ func (p *JavaLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, s
 
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
+	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1

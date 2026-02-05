@@ -63,9 +63,9 @@ func parseJavaMethodInfo(node *treesitter.Node, sourceCode []byte, dependentInfo
 	methodInfo["is_constructor"] = isConstructor
 
 	// 设置方法类型
-	methodType := symodels.MethodTypeGeneral
+	methodType := string(symodels.MethodTypeGeneral)
 	if isConstructor {
-		methodType = symodels.MethodTypeConstruct
+		methodType = string(symodels.MethodTypeConstruct)
 	}
 	methodInfo[string(symodels.MethodType)] = methodType
 

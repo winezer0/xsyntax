@@ -215,17 +215,17 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 		methodName = name
 	}
 	nodeType := p.getNodeType(node)
-	methodType := symodels.MethodTypeGeneral
+	methodType := string(symodels.MethodTypeGeneral)
 	if nodeType == "method_declaration" {
 		if methodName == "__construct" {
-			methodType = symodels.MethodTypeConstruct
+			methodType = string(symodels.MethodTypeConstruct)
 		} else if len(methodName) >= 2 && methodName[:2] == "__" {
-			methodType = symodels.MethodTypeMagic
+			methodType = string(symodels.MethodTypeMagic)
 		} else {
-			methodType = symodels.MethodTypeClass
+			methodType = string(symodels.MethodTypeClass)
 		}
 	} else if nodeType == "function_definition" {
-		methodType = symodels.MethodTypeGeneral
+		methodType = string(symodels.MethodTypeGeneral)
 	}
 	methodInfo[string(symodels.MethodType)] = methodType
 

@@ -79,7 +79,7 @@ class UserManager {
 				t.Errorf("getUser should have return_type 'string', got %v", rType)
 			}
 
-			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeClass {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != string(symodels.MethodTypeClass) {
 				t.Errorf("getUser should have MethodType 'class', got %v", mType)
 			}
 		}

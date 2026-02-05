@@ -241,7 +241,7 @@ func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.N
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
+	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	// End line is roughly the file end or last call

@@ -67,7 +67,7 @@ func (p *PHPLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
+	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = len(strings.Split(string(globalCode), "\n"))

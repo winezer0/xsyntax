@@ -1,5 +1,18 @@
 package symodels
 
+// Modifier 方法、变量、类的修饰符枚举
+type Modifier string
+
+// 修饰符常量
+const (
+	ModifierPublic    Modifier = "public"    // 公共
+	ModifierStatic    Modifier = "static"    // 静态
+	ModifierAbstract  Modifier = "abstract"  // 抽象
+	ModifierProtected Modifier = "protected" // 保护
+	ModifierPrivate   Modifier = "private"   // 私有
+	ModifierFinal     Modifier = "final"     // 最终
+)
+
 // 方法信息字段
 type MethodInfoField string
 
@@ -76,12 +89,14 @@ const (
 )
 
 // 方法类型值
+type MethodTypeValue string
+
 const (
-	MethodTypeGeneral   = "general"     // 普通方法
-	MethodTypeConstruct = "construct"   // 构造函数
-	MethodTypeMagic     = "magic"       // 魔术方法
-	MethodTypeClass     = "class"       // 类方法
-	MethodTypeGlobal    = "global_code" // 全局代码方法类型
+	MethodTypeGeneral   MethodTypeValue = "general"     // 普通方法
+	MethodTypeConstruct MethodTypeValue = "construct"   // 构造函数
+	MethodTypeMagic     MethodTypeValue = "magic"       // 魔术方法
+	MethodTypeClass     MethodTypeValue = "class"       // 类方法
+	MethodTypeGlobal    MethodTypeValue = "global_code" // 全局代码方法类型
 )
 
 // 类信息字段
@@ -117,19 +132,6 @@ const (
 	VarVisibility VarInfoField = "visibility" // 可见性
 	VarCategory   VarInfoField = "category"   // 变量类别
 	VarDefault    VarInfoField = "default"    // 变量默认值
-)
-
-// Modifier PHP修饰符枚举
-type Modifier string
-
-// 修饰符常量
-const (
-	ModifierPublic    Modifier = "public"    // 公共
-	ModifierStatic    Modifier = "static"    // 静态
-	ModifierAbstract  Modifier = "abstract"  // 抽象
-	ModifierProtected Modifier = "protected" // 保护
-	ModifierPrivate   Modifier = "private"   // 私有
-	ModifierFinal     Modifier = "final"     // 最终
 )
 
 // 块类型字段及值

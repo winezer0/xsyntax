@@ -94,11 +94,11 @@ func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []b
 			case "method.def":
 				tn := n
 				defNode = &tn
-				info[string(symodels.MethodType)] = symodels.MethodTypeGeneral
+				info[string(symodels.MethodType)] = string(symodels.MethodTypeGeneral)
 			case "constructor.def":
 				tn := n
 				defNode = &tn
-				info[string(symodels.MethodType)] = symodels.MethodTypeConstruct
+				info[string(symodels.MethodType)] = string(symodels.MethodTypeConstruct)
 			case "method.name", "constructor.name":
 				info[string(symodels.MethodName)] = langutils.GetNodeText(&n, src)
 			case "param.name":
