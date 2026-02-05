@@ -206,7 +206,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 
 	// Default visibility
 	if _, ok := methodInfo[string(symodels.MethodVisibility)]; !ok {
-		methodInfo[string(symodels.MethodVisibility)] = "public"
+		methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
 	}
 
 	// Method Type Logic
@@ -217,7 +217,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	nodeType := p.getNodeType(node)
 	methodType := string(symodels.MethodTypeGeneral)
 	if nodeType == "method_declaration" {
-		if methodName == "__construct" {
+		if methodName == symodels.MethodNameConstruct {
 			methodType = string(symodels.MethodTypeConstruct)
 		} else if len(methodName) >= 2 && methodName[:2] == "__" {
 			methodType = string(symodels.MethodTypeMagic)
@@ -239,7 +239,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 	classInfo := make(map[string]interface{})
 
 	classInfo[string(symodels.ClassModifiers)] = []string{}
-	classInfo["visibility"] = "public" // Default?
+	classInfo["visibility"] = string(symodels.ModifierPublic) // Default?
 
 	// Run query on class node
 	cursor := treesitter.NewQueryCursor()
@@ -359,7 +359,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 
 			// Default visibility
 			if _, ok := currProp[string(symodels.VarVisibility)]; !ok {
-				currProp[string(symodels.VarVisibility)] = "public"
+				currProp[string(symodels.VarVisibility)] = string(symodels.ModifierPublic)
 				// Add public to modifiers if not present?
 				// If no visibility modifier was found, it is public.
 				// Should we add "public" to modifiers list explicitly?
@@ -368,7 +368,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				// But wait, if user didn't write "public" (e.g. "var $x;"), it's public.
 				// If I add "public" here, it reflects the effective visibility.
 				// Let's add it.
-				propModifiers = append(propModifiers, "public")
+				propModifiers = append(propModifiers, string(symodels.ModifierPublic))
 				currProp["modifiers"] = propModifiers
 			}
 

@@ -14,6 +14,10 @@ const (
 	ModifierAsync     Modifier = "async"     // 异步
 	ModifierGet       Modifier = "get"       // Getter
 	ModifierSet       Modifier = "set"       // Setter
+	ModifierInternal  Modifier = "internal"  // 内部
+	ModifierVirtual   Modifier = "virtual"   // 虚拟
+	ModifierOverride  Modifier = "override"  // 重写
+	ModifierReadonly  Modifier = "readonly"  // 只读
 )
 
 // 方法信息字段
@@ -72,6 +76,7 @@ const (
 	CallStart    CallInfoField = "start_line" // 开始行
 	CallEnd      CallInfoField = "end_line"   // 结束行
 	CallKindKey  CallInfoField = "call_kind"  // 调用类型键
+	CallIsGlobal CallInfoField = "is_global"  // 是否全局调用
 )
 
 // 调用类型常量

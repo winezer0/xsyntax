@@ -152,7 +152,11 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte) ([]
 			case "field.def", "property.def":
 				if varInfo == nil { varInfo = make(map[string]interface{}) }
 				varDefNode = &node
-				varInfo[string(symodels.VarCategory)] = cname
+				if cname == "field.def" {
+					varInfo[string(symodels.VarCategory)] = string(symodels.VarCategoryField)
+				} else {
+					varInfo[string(symodels.VarCategory)] = string(symodels.VarCategoryProperty)
+				}
 			case "field.name", "property.name":
 				if varInfo == nil { varInfo = make(map[string]interface{}) }
 				varInfo[string(symodels.VarName)] = langutils.GetNodeText(&node, src)
@@ -263,7 +267,7 @@ func (p *CSharpLanguageParser) linkCallsToMethods(methods []map[string]interface
 		// If not assigned to any method, it might be a global/top-level call
 		if !assigned {
 			// We can mark it as global in the call data, or just leave it for identifyGlobalCalls to pick up
-			call.Data["is_global"] = true
+			call.Data[string(symodels.CallIsGlobal)] = true
 		}
 	}
 }

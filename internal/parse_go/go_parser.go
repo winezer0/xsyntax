@@ -262,8 +262,12 @@ func (p *GoLanguageParser) extractVar(node *treesitter.Node, src []byte, capture
     info[string(symodels.VarStart)] = int(node.StartPosition().Row) + 1
 	info[string(symodels.VarEnd)] = int(node.EndPosition().Row) + 1
     info[string(symodels.VarNameType)] = kind
-    
-    // Check first char of name for Public/Private
+
+	if kind == "const" {
+		info[string(symodels.VarCategory)] = string(symodels.VarCategoryConstant)
+	}
+
+	// Check first char of name for Public/Private
     if name, ok := info[string(symodels.VarName)].(string); ok && len(name) > 0 {
         first := name[0]
         if first >= 'A' && first <= 'Z' {
