@@ -366,11 +366,11 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				cnode := &capture.Node
 
 				if cname == "property.name" {
-					currProp["name"] = p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarName)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.default" {
-					currProp["default"] = p.getNodeText(cnode, sourceCode)
+					currProp[symodels.VarDefault] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.visibility" {
-					currProp["visibility"] = p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarVisibility)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.static" || cname == "property.readonly" {
 					modifiers = append(modifiers, p.getNodeText(cnode, sourceCode))
 				}
@@ -378,15 +378,15 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 			currProp["modifiers"] = modifiers
 
 			// Default visibility
-			if _, ok := currProp["visibility"]; !ok {
-				currProp["visibility"] = "public"
+			if _, ok := currProp[string(symodels.VarVisibility)]; !ok {
+				currProp[string(symodels.VarVisibility)] = "public"
 			}
 
 			// Position
 			startPos := propDef.StartPosition()
 			endPos := propDef.EndPosition()
-			currProp["start"] = int(startPos.Row) + 1
-			currProp["end"] = int(endPos.Row) + 1
+			currProp[string(symodels.VarStart)] = int(startPos.Row) + 1
+			currProp[string(symodels.VarEnd)] = int(endPos.Row) + 1
 		}
 
 		if isPropMatch {

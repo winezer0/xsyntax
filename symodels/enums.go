@@ -99,8 +99,9 @@ const (
 	VarEnd      VarInfoField = "end_line"   // 结束行
 	VarType     VarInfoField = "type"       // 类型
 	VarNameType VarInfoField = "name_type"  // 名称类型
-	VarIsStatic VarInfoField = "is_static"  // 是否静态变量
-	VarIsPublic VarInfoField = "is_public"  // 是否公共变量
+	VarIsStatic    VarInfoField = "is_static"  // 是否静态变量
+	VarIsPublic    VarInfoField = "is_public"  // 是否公共变量
+	VarVisibility  VarInfoField = "visibility" // 可见性
 )
 
 // Visibility  可见性枚举
