@@ -124,14 +124,14 @@ func (p *JavaLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, s
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(symodels.MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(symodels.MethodType)] = "global_code"
+	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
+	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = "public"
-	methodInfo["block_type"] = "static_initializer"
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
+	methodInfo[symodels.BlockTypeKey] = symodels.BlockTypeStaticInit
 
 	return methodInfo
 }
