@@ -50,21 +50,32 @@ func main() {
 
 	// 创建多语言解析器
 	startTime := time.Now()
-	parsedInfos, err := langsparser.Parse(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages)
+
+	// 创建解析器配置，默认开启缓存
+	logging.Infof("create grammar parser...")
+	parserConfig := symodels.NewParserConfig(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages, "")
+	parserInstance, err := langsparser.NewLangsParser(parserConfig)
 	if err != nil {
-		logging.Fatalf("创建解析器失败: %v", err)
+		logging.Fatalf("create grammar parser error: %v", err)
+	}
+
+	// 解析项目
+	logging.Infof("start parsing the project code...")
+	parsedInfosMap, err := parserInstance.ParseProject(opts.ProjectPath)
+	if err != nil {
+		logging.Fatalf("parsing the project code error: %v", err)
 	}
 
 	// 构建映射关系
 	logging.Infof("开始构建映射关系...")
 	mapBuilder := mapper.NewMapBuilder()
-	mappingResult := mapBuilder.BuildAllMaps(parsedInfos)
+	mappingResult := mapBuilder.BuildAllMaps(parsedInfosMap)
 
 	// 打印统计信息
-	printStatistics(parsedInfos, mappingResult, time.Since(startTime))
+	printStatistics(parsedInfosMap, mappingResult, time.Since(startTime))
 
 	// 保存解析结果
-	if err := saveResults(parsedInfos, mappingResult, opts.ProjectName, opts.OutputDir); err != nil {
+	if err := saveResults(parsedInfosMap, mappingResult, opts.ProjectName, opts.OutputDir); err != nil {
 		logging.Fatalf("保存结果失败: %v", err)
 	}
 
@@ -91,7 +102,7 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 		if errors.As(err, &flagsErr) && errors.Is(flagsErr.Type, flags.ErrHelp) {
 			os.Exit(0)
 		}
-		fmt.Printf("Error:%v\n", err)
+		logging.Errorf("Error:%v\n", err)
 		os.Exit(1)
 	}
 
