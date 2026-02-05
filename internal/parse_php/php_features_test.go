@@ -60,7 +60,7 @@ class UserManager {
 			constructFound = true
 
 			// 验证MethodType
-			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != symodels.MethodTypeConstruct {
+			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != string(symodels.MethodTypeConstruct) {
 				t.Errorf("Constructor should have MethodType 'construct', got %v", mType)
 			}
 		}

@@ -281,6 +281,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 		// Properties
 		isPropMatch := false
 		currProp := make(map[string]interface{})
+		var propModifiers []string
 
 		for _, capture := range match.Captures {
 			cname := p.query.CaptureNames()[capture.Index]
@@ -321,29 +322,6 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 					}
 				}
 			}
-
-			// Properties
-			if strings.HasPrefix(cname, "property.") {
-				// property_declaration -> body -> class
-				// Wait, property_declaration is the node.
-				// My query: (property_declaration ... (property_element (variable_name) @property.name))
-				// The capture @property.name is grandchild of property_declaration.
-				// property_declaration is child of body.
-				// So @property.name is great-grandchild.
-
-				// Let's check ownership of the property_declaration node?
-				// But we only have the capture node.
-				// We need to find if the property belongs to this class.
-
-				// Simplified: if cname is property.name, check its ancestors.
-				// But easier: check if property.def (the declaration) is a member.
-				// But capture might not include property.def if I didn't capture it?
-				// My scm has: `) @property.def`
-				// So yes, I have the definition node.
-
-				// If I see property.def capture, I check if it's a member.
-				// Then I extract details from OTHER captures in the same match.
-			}
 		}
 
 		// Re-iterate captures to process property if this match is a property match
@@ -370,16 +348,28 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				} else if cname == "property.default" {
 					currProp[string(symodels.VarDefault)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.visibility" {
-					currProp[string(symodels.VarVisibility)] = p.getNodeText(cnode, sourceCode)
+					vis := p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarVisibility)] = vis
+					propModifiers = append(propModifiers, vis)
 				} else if cname == "property.static" || cname == "property.readonly" {
-					modifiers = append(modifiers, p.getNodeText(cnode, sourceCode))
+					propModifiers = append(propModifiers, p.getNodeText(cnode, sourceCode))
 				}
 			}
-			currProp["modifiers"] = modifiers
+			currProp["modifiers"] = propModifiers
 
 			// Default visibility
 			if _, ok := currProp[string(symodels.VarVisibility)]; !ok {
 				currProp[string(symodels.VarVisibility)] = "public"
+				// Add public to modifiers if not present?
+				// If no visibility modifier was found, it is public.
+				// Should we add "public" to modifiers list explicitly?
+				// Usually yes for consistency.
+				// Check if "public" is already in modifiers? (No, because we just checked visibility key)
+				// But wait, if user didn't write "public" (e.g. "var $x;"), it's public.
+				// If I add "public" here, it reflects the effective visibility.
+				// Let's add it.
+				propModifiers = append(propModifiers, "public")
+				currProp["modifiers"] = propModifiers
 			}
 
 			// Position

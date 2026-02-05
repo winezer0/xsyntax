@@ -25,7 +25,7 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 
 	// Check global method
 	found := false
-	for _, m := range res.ParsedInfo.MethodInfos {
+	for _, m := range res.MethodInfos {
 		if name, ok := m["name"].(string); ok && name == symodels.GlobalCodeName {
 			found = true
 			called, ok := m["called_methods"].([]map[string]interface{})
@@ -59,7 +59,7 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 
 	if !found {
 		var names []string
-		for _, m := range res.ParsedInfo.MethodInfos {
+		for _, m := range res.MethodInfos {
 			if n, ok := m["name"].(string); ok {
 				names = append(names, n)
 			}
