@@ -14,8 +14,8 @@ func (mr *MappingResult) FindMethodCodeCalleeCallerInfo(file string, line int) (
 	}
 
 	// 1. 定位目标方法 (Target Method)
-	// 复用 method_finder.go 中的查找逻辑
-	targetMethodInfo, targetMethodID := FindMethodByLine(mr, file, line)
+	// 复用 mapping_result_method_finder.go 中的查找逻辑
+	targetMethodInfo, targetMethodID := mr.FindMethodByLine(file, line)
 
 	if targetMethodInfo == nil {
 		logging.Debugf("FindCodeByParsedInfo: Target method not found for file=%s line=%d", file, line)

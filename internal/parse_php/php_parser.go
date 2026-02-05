@@ -78,6 +78,8 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.PHP,
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,

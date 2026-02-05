@@ -23,7 +23,7 @@ type LangParser interface {
 	GetFileExtensions() []string
 
 	// ParseContent 解析文件
-	ParseContent(filepath string, content []byte) (*symodels.ParsedInfo, error)
+	ParseContent(path string, content []byte) (*symodels.ParsedInfo, error)
 
 	// AnalyzeMethodInfos 分析方法信息
 	AnalyzeMethodInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{}

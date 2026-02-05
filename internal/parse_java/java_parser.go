@@ -88,6 +88,8 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.Java,
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,

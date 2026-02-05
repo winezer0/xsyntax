@@ -49,6 +49,8 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 		}
 	}
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.ASP,
 		MethodInfos:   methods,
 		ClassInfos:    nil,
 		VariableInfos: nil,

@@ -54,7 +54,15 @@ func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	langutils.RewriteMethodIDs(path, methods)
 	classes := p.AnalyzeClassInfos(root, content, deps)
 	vars := p.AnalyzeVariableInfos(root, content, deps)
-	parsedInfo := &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}
+
+	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.JavaScript,
+		MethodInfos:   methods,
+		ClassInfos:    classes,
+		VariableInfos: vars,
+		DependInfos:   deps,
+	}
 	return parsedInfo, nil
 }
 

@@ -24,7 +24,6 @@ type LangsParser struct {
 	parsersMap   map[symodels.LangType]langparser.LangParser
 	fileExtMap   map[string]symodels.LangType
 	parserConfig *symodels.ParserConfig
-	parseResults []*symodels.ParsedResult
 	mutex        sync.Mutex
 }
 
@@ -137,12 +136,12 @@ func (p *LangsParser) GetSupportedExtensions() []string {
 	return extensions
 }
 
-func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
+func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 	startTime := time.Now()
 	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "langparser progress")
 
 	filesChan := make(chan string, len(files))
-	resultsChan := make(chan *symodels.ParsedResult, len(files))
+	resultsChan := make(chan *symodels.ParsedInfo, len(files))
 	var wg sync.WaitGroup
 
 	// 启动 workers
@@ -151,8 +150,10 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 		go func() {
 			defer wg.Done()
 			for filePath := range filesChan {
-				result := p.parseFile(filePath)
-				resultsChan <- result
+				parsedInfo, err := p.parseFile(filePath)
+				if parsedInfo != nil && err == nil {
+					resultsChan <- parsedInfo
+				}
 				// 假设 bar.Add 是线程安全的；否则移至此处外部
 				_ = bar.Add(1)
 			}
@@ -172,7 +173,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedResult {
 	}()
 
 	// 收集结果（预分配容量）
-	parsedResults := make([]*symodels.ParsedResult, 0, len(files))
+	parsedResults := make([]*symodels.ParsedInfo, 0, len(files))
 	for res := range resultsChan {
 		parsedResults = append(parsedResults, res)
 	}
@@ -191,59 +192,42 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 		return nil, fmt.Errorf("failed to traverse project files: %v", err)
 	}
 	logging.Infof("Found %d files that need to be parsed.", len(files))
-	parsedResults := p.parseFiles(files)
+	parsedInfos := p.parseFiles(files)
 	// 转换为parsedInfoMap
-	parsedInfos := make(map[string]*symodels.ParsedInfo)
-	for _, r := range parsedResults {
-		parsedInfos[r.File] = r.ParsedInfo
+	parsedInfosMap := make(map[string]*symodels.ParsedInfo)
+	for _, parsedInfo := range parsedInfos {
+		parsedInfosMap[parsedInfo.File] = parsedInfo
 	}
 
-	return parsedInfos, nil
+	return parsedInfosMap, nil
 }
 
 // parseFile 解析单个文件（内部方法）
-func (p *LangsParser) parseFile(path string) *symodels.ParsedResult {
+func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 	ext := getFileExt(path)
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
-		return &symodels.ParsedResult{
-			File:  path,
-			Error: fmt.Errorf("unsupported file type: %s", ext),
-		}
-	}
-
-	// 初始化错误结果
-	errParsedResult := &symodels.ParsedResult{
-		File:  path,
-		Lang:  langType,
-		Error: fmt.Errorf("unsupported file type: %s", ext),
+		return nil, fmt.Errorf("file extension %s not supported", ext)
 	}
 
 	parser, ok := p.parsersMap[langType]
 	if !ok {
-		errParsedResult.Error = fmt.Errorf("not find the lang parser: %s", langType)
-		return errParsedResult
+		return nil, fmt.Errorf("not find the lang parser: %s", langType)
 	}
 
 	// 读取文件内容
 	content, err := os.ReadFile(path)
 	if err != nil {
-		errParsedResult.Error = fmt.Errorf("read file failed: %v", err)
-		return errParsedResult
+		return nil, fmt.Errorf("read file failed: %v", err)
 	}
 
 	// 解析文件
 	parsedInfo, err := parser.ParseContent(path, content)
 	if err != nil {
-		errParsedResult.Error = fmt.Errorf("parsing file failed: %v", err)
-		return errParsedResult
+		return nil, fmt.Errorf("parsing file failed: %v", err)
 	}
 
-	parsedResult := &symodels.ParsedResult{
-		File:       path,
-		Lang:       langType,
-		ParsedInfo: parsedInfo,
-		Error:      nil,
-	}
-	return parsedResult
+	parsedInfo.File = path
+	parsedInfo.Lang = langType
+	return parsedInfo, nil
 }

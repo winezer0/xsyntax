@@ -2,27 +2,12 @@ package symodels
 
 // ParsedInfo 解析结果信息
 type ParsedInfo struct {
+	File          string                   `json:"file"`
+	Lang          LangType                 `json:"lang"`
 	MethodInfos   []map[string]interface{} `json:"methodInfos"`
 	ClassInfos    []map[string]interface{} `json:"classInfos"`
 	VariableInfos []map[string]interface{} `json:"variableInfos"`
 	DependInfos   map[string]interface{}   `json:"dependInfos"`
-}
-
-// ParserConfig 解析器配置
-type ParserConfig struct {
-	ProjectName string
-	ProjectPath string
-	Workers     int
-	Languages   []string
-	SkipDirs    []string
-}
-
-// ParsedResult 文件解析结果
-type ParsedResult struct {
-	File       string
-	Lang       LangType
-	ParsedInfo *ParsedInfo
-	Error      error
 }
 
 // MethodInfo 方法信息
@@ -80,44 +65,4 @@ type DependentInfo struct {
 	Imports    []map[string]interface{} `json:"imports"`
 	Classes    []map[string]interface{} `json:"classes"`
 	Functions  []map[string]interface{} `json:"functions"`
-}
-
-// LangType 支持的编程语言类型（统一枚举）
-type LangType string
-
-const (
-	PHP        LangType = "php"
-	Java       LangType = "java"
-	Go         LangType = "go"
-	CSharp     LangType = "csharp"
-	ASPX       LangType = "parse_aspx"
-	ASP        LangType = "parse_asp"
-	JavaScript LangType = "javascript"
-	TypeScript LangType = "typescript"
-	Python     LangType = "python"
-)
-
-func ParseLangType(s string) LangType {
-	switch s {
-	case string(PHP):
-		return PHP
-	case string(Java):
-		return Java
-	case string(Go):
-		return Go
-	case string(CSharp):
-		return CSharp
-	case string(ASPX):
-		return ASPX
-	case string(ASP):
-		return ASP
-	case string(JavaScript):
-		return JavaScript
-	case string(TypeScript):
-		return TypeScript
-	case string(Python):
-		return Python
-	default:
-		return ""
-	}
 }

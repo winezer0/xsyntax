@@ -5,6 +5,15 @@ import (
 	"github.com/winezer0/xutils/logging"
 )
 
+type MethodSnippet struct {
+	MethodID   string
+	MethodName string
+	File       string
+	StartLine  int
+	EndLine    int
+	Content    string
+}
+
 // MapBuilder 映射构建器，用于构建各种查找映射
 type MapBuilder struct{}
 
@@ -14,13 +23,15 @@ func NewMapBuilder() *MapBuilder {
 }
 
 // BuildAllMaps 构建所有映射关系
-func (mb *MapBuilder) BuildAllMaps(parsedInfos map[string]*symodels.ParsedInfo) *MappingResult {
+func (mb *MapBuilder) BuildAllMaps(parsedInfosMap map[string]*symodels.ParsedInfo) *MappingResult {
 	logging.Info("开始构建所有映射关系...")
 
+	pc := symodels.NewParsedInfos(parsedInfosMap)
+
 	// 获取所有信息
-	allGlobalMethods := GetAllGlobalMethods(parsedInfos)
-	allClassMethods := GetAllClassMethods(parsedInfos)
-	allClassInfos := GetAllClassInfos(parsedInfos)
+	allGlobalMethods := pc.GetAllGlobalMethods()
+	allClassMethods := pc.GetAllClassMethods()
+	allClassInfos := pc.GetAllClassInfos()
 
 	// 合并所有方法信息
 	allMethods := append(allGlobalMethods, allClassMethods...)

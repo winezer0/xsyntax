@@ -82,7 +82,7 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 
 	// 4. 测试 FindMethodByLine (单独测试)
 	t.Run("FindMethodByLine", func(t *testing.T) {
-		info, id := FindMethodByLine(mr, testFileName, 6)
+		info, id := mr.FindMethodByLine(testFileName, 6)
 		if info == nil {
 			t.Fatal("FindMethodByLine failed to find target method")
 		}

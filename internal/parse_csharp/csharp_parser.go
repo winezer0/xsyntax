@@ -63,6 +63,8 @@ func (p *CSharpLanguageParser) ParseContent(path string, content []byte) (*symod
 	dependInfos := p.AnalyzeDependentInfos(rootNode, content)
 
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.CSharp,
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,
 		VariableInfos: variableInfos,

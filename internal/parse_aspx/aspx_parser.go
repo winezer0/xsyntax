@@ -103,6 +103,8 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		q.Close()
 	}
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.ASPX,
 		MethodInfos:   methods,
 		ClassInfos:    classes,
 		VariableInfos: vars,

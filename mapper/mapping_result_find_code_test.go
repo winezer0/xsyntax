@@ -83,7 +83,7 @@ func TestFindCodeByParsedInfo_Integration(t *testing.T) {
 
 	// 4. 执行测试：查找第 7 行（在 target 方法内）
 	// 注意：Line 6 is start of target, line 7 is inside.
-	targetCode, calleeCodes, callerCodes := FindMethodCodeCalleeCallerInfo(testFileName, 7, mr)
+	targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(testFileName, 7)
 
 	// 5. 验证结果
 	// 5.1 验证目标代码

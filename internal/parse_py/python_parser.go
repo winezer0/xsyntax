@@ -53,7 +53,14 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	langutils.RewriteMethodIDs(path, methods)
 	classes := p.AnalyzeClassInfos(root, content, deps)
 	vars := p.AnalyzeVariableInfos(root, content, deps)
-	parsedInfo := &symodels.ParsedInfo{MethodInfos: methods, ClassInfos: classes, VariableInfos: vars, DependInfos: deps}
+	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.Python,
+		MethodInfos:   methods,
+		ClassInfos:    classes,
+		VariableInfos: vars,
+		DependInfos:   deps,
+	}
 	return parsedInfo, nil
 }
 

@@ -63,6 +63,8 @@ func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.
 	vars := p.AnalyzeVariableInfos(root, content, deps)
 
 	parsedInfo := &symodels.ParsedInfo{
+		File:          path,
+		Lang:          symodels.Go,
 		MethodInfos:   methods,
 		ClassInfos:    classes,
 		VariableInfos: vars,
