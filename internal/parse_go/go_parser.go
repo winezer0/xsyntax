@@ -106,7 +106,7 @@ func (p *GoLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte,
 
 			// 接收者/所属类型
 			if recv := langutils.GetChildByFieldName(&n, "receiver"); recv != nil {
-				info[string(symodels.OtherKeys)] = langutils.GetNodeText(recv, src)
+				info[string(symodels.MethodReceiver)] = langutils.GetNodeText(recv, src)
 			}
 
 			// 调用关系
@@ -263,7 +263,7 @@ func (p *GoLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []by
 			}
 		}
 	}
-	deps["imports"] = langutils.CleanImports(imports)
+	deps[symodels.DepsImports] = langutils.CleanImports(imports)
 	return deps
 }
 
@@ -277,10 +277,10 @@ func parseGoParams(node *treesitter.Node, src []byte) []map[string]interface{} {
 			tp := langutils.GetChildByFieldName(ch, "type")
 			p := map[string]interface{}{}
 			if nm != nil {
-				p["name"] = langutils.GetNodeText(nm, src)
+				p[symodels.ParamName] = langutils.GetNodeText(nm, src)
 			}
 			if tp != nil {
-				p["type"] = langutils.GetNodeText(tp, src)
+				p[symodels.ParamType] = langutils.GetNodeText(tp, src)
 			}
 			ps = append(ps, p)
 		}
@@ -320,12 +320,12 @@ func (p *GoLanguageParser) analyzeCalls(scope *treesitter.Node, src []byte) []ma
 			nm := langutils.GetNodeText(nameNode, src)
 			recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Go)
 			calls = append(calls, map[string]interface{}{
-				"name":       nm,
-				"func_name":  fname,
-				"receiver":   recv,
-				"call_kind":  kind,
-				"start_line": int(s.Row) + 1,
-				"end_line":   int(e.Row) + 1,
+				symodels.CallName:     nm,
+				symodels.CallFuncName: fname,
+				symodels.CallReceiver: recv,
+				symodels.CallKindKey:  kind,
+				symodels.CallStart:    int(s.Row) + 1,
+				symodels.CallEnd:      int(e.Row) + 1,
 			})
 		}
 	}
@@ -365,27 +365,28 @@ func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sou
 		if callNode != nil && nameNode != nil {
 			if !p.isInsideFunction(callNode) {
 				calls = append(calls, map[string]interface{}{
-					"name":       langutils.GetNodeText(nameNode, sourceCode),
-					"start_line": int(callNode.StartPosition().Row) + 1,
-					"end_line":   int(callNode.EndPosition().Row) + 1,
+					symodels.CallName:  langutils.GetNodeText(nameNode, sourceCode),
+					symodels.CallStart: int(callNode.StartPosition().Row) + 1,
+					symodels.CallEnd:   int(callNode.EndPosition().Row) + 1,
 				})
 			}
 		}
 	}
+
 
 	if len(calls) == 0 {
 		return nil
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(symodels.MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(symodels.MethodType)] = "global_code"
+	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
+	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = "public"
-	methodInfo["block_type"] = "top_level"
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
+	methodInfo[symodels.BlockTypeKey] = symodels.BlockTypeTopLevel
 
 	return methodInfo
 }
