@@ -55,7 +55,7 @@ func parseJavaMethodInfo(node *treesitter.Node, sourceCode []byte, dependentInfo
 	// 获取返回类型
 	returnTypeNode := langutils.GetChildByFieldName(node, "type")
 	if returnTypeNode != nil {
-		methodInfo["return_type"] = langutils.GetNodeText(returnTypeNode, sourceCode)
+		methodInfo[string(symodels.MethodReturns)] = langutils.GetNodeText(returnTypeNode, sourceCode)
 	}
 
 	// 判断是否构造函数
@@ -75,11 +75,11 @@ func parseJavaMethodInfo(node *treesitter.Node, sourceCode []byte, dependentInfo
 
 	// 判断修饰符
 	for _, modifier := range modifiers {
-		if modifier == "static" {
+		if modifier == string(symodels.ModifierStatic) {
 			methodInfo[string(symodels.MethodIsStatic)] = true
-		} else if modifier == "abstract" {
+		} else if modifier == string(symodels.ModifierAbstract) {
 			methodInfo[string(symodels.MethodIsAbstract)] = true
-		} else if modifier == "public" {
+		} else if modifier == string(symodels.ModifierPublic) {
 			methodInfo[string(symodels.MethodIsPublic)] = true
 		}
 	}
