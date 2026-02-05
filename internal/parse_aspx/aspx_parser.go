@@ -21,7 +21,7 @@ func NewASPXLanguageParser() *ASPXLanguageParser {
 }
 func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.language }
 
-func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".parse_aspx", ".ascx"} }
+func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".aspx", ".ascx"} }
 
 func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	var methods, classes, vars []map[string]interface{}
