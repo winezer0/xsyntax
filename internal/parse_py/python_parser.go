@@ -86,7 +86,7 @@ func (p *PythonLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []b
 				nm := langutils.GetNodeText(&c.Node, src)
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Python)
 				arr, _ := info[string(symodels.MethodCalled)].([]map[string]interface{})
-				arr = append(arr, map[string]interface{}{"name": nm, "func_name": fname, "receiver": recv, "call_kind": kind})
+				arr = append(arr, map[string]interface{}{symodels.CallName: nm, symodels.CallFuncName: fname, symodels.CallReceiver: recv, symodels.CallKindKey: kind})
 				info[string(symodels.MethodCalled)] = arr
 			}
 		}
@@ -250,12 +250,12 @@ func (p *PythonLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node,
 				nm := langutils.GetNodeText(nameNode, sourceCode)
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Python)
 				calls = append(calls, map[string]interface{}{
-					"name":       nm,
-					"func_name":  fname,
-					"receiver":   recv,
-					"call_kind":  kind,
-					"start_line": int(callNode.StartPosition().Row) + 1,
-					"end_line":   int(callNode.EndPosition().Row) + 1,
+					symodels.CallName:     nm,
+					symodels.CallFuncName: fname,
+					symodels.CallReceiver: recv,
+					symodels.CallKindKey:  kind,
+					symodels.CallStart:    int(callNode.StartPosition().Row) + 1,
+					symodels.CallEnd:      int(callNode.EndPosition().Row) + 1,
 				})
 			}
 		}
@@ -266,14 +266,14 @@ func (p *PythonLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node,
 	}
 
 	methodInfo := make(map[string]interface{})
-	methodInfo[string(symodels.MethodName)] = "GLOBAL_CODE"
-	methodInfo[string(symodels.MethodType)] = "global_code"
+	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
+	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = "public"
-	methodInfo["block_type"] = "top_level"
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
+	methodInfo[symodels.BlockTypeKey] = symodels.BlockTypeTopLevel
 
 	return methodInfo
 }
