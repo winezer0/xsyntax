@@ -17,7 +17,7 @@
 
 ((type_declaration (type_spec name: (type_identifier) @struct.name type: (struct_type) @struct.type)) @struct.def)
 
-(var_declaration (var_spec name: (identifier) @var.name type: (_) @var.type)) @var.def
-(const_declaration (const_spec name: (identifier) @const.name type: (_) @const.type)?) @const.def
+(var_declaration (var_spec name: (identifier) @var.name type: (_)? @var.type)) @var.def
+(const_declaration (const_spec name: (identifier) @const.name type: (_)? @const.type)) @const.def
 
 (call_expression function: (_) @call.name)

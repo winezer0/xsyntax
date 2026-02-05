@@ -267,7 +267,7 @@ func (p *GoLanguageParser) extractVar(node *treesitter.Node, src []byte, capture
 		info[string(symodels.VarCategory)] = string(symodels.VarCategoryConstant)
 	}
 
-	// Check first char of name for Public/Private
+    // Check first char of name for Public/Private
     if name, ok := info[string(symodels.VarName)].(string); ok && len(name) > 0 {
         first := name[0]
         if first >= 'A' && first <= 'Z' {
