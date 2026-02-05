@@ -19,7 +19,6 @@ type MethodInfo struct {
 	FullName        string                   `json:"fullName"`
 	Start           int                      `json:"start"`
 	End             int                      `json:"end"`
-	Visibility      Visibility               `json:"visibility"`
 	Modifiers       []Modifier               `json:"modifiers"`
 	Returns         []map[string]interface{} `json:"returns"`
 	Parameters      []map[string]interface{} `json:"parameters"`
@@ -40,7 +39,6 @@ type ClassInfo struct {
 	Namespace   string                   `json:"namespace"`
 	Extends     string                   `json:"extends"`
 	Interfaces  []string                 `json:"interfaces"`
-	Visibility  Visibility               `json:"visibility"`
 	Modifiers   []Modifier               `json:"modifiers"`
 	Properties  []map[string]interface{} `json:"properties"`
 	Methods     []map[string]interface{} `json:"methods"`

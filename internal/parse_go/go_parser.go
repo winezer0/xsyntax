@@ -263,7 +263,7 @@ func (p *GoLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []by
 			}
 		}
 	}
-	deps[symodels.DepsImports] = langutils.CleanImports(imports)
+	deps[string(symodels.DepsImports)] = langutils.CleanImports(imports)
 	return deps
 }
 
@@ -277,10 +277,10 @@ func parseGoParams(node *treesitter.Node, src []byte) []map[string]interface{} {
 			tp := langutils.GetChildByFieldName(ch, "type")
 			p := map[string]interface{}{}
 			if nm != nil {
-				p[symodels.ParamName] = langutils.GetNodeText(nm, src)
+				p[string(symodels.ParamName)] = langutils.GetNodeText(nm, src)
 			}
 			if tp != nil {
-				p[symodels.ParamType] = langutils.GetNodeText(tp, src)
+				p[string(symodels.ParamType)] = langutils.GetNodeText(tp, src)
 			}
 			ps = append(ps, p)
 		}
@@ -320,12 +320,12 @@ func (p *GoLanguageParser) analyzeCalls(scope *treesitter.Node, src []byte) []ma
 			nm := langutils.GetNodeText(nameNode, src)
 			recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Go)
 			calls = append(calls, map[string]interface{}{
-				symodels.CallName:     nm,
-				symodels.CallFuncName: fname,
-				symodels.CallReceiver: recv,
-				symodels.CallKindKey:  kind,
-				symodels.CallStart:    int(s.Row) + 1,
-				symodels.CallEnd:      int(e.Row) + 1,
+				string(symodels.CallName):     nm,
+				string(symodels.CallFuncName): fname,
+				string(symodels.CallReceiver): recv,
+				string(symodels.CallKindKey):  kind,
+				string(symodels.CallStart):    int(s.Row) + 1,
+				string(symodels.CallEnd):      int(e.Row) + 1,
 			})
 		}
 	}
@@ -365,14 +365,13 @@ func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sou
 		if callNode != nil && nameNode != nil {
 			if !p.isInsideFunction(callNode) {
 				calls = append(calls, map[string]interface{}{
-					symodels.CallName:  langutils.GetNodeText(nameNode, sourceCode),
-					symodels.CallStart: int(callNode.StartPosition().Row) + 1,
-					symodels.CallEnd:   int(callNode.EndPosition().Row) + 1,
+					string(symodels.CallName):  langutils.GetNodeText(nameNode, sourceCode),
+					string(symodels.CallStart): int(callNode.StartPosition().Row) + 1,
+					string(symodels.CallEnd):   int(callNode.EndPosition().Row) + 1,
 				})
 			}
 		}
 	}
-
 
 	if len(calls) == 0 {
 		return nil
@@ -380,13 +379,13 @@ func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sou
 
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
+	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
-	methodInfo[symodels.BlockTypeKey] = symodels.BlockTypeTopLevel
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo
 }

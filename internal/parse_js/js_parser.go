@@ -86,7 +86,7 @@ func (p *JavaScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src
 				nm := langutils.GetNodeText(&c.Node, src)
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.JavaScript)
 				arr, _ := info[string(symodels.MethodCalled)].([]map[string]interface{})
-				arr = append(arr, map[string]interface{}{symodels.CallName: nm, symodels.CallFuncName: fname, symodels.CallReceiver: recv, symodels.CallKindKey: kind})
+				arr = append(arr, map[string]interface{}{string(symodels.CallName): nm, string(symodels.CallFuncName): fname, string(symodels.CallReceiver): recv, string(symodels.CallKindKey): kind})
 				info[string(symodels.MethodCalled)] = arr
 			}
 		}
@@ -223,12 +223,12 @@ func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.N
 				nm := langutils.GetNodeText(nameNode, sourceCode)
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.JavaScript)
 				calls = append(calls, map[string]interface{}{
-					"name":       nm,
-					"func_name":  fname,
-					"receiver":   recv,
-					"call_kind":  kind,
-					"start_line": int(callNode.StartPosition().Row) + 1,
-					"end_line":   int(callNode.EndPosition().Row) + 1,
+					string(symodels.CallName):     nm,
+					string(symodels.CallFuncName): fname,
+					string(symodels.CallReceiver): recv,
+					string(symodels.CallKindKey):  kind,
+					string(symodels.CallStart):    int(callNode.StartPosition().Row) + 1,
+					string(symodels.CallEnd):      int(callNode.EndPosition().Row) + 1,
 				})
 			}
 		}
@@ -241,14 +241,14 @@ func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.N
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
+	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	// End line is roughly the file end or last call
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
-	methodInfo[symodels.BlockTypeKey] = symodels.BlockTypeTopLevel
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo
 }

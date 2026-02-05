@@ -132,7 +132,7 @@ func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []b
 					if i < len(pTypes) {
 						tval = pTypes[i]
 					}
-					params = append(params, map[string]interface{}{"name": nval, "type": tval})
+					params = append(params, map[string]interface{}{string(symodels.ParamName): nval, string(symodels.ParamType): tval})
 				}
 				info[string(symodels.MethodParams)] = params
 			}
@@ -178,9 +178,9 @@ func (p *CSharpLanguageParser) analyzeCalls(body *treesitter.Node, src []byte) [
 
 			if name == "call.name" {
 				callInfo := map[string]interface{}{
-					symodels.CallName:  langutils.GetNodeText(&node, src),
-					symodels.CallStart: int(node.StartPosition().Row) + 1,
-					symodels.CallEnd:   int(node.EndPosition().Row) + 1,
+					string(symodels.CallName):  langutils.GetNodeText(&node, src),
+					string(symodels.CallStart): int(node.StartPosition().Row) + 1,
+					string(symodels.CallEnd):   int(node.EndPosition().Row) + 1,
 				}
 				calls = append(calls, callInfo)
 			}
@@ -230,9 +230,9 @@ func (p *CSharpLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src [
 			captureName := p.query.CaptureNames()[capture.Index]
 			node := capture.Node
 			if captureName == "field.def" || captureName == "property.def" {
-				varInfo["category"] = captureName
-				varInfo["start_line"] = int(node.StartPosition().Row) + 1
-				varInfo["end_line"] = int(node.EndPosition().Row) + 1
+				varInfo[string(symodels.VarCategory)] = captureName
+				varInfo[string(symodels.VarStart)] = int(node.StartPosition().Row) + 1
+				varInfo[string(symodels.VarEnd)] = int(node.EndPosition().Row) + 1
 			} else if captureName == "field.name" || captureName == "property.name" {
 				varInfo[string(symodels.VarName)] = langutils.GetNodeText(&node, src)
 			}
@@ -268,8 +268,8 @@ func (p *CSharpLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src 
 		}
 	}
 
-	deps["imports"] = imports
-	deps["namespaces"] = namespaces
+	deps[string(symodels.DepsImports)] = imports
+	deps[string(symodels.DepsNamespaces)] = namespaces
 	return deps
 }
 

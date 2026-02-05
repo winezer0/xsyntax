@@ -51,9 +51,9 @@ func (p *PHPLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 			if cname == "call.name" || cname == "call.expr" {
 				callName := p.getNodeText(cnode, wrappedCode)
 				callInfo := map[string]interface{}{
-					symodels.CallName:  callName,
-					symodels.CallStart: int(cnode.StartPosition().Row) + 1,
-					symodels.CallEnd:   int(cnode.EndPosition().Row) + 1,
+					string(symodels.CallName):  callName,
+					string(symodels.CallStart): int(cnode.StartPosition().Row) + 1,
+					string(symodels.CallEnd):   int(cnode.EndPosition().Row) + 1,
 				}
 				calls = append(calls, callInfo)
 			}
@@ -67,13 +67,13 @@ func (p *PHPLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 	// Create a "fake" method info for the global code
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = symodels.GlobalCodeType
+	methodInfo[string(symodels.MethodType)] = symodels.MethodTypeGlobal
 	methodInfo[string(symodels.MethodCalled)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = len(strings.Split(string(globalCode), "\n"))
 
 	// Default values
-	methodInfo[string(symodels.MethodVisibility)] = string(symodels.VisibilityPublic)
+	methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
 	methodInfo[string(symodels.MethodModifiers)] = []string{}
 	methodInfo[string(symodels.MethodParams)] = []map[string]interface{}{}
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))

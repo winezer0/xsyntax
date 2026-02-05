@@ -74,15 +74,7 @@ func parseJavaMethodInfo(node *treesitter.Node, sourceCode []byte, dependentInfo
 	methodInfo[string(symodels.MethodModifiers)] = modifiers
 
 	// 判断修饰符
-	for _, modifier := range modifiers {
-		if modifier == string(symodels.ModifierStatic) {
-			methodInfo[string(symodels.MethodIsStatic)] = true
-		} else if modifier == string(symodels.ModifierAbstract) {
-			methodInfo[string(symodels.MethodIsAbstract)] = true
-		} else if modifier == string(symodels.ModifierPublic) {
-			methodInfo[string(symodels.MethodIsPublic)] = true
-		}
-	}
+	methodInfo = langutils.UpdateMethodModifiers(modifiers, methodInfo)
 
 	// 分析方法调用关系
 	// 为了使用统一DSL查询，这里通过解析器实例进行调用捕获
@@ -107,13 +99,13 @@ func parseJavaParameters(node *treesitter.Node, sourceCode []byte) []map[string]
 			// 获取参数名
 			nameNode := langutils.GetChildByFieldName(child, "name")
 			if nameNode != nil {
-				param["name"] = langutils.GetNodeText(nameNode, sourceCode)
+				param[string(symodels.ParamName)] = langutils.GetNodeText(nameNode, sourceCode)
 			}
 
 			// 获取参数类型
 			typeNode := langutils.GetChildByFieldName(child, "type")
 			if typeNode != nil {
-				param["type"] = langutils.GetNodeText(typeNode, sourceCode)
+				param[string(symodels.ParamType)] = langutils.GetNodeText(typeNode, sourceCode)
 			}
 
 			parameters = append(parameters, param)

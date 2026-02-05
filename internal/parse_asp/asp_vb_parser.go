@@ -41,7 +41,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 					if len(methods) > 0 {
 						last := methods[len(methods)-1]
 						arr, _ := last[string(symodels.MethodCalled)].([]map[string]interface{})
-						arr = append(arr, map[string]interface{}{symodels.CallName: name, symodels.CallStart: li + 1, symodels.CallEnd: li + 1})
+						arr = append(arr, map[string]interface{}{string(symodels.CallName): name, string(symodels.CallStart): li + 1, string(symodels.CallEnd): li + 1})
 						last[string(symodels.MethodCalled)] = arr
 					}
 				}

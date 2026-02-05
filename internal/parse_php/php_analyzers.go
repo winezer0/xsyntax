@@ -368,7 +368,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				if cname == "property.name" {
 					currProp[string(symodels.VarName)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.default" {
-					currProp[symodels.VarDefault] = p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarDefault)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.visibility" {
 					currProp[string(symodels.VarVisibility)] = p.getNodeText(cnode, sourceCode)
 				} else if cname == "property.static" || cname == "property.readonly" {
