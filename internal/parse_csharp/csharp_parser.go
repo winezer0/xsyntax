@@ -178,9 +178,9 @@ func (p *CSharpLanguageParser) analyzeCalls(body *treesitter.Node, src []byte) [
 
 			if name == "call.name" {
 				callInfo := map[string]interface{}{
-					"name":       langutils.GetNodeText(&node, src),
-					"start_line": int(node.StartPosition().Row) + 1,
-					"end_line":   int(node.EndPosition().Row) + 1,
+					symodels.CallName:  langutils.GetNodeText(&node, src),
+					symodels.CallStart: int(node.StartPosition().Row) + 1,
+					symodels.CallEnd:   int(node.EndPosition().Row) + 1,
 				}
 				calls = append(calls, callInfo)
 			}
