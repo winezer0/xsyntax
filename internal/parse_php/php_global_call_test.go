@@ -1,6 +1,7 @@
 package parse_php
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"strings"
 	"testing"
 )
@@ -25,7 +26,7 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 	// Check global method
 	found := false
 	for _, m := range res.ParsedInfo.MethodInfos {
-		if name, ok := m["name"].(string); ok && name == "GLOBAL_CODE" {
+		if name, ok := m["name"].(string); ok && name == symodels.GlobalCodeName {
 			found = true
 			called, ok := m["called_methods"].([]map[string]interface{})
 			if !ok {
