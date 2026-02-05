@@ -31,7 +31,7 @@ func Do() {
 		t.Fatalf("parse b err: %v", err)
 	}
 
-	infos := map[string]*symodels.ParsedInfo{"a.go": ra.ParsedInfo, "b.go": rb.ParsedInfo}
+	infos := map[string]*symodels.ParsedInfo{"a.go": ra, "b.go": rb}
 	mb := mapper.NewMapBuilder()
 	mres := mb.BuildAllMaps(infos)
 	if len(mres.GetMethodsByName("Helper")) == 0 {
@@ -39,7 +39,7 @@ func Do() {
 	}
 	// 验证调用存在
 	found := false
-	for _, m := range rb.ParsedInfo.MethodInfos {
+	for _, m := range rb.MethodInfos {
 		if m[string(symodels.MethodName)] == "Do" {
 			if calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {

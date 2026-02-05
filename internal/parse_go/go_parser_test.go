@@ -15,7 +15,7 @@ func F() { M := func(){}; M() }
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	if len(r.ParsedInfo.MethodInfos) == 0 {
+	if len(r.MethodInfos) == 0 {
 		t.Fatalf("no methods parsed")
 	}
 }
