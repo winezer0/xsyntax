@@ -39,8 +39,8 @@ public class B {
 	}
 
 	infos := map[string]*symodels.ParsedInfo{
-		"A.java": ra.ParsedInfo,
-		"B.java": rb.ParsedInfo,
+		"A.java": ra,
+		"B.java": rb,
 	}
 
 	mb := mapper.NewMapBuilder()
@@ -53,7 +53,7 @@ public class B {
 
 	// 验证B.doSomething包含调用
 	foundCall := false
-	for _, m := range rb.ParsedInfo.MethodInfos {
+	for _, m := range rb.MethodInfos {
 		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "doSomething" {
 			if calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {

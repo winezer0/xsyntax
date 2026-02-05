@@ -37,14 +37,14 @@ public class MyClass extends BaseClass implements MyInterface {
 	}
 
 	// 验证依赖（宽松校验，允许为空以兼容不同grammar版本）
-	deps := result.ParsedInfo.DependInfos
+	deps := result.DependInfos
 	_ = deps
 
 	// 验证类
-	if len(result.ParsedInfo.ClassInfos) != 1 {
-		t.Errorf("Expected 1 class, got %d", len(result.ParsedInfo.ClassInfos))
+	if len(result.ClassInfos) != 1 {
+		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
-		cls := result.ParsedInfo.ClassInfos[0]
+		cls := result.ClassInfos[0]
 		if cls["name"] != "MyClass" {
 			t.Errorf("Expected class name MyClass, got %v", cls["name"])
 		}
@@ -57,12 +57,12 @@ public class MyClass extends BaseClass implements MyInterface {
 
 	// 验证方法
 	// MyClass (constructor), myMethod, helperMethod -> 3 methods
-	if len(result.ParsedInfo.MethodInfos) != 3 {
-		t.Errorf("Expected 3 methods, got %d", len(result.ParsedInfo.MethodInfos))
+	if len(result.MethodInfos) != 3 {
+		t.Errorf("Expected 3 methods, got %d", len(result.MethodInfos))
 	} else {
 		foundMethod := false
 		foundConstructor := false
-		for _, m := range result.ParsedInfo.MethodInfos {
+		for _, m := range result.MethodInfos {
 			if m["name"] == "myMethod" {
 				foundMethod = true
 				// Check calls if implemented
@@ -82,7 +82,7 @@ public class MyClass extends BaseClass implements MyInterface {
 	}
 
 	// 验证变量（至少解析到1个）
-	if len(result.ParsedInfo.VariableInfos) == 0 {
+	if len(result.VariableInfos) == 0 {
 		t.Errorf("Expected some variables parsed")
 	}
 }
