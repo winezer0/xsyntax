@@ -54,229 +54,291 @@ func (p *CSharpLanguageParser) ParseContent(path string, content []byte) (*symod
 
 	rootNode := tree.RootNode()
 
-	methodInfos := p.AnalyzeMethodInfos(rootNode, content, nil)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(rootNode, content); globalCalls != nil {
-		methodInfos = append(methodInfos, globalCalls)
+	deps := p.AnalyzeDependentInfos(rootNode, content)
+
+	// Single pass analysis
+	methods, classes, calls, vars := p.analyzeAll(rootNode, content)
+
+	// Link calls
+	p.linkCallsToMethods(methods, calls)
+
+	// Link methods to classes
+	p.linkMethodsToClasses(classes, methods)
+
+	// Identify global/top-level calls
+	if globalCalls := p.identifyGlobalCalls(rootNode, methods, calls, content); globalCalls != nil {
+		methods = append(methods, globalCalls)
 	}
-	classInfos := p.AnalyzeClassInfos(rootNode, content, nil)
-	variableInfos := p.AnalyzeVariableInfos(rootNode, content, nil)
-	dependInfos := p.AnalyzeDependentInfos(rootNode, content)
+
+	langutils.RewriteMethodIDs(path, methods)
 
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.CSharp,
-		MethodInfos:   methodInfos,
-		ClassInfos:    classInfos,
-		VariableInfos: variableInfos,
-		DependInfos:   dependInfos,
+		MethodInfos:   methods,
+		ClassInfos:    classes,
+		VariableInfos: vars,
+		DependInfos:   deps,
 	}
 
 	return parsedInfo, nil
 }
 
-// AnalyzeMethodInfos 分析方法信息
-func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+type tempCallInfo struct {
+	Data  map[string]interface{}
+	Start int
+	End   int
+}
+
+func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte) ([]map[string]interface{}, []map[string]interface{}, []tempCallInfo, []map[string]interface{}) {
 	var methods []map[string]interface{}
+	var classes []map[string]interface{}
+	var calls []tempCallInfo
+	var vars []map[string]interface{}
+
 	cursor := treesitter.NewQueryCursor()
 	defer cursor.Close()
 
 	matches := cursor.Matches(p.query, root, src)
 	for match := matches.Next(); match != nil; match = matches.Next() {
-		info := make(map[string]interface{})
-		var defNode *treesitter.Node
+		// Initialize temporary holders for potential captures
+		var methodInfo map[string]interface{}
+		var classInfo map[string]interface{}
+		var varInfo map[string]interface{}
+		
+		// Method param tracking
 		var pNames []string
 		var pTypes []string
+		var methodDefNode *treesitter.Node
+
+		// Class tracking
+		var classDefNode *treesitter.Node
+
+		// Var tracking
+		var varDefNode *treesitter.Node
 
 		for _, capture := range match.Captures {
 			cname := p.query.CaptureNames()[capture.Index]
-			n := capture.Node
+			node := capture.Node
+
 			switch cname {
+			// --- Methods ---
 			case "method.def":
-				tn := n
-				defNode = &tn
-				info[string(symodels.MethodType)] = string(symodels.MethodTypeGeneral)
+				if methodInfo == nil { methodInfo = make(map[string]interface{}) }
+				methodDefNode = &node
+				methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGeneral)
 			case "constructor.def":
-				tn := n
-				defNode = &tn
-				info[string(symodels.MethodType)] = string(symodels.MethodTypeConstruct)
+				if methodInfo == nil { methodInfo = make(map[string]interface{}) }
+				methodDefNode = &node
+				methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeConstruct)
 			case "method.name", "constructor.name":
-				info[string(symodels.MethodName)] = langutils.GetNodeText(&n, src)
+				if methodInfo == nil { methodInfo = make(map[string]interface{}) }
+				methodInfo[string(symodels.MethodName)] = langutils.GetNodeText(&node, src)
 			case "param.name":
-				pNames = append(pNames, langutils.GetNodeText(&n, src))
+				pNames = append(pNames, langutils.GetNodeText(&node, src))
 			case "param.type":
-				pTypes = append(pTypes, langutils.GetNodeText(&n, src))
+				pTypes = append(pTypes, langutils.GetNodeText(&node, src))
+
+			// --- Classes ---
+			case "class.def", "interface.def", "struct.def", "enum.def":
+				if classInfo == nil { classInfo = make(map[string]interface{}) }
+				classDefNode = &node
+				classInfo["type"] = cname
+			case "class.name", "interface.name", "struct.name", "enum.name":
+				if classInfo == nil { classInfo = make(map[string]interface{}) }
+				classInfo[string(symodels.ClassName)] = langutils.GetNodeText(&node, src)
+
+			// --- Variables (Fields/Properties) ---
+			case "field.def", "property.def":
+				if varInfo == nil { varInfo = make(map[string]interface{}) }
+				varDefNode = &node
+				varInfo[string(symodels.VarCategory)] = cname
+			case "field.name", "property.name":
+				if varInfo == nil { varInfo = make(map[string]interface{}) }
+				varInfo[string(symodels.VarName)] = langutils.GetNodeText(&node, src)
+			case "field.type", "property.type":
+				if varInfo == nil { varInfo = make(map[string]interface{}) }
+				varInfo[string(symodels.VarType)] = langutils.GetNodeText(&node, src)
+
+			// --- Calls ---
+			case "call.name":
+				callName := langutils.GetNodeText(&node, src)
+				// Determine start/end from the invocation_expression if possible, or just the name node
+				// The query usually captures the identifier as call.name. 
+				// We might want the parent invocation_expression for the full range, but the name range is often sufficient for line info.
+				// However, for strict containment checks, the full expression range is better.
+				// But our query captures 'name'. Let's use the name node for now.
+				start := int(node.StartPosition().Row) + 1
+				end := int(node.EndPosition().Row) + 1
+				
+				callData := map[string]interface{}{
+					string(symodels.CallName):  callName,
+					string(symodels.CallStart): start,
+					string(symodels.CallEnd):   end,
+				}
+				calls = append(calls, tempCallInfo{Data: callData, Start: start, End: end})
 			}
 		}
 
-		if defNode != nil {
-			s := defNode.StartPosition()
-			e := defNode.EndPosition()
-			info[string(symodels.MethodStart)] = int(s.Row) + 1
-			info[string(symodels.MethodEnd)] = int(e.Row) + 1
-			// 返回类型
-			if ret := langutils.GetChildByFieldName(defNode, "type"); ret != nil {
-				info[string(symodels.MethodReturns)] = langutils.GetNodeText(ret, src)
+		// Process collected Method Info
+		if methodDefNode != nil && methodInfo != nil {
+			s := methodDefNode.StartPosition()
+			e := methodDefNode.EndPosition()
+			methodInfo[string(symodels.MethodStart)] = int(s.Row) + 1
+			methodInfo[string(symodels.MethodEnd)] = int(e.Row) + 1
+			
+			if ret := langutils.GetChildByFieldName(methodDefNode, "type"); ret != nil {
+				methodInfo[string(symodels.MethodReturns)] = langutils.GetNodeText(ret, src)
 			}
-			// 参数组合为 name/type 结构
+			
 			if len(pNames) > 0 || len(pTypes) > 0 {
 				max := len(pNames)
-				if len(pTypes) > max {
-					max = len(pTypes)
-				}
+				if len(pTypes) > max { max = len(pTypes) }
 				var params []map[string]interface{}
 				for i := 0; i < max; i++ {
 					var nval, tval string
-					if i < len(pNames) {
-						nval = pNames[i]
-					}
-					if i < len(pTypes) {
-						tval = pTypes[i]
-					}
-					params = append(params, map[string]interface{}{string(symodels.ParamName): nval, string(symodels.ParamType): tval})
+					if i < len(pNames) { nval = pNames[i] }
+					if i < len(pTypes) { tval = pTypes[i] }
+					params = append(params, map[string]interface{}{
+						string(symodels.ParamName): nval, 
+						string(symodels.ParamType): tval,
+					})
 				}
-				info[string(symodels.MethodParams)] = params
+				methodInfo[string(symodels.MethodParams)] = params
 			}
-			body := langutils.GetChildByFieldName(defNode, "body")
-			if body != nil {
-				info[string(symodels.MethodCalled)] = p.analyzeCalls(body, src)
-			} else {
-				info[string(symodels.MethodCalled)] = []map[string]interface{}{}
-			}
-			info[string(symodels.MethodUniqID)] = generateCSharpMethodID(info)
-			methods = append(methods, info)
+			// Calls will be linked later
+			methodInfo[string(symodels.MethodCalled)] = []map[string]interface{}{}
+			methodInfo[string(symodels.MethodUniqID)] = generateCSharpMethodID(methodInfo)
+			methods = append(methods, methodInfo)
 		}
-	}
-	return methods
-}
 
-// parseParams 解析参数列表
-func (p *CSharpLanguageParser) parseParams(node *treesitter.Node, src []byte) []string {
-	var params []string
-	count := int(node.NamedChildCount())
-	for i := 0; i < count; i++ {
-		child := node.NamedChild(uint(i))
-		if langutils.GetNodeType(child) == "parameter" {
-			// type + name
-			params = append(params, langutils.GetNodeText(child, src))
-		}
-	}
-	return params
-}
-
-// analyzeCalls 分析调用
-func (p *CSharpLanguageParser) analyzeCalls(body *treesitter.Node, src []byte) []map[string]interface{} {
-	var calls []map[string]interface{}
-	cursor := treesitter.NewQueryCursor()
-	defer cursor.Close()
-
-	matches := cursor.Matches(p.query, body, src)
-
-	for match := matches.Next(); match != nil; match = matches.Next() {
-		for _, capture := range match.Captures {
-			node := capture.Node
-			name := p.query.CaptureNames()[capture.Index]
-
-			if name == "call.name" {
-				callInfo := map[string]interface{}{
-					string(symodels.CallName):  langutils.GetNodeText(&node, src),
-					string(symodels.CallStart): int(node.StartPosition().Row) + 1,
-					string(symodels.CallEnd):   int(node.EndPosition().Row) + 1,
-				}
-				calls = append(calls, callInfo)
-			}
-		}
-	}
-
-	return calls
-}
-
-// AnalyzeClassInfos 分析类信息
-func (p *CSharpLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	var classes []map[string]interface{}
-	cursor := treesitter.NewQueryCursor()
-	defer cursor.Close()
-
-	matches := cursor.Matches(p.query, root, src)
-	for match := matches.Next(); match != nil; match = matches.Next() {
-		classInfo := make(map[string]interface{})
-		for _, capture := range match.Captures {
-			captureName := p.query.CaptureNames()[capture.Index]
-			node := capture.Node
-			if captureName == "class.def" || captureName == "interface.def" || captureName == "struct.def" || captureName == "enum.def" {
-				classInfo["type"] = captureName
-				classInfo["start_line"] = int(node.StartPosition().Row) + 1
-				classInfo["end_line"] = int(node.EndPosition().Row) + 1
-			} else if captureName == "class.name" || captureName == "interface.name" || captureName == "struct.name" || captureName == "enum.name" {
-				classInfo[string(symodels.ClassName)] = langutils.GetNodeText(&node, src)
-			}
-		}
-		if len(classInfo) > 0 {
+		// Process collected Class Info
+		if classDefNode != nil && classInfo != nil {
+			s := classDefNode.StartPosition()
+			e := classDefNode.EndPosition()
+			classInfo["start_line"] = int(s.Row) + 1
+			classInfo["end_line"] = int(e.Row) + 1
 			classes = append(classes, classInfo)
 		}
+
+		// Process collected Var Info
+		if varDefNode != nil && varInfo != nil {
+			s := varDefNode.StartPosition()
+			e := varDefNode.EndPosition()
+			varInfo[string(symodels.VarStart)] = int(s.Row) + 1
+			varInfo[string(symodels.VarEnd)] = int(e.Row) + 1
+			vars = append(vars, varInfo)
+		}
 	}
-	return classes
+
+	return methods, classes, calls, vars
 }
 
-// AnalyzeVariableInfos 分析变量信息
-func (p *CSharpLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	var variables []map[string]interface{}
-	cursor := treesitter.NewQueryCursor()
-	defer cursor.Close()
+func (p *CSharpLanguageParser) linkCallsToMethods(methods []map[string]interface{}, calls []tempCallInfo) {
+	for _, call := range calls {
+		assigned := false
+		// Find the smallest method range containing this call
+		var bestMethod map[string]interface{}
+		var minLen int = -1
 
-	matches := cursor.Matches(p.query, root, src)
-	for match := matches.Next(); match != nil; match = matches.Next() {
-		varInfo := make(map[string]interface{})
-		for _, capture := range match.Captures {
-			captureName := p.query.CaptureNames()[capture.Index]
-			node := capture.Node
-			if captureName == "field.def" || captureName == "property.def" {
-				varInfo[string(symodels.VarCategory)] = captureName
-				varInfo[string(symodels.VarStart)] = int(node.StartPosition().Row) + 1
-				varInfo[string(symodels.VarEnd)] = int(node.EndPosition().Row) + 1
-			} else if captureName == "field.name" || captureName == "property.name" {
-				varInfo[string(symodels.VarName)] = langutils.GetNodeText(&node, src)
+		for _, method := range methods {
+			mStart := method[string(symodels.MethodStart)].(int)
+			mEnd := method[string(symodels.MethodEnd)].(int)
+			
+			if call.Start >= mStart && call.End <= mEnd {
+				l := mEnd - mStart
+				if minLen == -1 || l < minLen {
+					minLen = l
+					bestMethod = method
+				}
 			}
 		}
-		if len(varInfo) > 0 {
-			variables = append(variables, varInfo)
+
+		if bestMethod != nil {
+			existingCalls := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			bestMethod[string(symodels.MethodCalled)] = append(existingCalls, call.Data)
+			assigned = true
+		}
+		
+		// If not assigned to any method, it might be a global/top-level call
+		if !assigned {
+			// We can mark it as global in the call data, or just leave it for identifyGlobalCalls to pick up
+			call.Data["is_global"] = true
 		}
 	}
-	return variables
 }
 
-// AnalyzeDependentInfos 分析依赖信息
-func (p *CSharpLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
-	deps := make(map[string]interface{})
-	var imports []string
-	var namespaces []string
+func (p *CSharpLanguageParser) linkMethodsToClasses(classes []map[string]interface{}, methods []map[string]interface{}) {
+	for _, method := range methods {
+		mStart := method[string(symodels.MethodStart)].(int)
+		mEnd := method[string(symodels.MethodEnd)].(int)
+		
+		var bestClass map[string]interface{}
+		var minLen int = -1
 
-	cursor := treesitter.NewQueryCursor()
-	defer cursor.Close()
+		for _, class := range classes {
+			cStart := class["start_line"].(int)
+			cEnd := class["end_line"].(int)
+			
+			if mStart >= cStart && mEnd <= cEnd {
+				l := cEnd - cStart
+				if minLen == -1 || l < minLen {
+					minLen = l
+					bestClass = class
+				}
+			}
+		}
 
-	matches := cursor.Matches(p.query, root, src)
-
-	for match := matches.Next(); match != nil; match = matches.Next() {
-		for _, capture := range match.Captures {
-			captureName := p.query.CaptureNames()[capture.Index]
-			node := capture.Node
-
-			if captureName == "using.name" {
-				imports = append(imports, langutils.GetNodeText(&node, src))
-			} else if captureName == "namespace.name" {
-				namespaces = append(namespaces, langutils.GetNodeText(&node, src))
+		if bestClass != nil {
+			if className, ok := bestClass[string(symodels.ClassName)].(string); ok {
+				method["struct_name"] = className // Use struct_name for class name compatibility
 			}
 		}
 	}
-
-	deps[string(symodels.DepsImports)] = imports
-	deps[string(symodels.DepsNamespaces)] = namespaces
-	return deps
 }
 
-// AnalyzeGlobalCodeCalls 分析全局代码调用 (C#通常没有全局脚本代码)
-func (p *CSharpLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []map[string]interface{}, calls []tempCallInfo, src []byte) map[string]interface{} {
+	var globalCalls []map[string]interface{}
+	
+	// Collect calls that were marked as global or not assigned to any method
+	// Actually, linkCallsToMethods already handled assignment. 
+	// We can iterate calls again or rely on the "is_global" flag if we set it.
+	// But since we didn't persist the "is_global" flag into a list accessible here easily (unless we pass calls),
+	// we can just check containment again or assume unassigned ones are global.
+	// A simpler way: Iterate calls, if not contained in any method, it's global.
+	
+	for _, call := range calls {
+		isContained := false
+		for _, method := range methods {
+			mStart := method[string(symodels.MethodStart)].(int)
+			mEnd := method[string(symodels.MethodEnd)].(int)
+			if call.Start >= mStart && call.End <= mEnd {
+				isContained = true
+				break
+			}
+		}
+		if !isContained {
+			globalCalls = append(globalCalls, call.Data)
+		}
+	}
+
+	if len(globalCalls) > 0 {
+		return map[string]interface{}{
+			string(symodels.MethodName):   "GLOBAL_CODE",
+			string(symodels.MethodType):   "global_code",
+			string(symodels.MethodStart):  1,
+			string(symodels.MethodEnd):    int(root.EndPosition().Row) + 1,
+			string(symodels.MethodCalled): globalCalls,
+		}
+	}
 	return nil
 }
+
+// Remove old AnalyzeMethodInfos, analyzeCalls, AnalyzeClassInfos, AnalyzeVariableInfos, AnalyzeGlobalCodeCalls
+// Or keep them as deprecated/unused if needed, but better to replace.
+// Since I'm using SearchReplace, I should replace the whole block.
+
+
 
 // generateCSharpMethodID 生成方法唯一ID
 func generateCSharpMethodID(methodInfo map[string]interface{}) string {

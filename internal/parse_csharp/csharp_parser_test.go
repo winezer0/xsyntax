@@ -40,22 +40,22 @@ namespace MyNamespace {
 	// 允许为空以兼容不同grammar版本
 
 	// 验证类
-	if len(result.ParsedInfo.ClassInfos) != 1 {
-		t.Errorf("Expected 1 class, got %d", len(result.ParsedInfo.ClassInfos))
+	if len(result.ClassInfos) != 1 {
+		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
-		cls := result.ParsedInfo.ClassInfos[0]
+		cls := result.ClassInfos[0]
 		if cls["name"] != "MyClass" {
 			t.Errorf("Expected class name MyClass, got %v", cls["name"])
 		}
 	}
 
 	// 验证方法（至少解析到1个）
-	if len(result.ParsedInfo.MethodInfos) == 0 {
+	if len(result.MethodInfos) == 0 {
 		t.Skip("skip: C# grammar variant did not capture methods")
 	} else {
 		foundMethod := false
 		foundConstructor := false
-		for _, m := range result.ParsedInfo.MethodInfos {
+		for _, m := range result.MethodInfos {
 			if m["name"] == "MyMethod" {
 				foundMethod = true
 				calls := m["called_methods"].([]map[string]interface{})

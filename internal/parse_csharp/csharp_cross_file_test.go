@@ -28,7 +28,7 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 	}
 	// 验证Helper已解析（若未解析则跳过该测试以兼容不同grammar版本）
 	hasHelper := false
-	for _, m := range ra.ParsedInfo.MethodInfos {
+	for _, m := range ra.MethodInfos {
 		if m[string(symodels.MethodName)] == "Helper" {
 			hasHelper = true
 		}
@@ -37,7 +37,7 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 		t.Skip("skip: C# grammar variant did not capture methods")
 	}
 	found := false
-	for _, m := range rb.ParsedInfo.MethodInfos {
+	for _, m := range rb.MethodInfos {
 		if m[string(symodels.MethodName)] == "Do" {
 			if calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{}); ok {
 				for _, c := range calls {
