@@ -46,6 +46,7 @@ func (mb *MapBuilder) BuildAllMaps(parsedInfosMap map[string]*symodels.ParsedInf
 		ClassNameToIDs:           mb.BuildClassNameClassIDsMap(allClassInfos),
 		ClassNamespaceToIDs:      mb.BuildClassNamespaceClassIDsMap(allClassInfos),
 		FileToMethodIDs:          mb.BuildFileToMethodIDsMap(allMethods),
+		CalleeToCallerIDs:        mb.BuildCalleeToCallerIDsMap(allMethods),
 	}
 
 	logging.Info("所有映射关系构建完成")

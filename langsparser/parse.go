@@ -25,10 +25,10 @@ func Parse(projectName, projectPath string, workers int, skipDirs, languages []s
 
 	// 解析项目
 	logging.Infof("start parsing the project code...")
-	parsedInfos, err := parserInstance.ParseProject(projectPath)
+	parsedInfosMap, err := parserInstance.ParseProject(projectPath)
 	if err != nil {
 		return nil, fmt.Errorf("parsing the project code error: %v", err)
 	}
 
-	return parsedInfos, nil
+	return parsedInfosMap, nil
 }

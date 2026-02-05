@@ -12,6 +12,7 @@ type MappingResult struct {
 	ClassNameToIDs           map[string][]string               // 类名 -> 类ID列表
 	ClassNamespaceToIDs      map[string][]string               // 类命名空间 -> 类ID列表
 	FileToMethodIDs          map[string][]string               // 文件路径 -> 方法ID列表 (规范化路径)
+	CalleeToCallerIDs        map[string][]string               // 被调用方法名 -> 调用者ID列表
 }
 
 // GetMethodsByName 根据方法名获取方法信息列表

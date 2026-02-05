@@ -227,7 +227,13 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 		return nil, fmt.Errorf("parsing file failed: %v", err)
 	}
 
-	parsedInfo.File = path
-	parsedInfo.Lang = langType
+	if parsedInfo.File != path {
+		logging.Warnf("file %s path %s != %s", path, parsedInfo.File, path)
+	}
+
+	if parsedInfo.Lang != langType {
+		logging.Warnf("file %s type %s != %s", path, parsedInfo.Lang, langType)
+	}
+
 	return parsedInfo, nil
 }
