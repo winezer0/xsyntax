@@ -344,7 +344,7 @@ func (p *PythonLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src [
 						e := child.EndPosition()
 						info := map[string]interface{}{}
 						info[string(symodels.VarName)] = pName
-						info[string(symodels.VarNameType)] = "parameter"
+						info[string(symodels.VarNameType)] = string(symodels.VarCategoryParam)
 						info[string(symodels.VarStart)] = int(s.Row) + 1
 						info[string(symodels.VarEnd)] = int(e.Row) + 1
 						res = append(res, info)

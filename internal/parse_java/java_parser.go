@@ -210,10 +210,10 @@ func (p *JavaLanguageParser) analyzeAll(root *treesitter.Node, src []byte, deps 
 
 		// Check for Variables
 		if node, ok := captures["field.def"]; ok {
-            vars = append(vars, p.extractVar(node, src, captures, "field"))
-        } else if node, ok := captures["local.def"]; ok {
-            vars = append(vars, p.extractVar(node, src, captures, "local"))
-        }
+			vars = append(vars, p.extractVar(node, src, captures, string(symodels.VarCategoryField)))
+		} else if node, ok := captures["local.def"]; ok {
+			vars = append(vars, p.extractVar(node, src, captures, string(symodels.VarCategoryLocal)))
+		}
 	}
 
 	return methods, classes, calls, vars

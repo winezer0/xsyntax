@@ -11,6 +11,9 @@ const (
 	ModifierProtected Modifier = "protected" // 保护
 	ModifierPrivate   Modifier = "private"   // 私有
 	ModifierFinal     Modifier = "final"     // 最终
+	ModifierAsync     Modifier = "async"     // 异步
+	ModifierGet       Modifier = "get"       // Getter
+	ModifierSet       Modifier = "set"       // Setter
 )
 
 // 方法信息字段
@@ -134,6 +137,23 @@ const (
 	VarCategory   VarInfoField = "category"   // 变量类别
 	VarDefault    VarInfoField = "default"    // 变量默认值
 )
+
+// 变量类别值
+type VarCategoryValue string
+
+const (
+	VarCategoryField      VarCategoryValue = "field"
+	VarCategoryLocal      VarCategoryValue = "local"
+	VarCategoryParam      VarCategoryValue = "parameter"
+	VarCategoryAssignment VarCategoryValue = "assignment"
+)
+
+// 常用方法名常量
+const (
+	MethodNameAnonymous      = "anonymous"
+	MethodNameAnonymousArrow = "anonymous_arrow"
+)
+
 
 // 块类型字段及值
 type CodeBlockType string

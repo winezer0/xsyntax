@@ -268,12 +268,12 @@ func (p *JavaScriptLanguageParser) extractModifiers(node *treesitter.Node, src [
     // Look at children for "static", "async"
     count := int(node.ChildCount())
     for i := 0; i < count; i++ {
-        child := node.Child(uint(i))
-        text := langutils.GetNodeText(child, src)
-        if text == "static" || text == "async" || text == "get" || text == "set" {
-            modifiers = append(modifiers, text)
-        }
-    }
+		child := node.Child(uint(i))
+		text := langutils.GetNodeText(child, src)
+		if text == "static" || text == string(symodels.ModifierAsync) || text == string(symodels.ModifierGet) || text == string(symodels.ModifierSet) {
+			modifiers = append(modifiers, text)
+		}
+	}
     return modifiers
 }
 
