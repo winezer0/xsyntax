@@ -26,12 +26,10 @@ func NewMapBuilder() *MapBuilder {
 func (mb *MapBuilder) BuildAllMaps(parsedInfosMap map[string]*symodels.ParsedInfo) *MappingResult {
 	logging.Info("开始构建所有映射关系...")
 
-	pc := symodels.NewParsedInfos(parsedInfosMap)
-
 	// 获取所有信息
-	allGlobalMethods := pc.GetAllGlobalMethods()
-	allClassMethods := pc.GetAllClassMethods()
-	allClassInfos := pc.GetAllClassInfos()
+	allGlobalMethods := GetAllGlobalMethods(parsedInfosMap)
+	allClassMethods := GetAllClassMethods(parsedInfosMap)
+	allClassInfos := GetAllClassInfos(parsedInfosMap)
 
 	// 合并所有方法信息
 	allMethods := append(allGlobalMethods, allClassMethods...)
