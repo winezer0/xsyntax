@@ -2,6 +2,8 @@ package parse_py
 
 import (
 	"fmt"
+	"strings"
+
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesitterpy "github.com/tree-sitter/tree-sitter-python/bindings/go"
 	"github.com/winezer0/xsyntax/internal/langutils"
@@ -13,12 +15,15 @@ type PythonLanguageParser struct {
 	language *treesitter.Language
 	query    *treesitter.Query
 	globalQ  *treesitter.Query
+	assignQ  *treesitter.Query
+	paramsQ  *treesitter.Query
 }
 
 func NewPythonLanguageParser() *PythonLanguageParser {
 	lang := treesitter.NewLanguage(treesitterpy.Language())
 	q, err := treesitter.NewQuery(lang, queries.PyQueryStrict)
 	if err != nil {
+		fmt.Printf("WARN: Failed to compile PyQueryStrict: %v\n", err)
 		q, err = treesitter.NewQuery(lang, queries.PyQueryLight)
 		if err != nil {
 			panic(fmt.Sprintf("Failed to compile Py queries: %v", err))
@@ -28,7 +33,42 @@ func NewPythonLanguageParser() *PythonLanguageParser {
 	if err != nil {
 		panic(fmt.Sprintf("Failed to compile Py global call queries: %v", err))
 	}
-	return &PythonLanguageParser{language: lang, query: q, globalQ: gq}
+
+	// Pre-compile assignment query
+	// Try simplified query to debug
+	// In Python grammar, it's 'annotated_assignment' but maybe tree-sitter-python version matters.
+	// We will try separate queries or use simpler matching if compilation fails.
+	assignQStr := `
+        (assignment) @assignment
+    `
+	// Try adding annotated_assignment if valid
+	// Some tree-sitter-python versions don't have annotated_assignment in this way?
+	// Or it might be expression_statement around it?
+	// Let's stick to simple assignment first if full fails.
+	// Actually, let's try to query expression_statement which might contain assignment
+	assignQStrFull := `
+        (assignment) @assignment
+        (annotated_assignment) @assignment
+    `
+	aq, err := treesitter.NewQuery(lang, assignQStrFull)
+	if err != nil {
+		// If full fails, try simpler one.
+		// If annotated_assignment is invalid node type, we skip it.
+		// It implies we might miss type annotated assignments unless we find another way.
+		fmt.Printf("WARN: Failed to compile assignQ full: %v, trying simple assignment only\n", err)
+		aq, err = treesitter.NewQuery(lang, assignQStr)
+		if err != nil {
+			fmt.Printf("WARN: Failed to compile assignQ simple: %v\n", err)
+		}
+	}
+
+	// Pre-compile parameters query (for variable analysis)
+	paramsQStr := `
+        (function_definition parameters: (parameters) @plist)
+    `
+	pq, _ := treesitter.NewQuery(lang, paramsQStr)
+
+	return &PythonLanguageParser{language: lang, query: q, globalQ: gq, assignQ: aq, paramsQ: pq}
 }
 
 func (p *PythonLanguageParser) GetLanguage() *treesitter.Language { return p.language }
@@ -65,37 +105,131 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 }
 
 func (p *PythonLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	var res []map[string]interface{}
+	var methods []map[string]interface{}
+	var calls []map[string]interface{}
+
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
 	m := cur.Matches(p.query, root, src)
 	for match := m.Next(); match != nil; match = m.Next() {
 		info := map[string]interface{}{}
 		var def *treesitter.Node
+		var params []string // Temporary storage for params in this match
+
 		for _, c := range match.Captures {
 			name := p.query.CaptureNames()[c.Index]
+			// fmt.Printf("DEBUG Method: Capture %s: %s\n", name, langutils.GetNodeText(&c.Node, src))
+			fmt.Printf("DEBUG Method: Capture %s: %s\n", name, langutils.GetNodeText(&c.Node, src))
 			if name == "function.def" {
 				def = &c.Node
 				info[string(symodels.MethodStart)] = int(c.Node.StartPosition().Row) + 1
 				info[string(symodels.MethodEnd)] = int(c.Node.EndPosition().Row) + 1
-			}
-			if name == "function.name" {
+
+				// Try to extract return type manually
+				for i := 0; i < int(c.Node.ChildCount()); i++ {
+					child := c.Node.Child(uint(i))
+					// Look for return type annotation. Usually follows "->"
+					if child.Kind() == "->" {
+						// The next sibling should be the return type
+						next := child.NextSibling()
+						if next != nil {
+							info[string(symodels.MethodReturns)] = langutils.GetNodeText(next, src)
+						}
+					}
+				}
+			} else if name == "function.name" {
 				info[string(symodels.MethodName)] = langutils.GetNodeText(&c.Node, src)
-			}
-			if name == "call.name" {
+			} else if name == "method.return_type" {
+				info[string(symodels.MethodReturns)] = langutils.GetNodeText(&c.Node, src)
+			} else if name == "function.params" {
+				// Parse parameters manually from the parameters node
+				pNode := c.Node
+				for i := 0; i < int(pNode.ChildCount()); i++ {
+					child := pNode.Child(uint(i))
+					// We want to extract parameter names.
+					// Possible children: identifier, typed_parameter, default_parameter, typed_default_parameter, etc.
+					// All of them have a 'name' field which is the identifier, except simple identifier which is itself.
+					var pName string
+					if child.Kind() == "identifier" {
+						pName = langutils.GetNodeText(child, src)
+					} else {
+						// Try to find 'name' field
+						nameChild := child.ChildByFieldName("name")
+						if nameChild != nil {
+							pName = langutils.GetNodeText(nameChild, src)
+						} else {
+							// fallback for *args, **kwargs
+							if child.Kind() == "list_splat_pattern" || child.Kind() == "dictionary_splat_pattern" {
+								// child has unnamed child identifier?
+								// usually structure is (list_splat_pattern (identifier))
+								if child.ChildCount() > 0 {
+									pName = langutils.GetNodeText(child.Child(0), src)
+									// Prepend * or **
+									if child.Kind() == "list_splat_pattern" {
+										pName = "*" + pName
+									} else {
+										pName = "**" + pName
+									}
+								}
+							}
+						}
+					}
+					if pName != "" && pName != "self" { // filter self? maybe optional
+						params = append(params, pName)
+					}
+				}
+			} else if name == "param.name" {
+				// Legacy support if query still uses it
+				params = append(params, langutils.GetNodeText(&c.Node, src))
+			} else if name == "call.name" {
 				nm := langutils.GetNodeText(&c.Node, src)
+				fmt.Printf("DEBUG Call: text='%s' kind='%s'\n", nm, c.Node.Kind())
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Python)
-				arr, _ := info[string(symodels.MethodCalled)].([]map[string]interface{})
-				arr = append(arr, map[string]interface{}{string(symodels.CallName): nm, string(symodels.CallFuncName): fname, string(symodels.CallReceiver): recv, string(symodels.CallKindKey): kind})
-				info[string(symodels.MethodCalled)] = arr
+				callInfo := map[string]interface{}{
+					string(symodels.CallName):     nm,
+					string(symodels.CallFuncName): fname,
+					string(symodels.CallReceiver): recv,
+					string(symodels.CallKindKey):  kind,
+					string(symodels.CallStart):    int(c.Node.StartPosition().Row) + 1,
+				}
+				calls = append(calls, callInfo)
 			}
 		}
 		if def != nil {
+			if len(params) > 0 {
+				info[string(symodels.MethodParams)] = strings.Join(params, ", ")
+			}
 			info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
-			res = append(res, info)
+			methods = append(methods, info)
 		}
 	}
-	return res
+
+	// Assign calls to methods
+	for _, call := range calls {
+		cStart := call[string(symodels.CallStart)].(int)
+		var bestMethod map[string]interface{}
+		var bestLen int = 1000000000
+
+		for _, method := range methods {
+			mStart := method[string(symodels.MethodStart)].(int)
+			mEnd := method[string(symodels.MethodEnd)].(int)
+			if cStart >= mStart && cStart <= mEnd {
+				mLen := mEnd - mStart
+				if mLen < bestLen {
+					bestLen = mLen
+					bestMethod = method
+				}
+			}
+		}
+
+		if bestMethod != nil {
+			arr, _ := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			arr = append(arr, call)
+			bestMethod[string(symodels.MethodCalled)] = arr
+		}
+	}
+
+	return methods
 }
 
 func (p *PythonLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
@@ -112,8 +246,7 @@ func (p *PythonLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []by
 				def = &c.Node
 				info[string(symodels.ClassStart)] = int(c.Node.StartPosition().Row) + 1
 				info[string(symodels.ClassEnd)] = int(c.Node.EndPosition().Row) + 1
-			}
-			if name == "class.name" {
+			} else if name == "class.name" {
 				info[string(symodels.ClassName)] = langutils.GetNodeText(&c.Node, src)
 			}
 		}
@@ -129,78 +262,100 @@ func (p *PythonLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src [
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
-	// assignment: name = value
-	qAssign, err := treesitter.NewQuery(p.language, `(assignment left: (identifier) @name right: (_) @value) @decl`)
-	if err == nil {
-		m := cur.Matches(qAssign, root, src)
+
+	// 1. Assignments
+	if p.assignQ != nil {
+		m := cur.Matches(p.assignQ, root, src)
 		for match := m.Next(); match != nil; match = m.Next() {
-			var nameNode *treesitter.Node
 			var declNode *treesitter.Node
 			for _, c := range match.Captures {
-				cname := qAssign.CaptureNames()[c.Index]
-				if cname == "name" {
-					n := c.Node
-					nameNode = &n
-				}
-				if cname == "decl" {
+				cname := p.assignQ.CaptureNames()[c.Index]
+				// fmt.Printf("DEBUG Assign: Capture %s: %s\n", cname, langutils.GetNodeText(&c.Node, src))
+				if cname == "assignment" {
 					n := c.Node
 					declNode = &n
 				}
 			}
 			if declNode != nil {
-				s := declNode.StartPosition()
-				e := declNode.EndPosition()
-				info := map[string]interface{}{}
-				if nameNode != nil {
-					info[string(symodels.VarName)] = langutils.GetNodeText(nameNode, src)
+				// We have the assignment node. Need to extract left side.
+				// For annotated_assignment: (annotated_assignment left: (identifier) type: (type) right: (expression))
+				// For assignment: (assignment left: (pattern_list ...) right: (expression_list ...)) or (assignment left: (identifier) ...)
+				
+				// Try "left" field first
+				// Note: if annotated_assignment failed to compile, we might only match (assignment).
+				// If tree-sitter-python parses "x: int = 1" as something else (e.g. expression_statement -> assignment is NOT matching),
+				// then we miss it.
+				// However, if "x = 1" is matched, we get it.
+				
+				leftNode := declNode.ChildByFieldName("left")
+				if leftNode == nil {
+					// Sometimes structure is different?
+					// Try first child if it's not "left"
+					if declNode.ChildCount() > 0 {
+						leftNode = declNode.Child(0)
+					}
 				}
-				info[string(symodels.VarNameType)] = "assignment"
-				info[string(symodels.VarStart)] = int(s.Row) + 1
-				info[string(symodels.VarEnd)] = int(e.Row) + 1
-				res = append(res, info)
+
+				if leftNode != nil {
+					nameText := langutils.GetNodeText(leftNode, src)
+					
+					s := declNode.StartPosition()
+					e := declNode.EndPosition()
+					info := map[string]interface{}{}
+					info[string(symodels.VarName)] = nameText
+					info[string(symodels.VarNameType)] = "assignment"
+					info[string(symodels.VarStart)] = int(s.Row) + 1
+					info[string(symodels.VarEnd)] = int(e.Row) + 1
+					res = append(res, info)
+				}
 			}
 		}
-		qAssign.Close()
 	}
-	// parameters inside function definitions
-	qParams, err2 := treesitter.NewQuery(p.language, `
-        (function_definition parameters: (parameters (identifier) @pname) @plist)
-        (function_definition parameters: (parameters (typed_parameter name: (identifier) @pname)) @plist)
-        (function_definition parameters: (parameters (default_parameter name: (identifier) @pname)) @plist)
-    `)
-	if err2 == nil {
-		m := cur.Matches(qParams, root, src)
+
+	// 2. Parameters
+	if p.paramsQ != nil {
+		m := cur.Matches(p.paramsQ, root, src)
 		for match := m.Next(); match != nil; match = m.Next() {
-			var pname *treesitter.Node
 			var plist *treesitter.Node
 			for _, c := range match.Captures {
-				cname := qParams.CaptureNames()[c.Index]
-				if cname == "pname" {
-					n := c.Node
-					pname = &n
-				}
+				cname := p.paramsQ.CaptureNames()[c.Index]
 				if cname == "plist" {
 					n := c.Node
 					plist = &n
 				}
 			}
 			if plist != nil {
-				s := plist.StartPosition()
-				e := plist.EndPosition()
-				info := map[string]interface{}{}
-				if pname != nil {
-					info[string(symodels.VarName)] = langutils.GetNodeText(pname, src)
+				// Iterate children of parameters node
+				for i := 0; i < int(plist.ChildCount()); i++ {
+					child := plist.Child(uint(i))
+					var pName string
+					// Same logic as in AnalyzeMethodInfos
+					if child.Kind() == "identifier" {
+						pName = langutils.GetNodeText(child, src)
+					} else {
+						nameChild := child.ChildByFieldName("name")
+						if nameChild != nil {
+							pName = langutils.GetNodeText(nameChild, src)
+						}
+					}
+
+					if pName != "" {
+						s := child.StartPosition()
+						e := child.EndPosition()
+						info := map[string]interface{}{}
+						info[string(symodels.VarName)] = pName
+						info[string(symodels.VarNameType)] = "parameter"
+						info[string(symodels.VarStart)] = int(s.Row) + 1
+						info[string(symodels.VarEnd)] = int(e.Row) + 1
+						res = append(res, info)
+					}
 				}
-				info[string(symodels.VarNameType)] = "parameter"
-				info[string(symodels.VarStart)] = int(s.Row) + 1
-				info[string(symodels.VarEnd)] = int(e.Row) + 1
-				res = append(res, info)
 			}
 		}
-		qParams.Close()
 	}
 	return res
 }
+
 func (p *PythonLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	cur := treesitter.NewQueryCursor()

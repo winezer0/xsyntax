@@ -4,7 +4,8 @@
 
 ((function_definition
    name: (identifier) @function.name
-   parameters: (parameters (identifier) @param.name*)
+   parameters: (parameters) @function.params
+   return_type: (_)? @method.return_type
 ) @function.def)
 
 ((class_definition
@@ -12,4 +13,4 @@
 ) @class.def)
 
 (call function: (identifier) @call.name)
-(call function: (attribute attribute: (identifier) @call.name))
+(call function: (attribute) @call.name)

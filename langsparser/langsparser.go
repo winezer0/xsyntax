@@ -12,6 +12,7 @@ import (
 	"github.com/winezer0/xsyntax/internal/parse_ts"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/cacher"
+	"github.com/winezer0/xutils/hashutils"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
 	"os"
@@ -180,6 +181,7 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 	}
 
 	bar.Finish()
+	p.cacheManager.Close()
 	logging.Infof("langparser completed. time taken: %v", time.Since(startTime))
 	return parsedResults
 }
@@ -205,6 +207,13 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 
 // parseFile 解析单个文件（内部方法）
 func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
+	// 先从缓存获取文件结果
+	taskUniq := hashutils.GetStrHash(fmt.Sprintf("%s", path))
+	var cachedResult symodels.ParsedInfo
+	if exists := p.cacheManager.GetAs(taskUniq, &cachedResult); exists {
+		return &cachedResult, nil
+	}
+
 	ext := getFileExt(path)
 	langType, ok := p.fileExtMap[ext]
 	if !ok {
@@ -234,6 +243,11 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 
 	if parsedInfo.Lang != langType {
 		logging.Warnf("file %s type %s != %s", path, parsedInfo.Lang, langType)
+	}
+
+	// 更新结果到缓存中去 允许缓存空结果
+	if parsedInfo != nil {
+		p.cacheManager.Set(taskUniq, parsedInfo)
 	}
 
 	return parsedInfo, nil
