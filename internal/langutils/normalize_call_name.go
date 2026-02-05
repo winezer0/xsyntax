@@ -18,7 +18,7 @@ import (
 func NormalizeCallName(full string, lang symodels.LangType) (receiver string, funcName string, kind string) {
 	s := strings.TrimSpace(full)
 	if s == "" {
-		return "", "", "local"
+		return "", "", symodels.CallKindLocal
 	}
 	// default split by last dot
 	if i := strings.LastIndex(s, "."); i >= 0 {
@@ -34,31 +34,31 @@ func NormalizeCallName(full string, lang symodels.LangType) (receiver string, fu
 	switch lang {
 	case symodels.Go:
 		if builtinGo[funcName] {
-			kind = "builtin"
+			kind = symodels.CallKindBuiltin
 		} else if receiver != "" {
-			kind = "external"
+			kind = symodels.CallKindExternal
 		} else {
-			kind = "local"
+			kind = symodels.CallKindLocal
 		}
 	case symodels.Python:
 		if builtinPy[funcName] {
-			kind = "builtin"
+			kind = symodels.CallKindBuiltin
 		} else if receiver != "" {
-			kind = "external"
+			kind = symodels.CallKindExternal
 		} else {
-			kind = "local"
+			kind = symodels.CallKindLocal
 		}
 	case symodels.JavaScript, symodels.TypeScript, symodels.Java, symodels.CSharp, symodels.PHP:
 		if receiver != "" {
-			kind = "external"
+			kind = symodels.CallKindExternal
 		} else {
-			kind = "local"
+			kind = symodels.CallKindLocal
 		}
 	default:
 		if receiver != "" {
-			kind = "external"
+			kind = symodels.CallKindExternal
 		} else {
-			kind = "local"
+			kind = symodels.CallKindLocal
 		}
 	}
 	return
