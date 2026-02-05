@@ -97,6 +97,7 @@ const (
 	MethodTypeMagic     MethodTypeValue = "magic"       // 魔术方法
 	MethodTypeClass     MethodTypeValue = "class"       // 类方法
 	MethodTypeGlobal    MethodTypeValue = "global_code" // 全局代码方法类型
+	MethodTypeHtmlMixedBlock MethodTypeValue = "html_mixed_block" // HTML混合代码块
 )
 
 // 类信息字段

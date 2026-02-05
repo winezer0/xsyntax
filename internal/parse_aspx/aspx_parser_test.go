@@ -16,12 +16,12 @@ func TestASPXSyntaxParserBlocks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	if len(r.ParsedInfo.MethodInfos) == 0 {
+	if len(r.MethodInfos) == 0 {
 		t.Fatalf("expected code blocks parsed")
 	}
 	// 严格模式下包含 snippet
 	foundSnippet := false
-	for _, m := range r.ParsedInfo.MethodInfos {
+	for _, m := range r.MethodInfos {
 		if _, ok := m["snippet"]; ok {
 			foundSnippet = true
 			break

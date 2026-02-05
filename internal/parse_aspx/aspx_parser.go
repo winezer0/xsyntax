@@ -24,53 +24,86 @@ func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.langu
 func (p *ASPXLanguageParser) GetFileExtensions() []string { return []string{".parse_aspx", ".ascx"} }
 
 func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
-	lang := detectAspxLanguage(string(content))
-	blocks := extractAspxCodeBlocks(string(content))
 	var methods, classes, vars []map[string]interface{}
-	deps := map[string]interface{}{"language": lang}
-	for i, b := range blocks {
+
+	// 1. Analyze Dependencies (Inherits, Master, Language)
+	deps := p.AnalyzeDependentInfos(nil, content)
+	
+	// 2. Extract Script Blocks (<script runat="server">)
+	scriptBlocks := extractScriptBlocks(string(content))
+	for i, b := range scriptBlocks {
 		m := map[string]interface{}{
-			string(symodels.MethodName):  "block_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): i + 1,
-			string(symodels.MethodEnd):   i + 1,
-		}
-		if aspxStrict {
-			m["snippet"] = b
+			string(symodels.MethodName):  "script_block_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart): pointFromByteOffset(content, b.Start),
+			string(symodels.MethodEnd):   pointFromByteOffset(content, b.End),
+			"snippet":                    b.Content,
+			"type":                       "script_block",
 		}
 		methods = append(methods, m)
 	}
-	// 识别数据绑定与表达式块
+
+	// 3. Extract Code Render Blocks (<% ... %>)
+	// Note: The original extractAspxCodeBlocks captured ALL <%...%> including directives and expressions if not careful.
+	// We should refine it to capture standard code blocks.
+	// But sticking to existing logic for now, just merged into methods.
+
+	// Re-implementing extraction with indices for all types in one pass ideally, 
+	// or just sequential regex passes with indices.
+	
+	// A. Standard Blocks <% ... %> (excluding @, =, #)
+	blockMatches := regexp.MustCompile(`(?s)<%([^@=#].*?)%>`).FindAllStringSubmatchIndex(string(content), -1)
+	for i, idx := range blockMatches {
+		start, end := idx[0], idx[1]
+		// inner content
+		cStart, cEnd := idx[2], idx[3]
+		text := string(content[cStart:cEnd])
+		
+		m := map[string]interface{}{
+			string(symodels.MethodName):  "code_block_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart): pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
+			"snippet":                    text,
+			"type":                       "render_block",
+		}
+		methods = append(methods, m)
+	}
+
+	// B. Data Binding <%# ... %>
 	bindMatches := regexp.MustCompile(`(?s)<%#\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(content), -1)
 	for i, idx := range bindMatches {
-		start := idx[0]
-		end := idx[1]
-		text := string(content[start:end])
+		start, end := idx[0], idx[1]
+		// inner content
+		cStart, cEnd := idx[2], idx[3]
+		text := string(content[cStart:cEnd])
 		m := map[string]interface{}{
 			string(symodels.MethodName):  "bind_" + strconv.Itoa(i+1),
 			string(symodels.MethodStart): pointFromByteOffset(content, start),
 			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
-		}
-		if aspxStrict {
-			m["snippet"] = text
+			"snippet":                    text,
+			"type":                       "data_bind",
 		}
 		methods = append(methods, m)
 	}
+
+	// C. Expressions <%= ... %>
 	exprMatches := regexp.MustCompile(`(?s)<%=\s*(.*?)\s*%>`).FindAllStringSubmatchIndex(string(content), -1)
 	for i, idx := range exprMatches {
-		start := idx[0]
-		end := idx[1]
-		text := string(content[start:end])
+		start, end := idx[0], idx[1]
+		// inner content
+		cStart, cEnd := idx[2], idx[3]
+		text := string(content[cStart:cEnd])
 		m := map[string]interface{}{
 			string(symodels.MethodName):  "expr_" + strconv.Itoa(i+1),
 			string(symodels.MethodStart): pointFromByteOffset(content, start),
 			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
-		}
-		if aspxStrict {
-			m["snippet"] = text
+			"snippet":                    text,
+			"type":                       "expression",
 		}
 		methods = append(methods, m)
 	}
+
 	// 使用 HTML grammar 的查询尝试捕获包含 <% %> 的文本区域
+	// This is kept as fallback/supplement
 	q, err := treesitter.NewQuery(p.language, queries.HTMLQueryStrict)
 	if err != nil {
 		q, _ = treesitter.NewQuery(p.language, queries.HTMLQueryLight)
@@ -91,10 +124,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 					text := capture.Node.Utf8Text(content)
 					if hasAspxBlock(text) {
 						methods = append(methods, map[string]interface{}{
-							string(symodels.MethodName):  "html_block",
+							string(symodels.MethodName):  string(symodels.MethodTypeHtmlMixedBlock),
 							string(symodels.MethodStart): int(capture.Node.StartPosition().Row) + 1,
 							string(symodels.MethodEnd):   int(capture.Node.EndPosition().Row) + 1,
 							"snippet":                    text,
+							"type":                       "html_mixed",
 						})
 					}
 				}
@@ -111,6 +145,36 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		DependInfos:   deps,
 	}
 	return parsedInfo, nil
+}
+
+type scriptBlock struct {
+	Content string
+	Start   int
+	End     int
+}
+
+func extractScriptBlocks(text string) []scriptBlock {
+	// Match <script runat="server"> ... </script>
+	// Case insensitive for tag and attribute
+	// We use a regex that looks for <script ... runat="server" ... >
+	// This is a bit complex for regex, but typical ASPX is standard.
+	// Pattern: <script[^>]*runat="server"[^>]*>(.*?)</script>
+	// Using (?is) for case-insensitive and dot-matches-newline
+	re := regexp.MustCompile(`(?is)<script[^>]*runat=["']server["'][^>]*>(.*?)</script>`)
+	matches := re.FindAllStringSubmatchIndex(text, -1)
+	var blocks []scriptBlock
+	for _, m := range matches {
+		if len(m) >= 4 {
+			// m[0], m[1] is full match
+			// m[2], m[3] is group 1 (content)
+			blocks = append(blocks, scriptBlock{
+				Content: text[m[2]:m[3]],
+				Start:   m[0],
+				End:     m[1],
+			})
+		}
+	}
+	return blocks
 }
 
 func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {

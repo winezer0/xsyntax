@@ -16,7 +16,7 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	if len(r.ParsedInfo.MethodInfos) < 3 {
+	if len(r.MethodInfos) < 3 {
 		t.Fatalf("expected server blocks parsed")
 	}
 	dep := p.AnalyzeDependentInfos(nil, src)
@@ -35,7 +35,7 @@ func TestASPXMalformedBlock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	if len(r.ParsedInfo.MethodInfos) == 0 {
+	if len(r.MethodInfos) == 0 {
 		t.Fatalf("should still capture blocks conservatively")
 	}
 }

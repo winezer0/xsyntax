@@ -18,7 +18,7 @@ End Sub
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
 	}
-	if len(r.ParsedInfo.MethodInfos) < 2 {
-		t.Fatalf("expected at least two methods, got %d", len(r.ParsedInfo.MethodInfos))
+	if len(r.MethodInfos) < 2 {
+		t.Fatalf("expected at least two methods, got %d", len(r.MethodInfos))
 	}
 }
