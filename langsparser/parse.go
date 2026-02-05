@@ -14,6 +14,7 @@ func Parse(projectName, projectPath string, workers int, skipDirs, languages []s
 		Workers:     workers,
 		SkipDirs:    skipDirs,
 		Languages:   languages,
+		CacheFile:   fmt.Sprintf("%s.parse.cache", projectName),
 	}
 
 	// 创建多语言解析器

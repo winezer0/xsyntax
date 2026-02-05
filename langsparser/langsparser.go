@@ -11,6 +11,7 @@ import (
 	"github.com/winezer0/xsyntax/internal/parse_py"
 	"github.com/winezer0/xsyntax/internal/parse_ts"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/cacher"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
 	"os"
@@ -25,14 +26,13 @@ type LangsParser struct {
 	fileExtMap   map[string]symodels.LangType
 	parserConfig *symodels.ParserConfig
 	mutex        sync.Mutex
+	cacheManager *cacher.CacheManager
 }
 
 // NewLangsParser 创建多语言解析器
 func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
-	if config == nil {
-		config = &symodels.ParserConfig{
-			Workers: 10,
-		}
+	if config == nil || config.ProjectPath == "" {
+		return nil, fmt.Errorf("parser config is nil")
 	}
 
 	// 创建多语言解析器
@@ -40,6 +40,7 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 		parsersMap:   make(map[symodels.LangType]langparser.LangParser),
 		fileExtMap:   make(map[string]symodels.LangType),
 		parserConfig: config,
+		cacheManager: cacher.NewCacheManager(config.CacheFile),
 	}
 
 	// 注册支持的语言解析器

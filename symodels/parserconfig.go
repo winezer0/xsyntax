@@ -1,12 +1,33 @@
 package symodels
 
+import (
+	"fmt"
+	"github.com/winezer0/xutils/hashutils"
+)
+
 // ParserConfig 解析器配置
 type ParserConfig struct {
 	ProjectName string
 	ProjectPath string
+	CacheFile   string
 	Workers     int
 	Languages   []string
 	SkipDirs    []string
+}
+
+func NewParserConfig(projectName, projectPath, cacheFile string, workers int, skipDirs []string, languages []string) *ParserConfig {
+	if len(cacheFile) == 0 {
+		cacheFile = fmt.Sprintf("%s.%s.xsyntax.cache", projectName, hashutils.GetStrHashShort(projectPath))
+	}
+
+	return &ParserConfig{
+		ProjectName: projectName,
+		ProjectPath: projectPath,
+		Workers:     workers,
+		SkipDirs:    skipDirs,
+		Languages:   languages,
+		CacheFile:   cacheFile,
+	}
 }
 
 // LangType 支持的编程语言类型（统一枚举）
