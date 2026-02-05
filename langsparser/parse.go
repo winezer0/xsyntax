@@ -8,14 +8,7 @@ import (
 
 func Parse(projectName, projectPath string, workers int, skipDirs, languages []string) (map[string]*symodels.ParsedInfo, error) {
 	// 创建解析器配置，默认开启缓存
-	parserConfig := &symodels.ParserConfig{
-		ProjectName: projectName,
-		ProjectPath: projectPath,
-		Workers:     workers,
-		SkipDirs:    skipDirs,
-		Languages:   languages,
-		CacheFile:   fmt.Sprintf("%s.parse.cache", projectName),
-	}
+	parserConfig := symodels.NewParserConfig(projectName, projectPath, workers, skipDirs, languages, "")
 
 	// 创建多语言解析器
 	logging.Infof("create grammar parser...")
