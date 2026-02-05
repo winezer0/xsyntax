@@ -111,7 +111,7 @@ func TestGetCallerMethodCodes_Integration(t *testing.T) {
 	mr := mb.BuildAllMaps(parsedInfos)
 
 	// 4. 执行测试：查找谁调用了 target
-	callers := GetCallerMethodCodes(targetID, mr)
+	callers := mr.GetCallerMethodCodes(targetID)
 
 	// 5. 验证结果
 	t.Logf("Found %d callers for target method", len(callers))

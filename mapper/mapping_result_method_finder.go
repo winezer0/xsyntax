@@ -1,10 +1,9 @@
 package mapper
 
 import (
-	"path/filepath"
-	"strings"
-
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
+	"path/filepath"
 )
 
 // FindMethodByLine 根据文件路径和行号查找对应的方法信息
@@ -15,7 +14,7 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 		return nil, ""
 	}
 
-	searchFile := strings.ReplaceAll(file, "\\", "/")
+	searchFile := utils.NormalizeFilepath(file)
 
 	// 1. 尝试使用 FileToMethodIDs 索引进行精确查找
 	if mr.FileToMethodIDs != nil {
@@ -55,12 +54,12 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 			continue
 		}
 
-		normalizedMethodFile := strings.ReplaceAll(methodFile, "\\", "/")
+		normalizedPath := utils.NormalizeFilepath(methodFile)
 		match := false
 
-		if normalizedMethodFile == searchFile {
+		if normalizedPath == searchFile {
 			match = true
-		} else if filepath.Base(normalizedMethodFile) == baseName {
+		} else if filepath.Base(normalizedPath) == baseName {
 			match = true
 		}
 
@@ -78,8 +77,9 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 
 // checkMethodsInRange 检查给定 ID 列表中是否有方法包含指定行号
 func checkMethodsInRange(mappingResult *MappingResult, methodIDs []string, line int) (map[string]interface{}, string) {
+	methodIDToInfo := mappingResult.MethodIDToInfo
 	for _, id := range methodIDs {
-		if info, ok := mappingResult.MethodIDToInfo[id]; ok {
+		if info, ok := methodIDToInfo[id]; ok {
 			start, _ := info[string(symodels.MethodStart)].(int)
 			end, _ := info[string(symodels.MethodEnd)].(int)
 			if line >= start && line <= end {

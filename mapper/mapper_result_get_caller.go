@@ -8,13 +8,13 @@ import (
 // GetCallerMethodCodes 获取调用指定方法的所有方法信息（即查找谁调用了我）
 // 注意：当前实现是基于简单名称匹配的朴素查找，效率相对较低（需要遍历所有方法）
 // TODO: 未来可以通过构建 "被调用方法名 -> 调用者ID列表" 的反向索引来优化性能
-func GetCallerMethodCodes(methodID string, mappingResult *MappingResult) []MethodSnippet {
-	if methodID == "" || mappingResult == nil {
+func (mr *MappingResult) GetCallerMethodCodes(methodID string) []MethodSnippet {
+	if methodID == "" || mr == nil {
 		return nil
 	}
 
 	// 1. 获取目标方法名
-	targetInfo, ok := mappingResult.MethodIDToInfo[methodID]
+	targetInfo, ok := mr.MethodIDToInfo[methodID]
 	if !ok {
 		return nil
 	}
@@ -61,7 +61,7 @@ func GetCallerMethodCodes(methodID string, mappingResult *MappingResult) []Metho
 
 	// 2. 遍历所有方法查找调用者
 	// MethodIDToInfo 包含了所有有ID的方法（包括全局方法和类方法）
-	for _, info := range mappingResult.MethodIDToInfo {
+	for _, info := range mr.MethodIDToInfo {
 		checkMethod(info)
 	}
 

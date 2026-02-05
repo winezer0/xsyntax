@@ -62,6 +62,8 @@ github.com/winezer0/xutils v0.0.9-0.20260204115552-32057d9d59e7 h1:wpDwo214Q2hCz
 github.com/winezer0/xutils v0.0.9-0.20260204115552-32057d9d59e7/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
 github.com/winezer0/xutils v0.0.9-0.20260204130620-87365f210d1f h1:VqRlZvNHApJeypdn/ew2KQ3G6TrlRZ5ADtI1Ho4BuAE=
 github.com/winezer0/xutils v0.0.9-0.20260204130620-87365f210d1f/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
+github.com/winezer0/xutils v0.0.9-0.20260205084913-2dbaa5e946cd h1:HRsNwfD+8aZHS/PeBA9HYmgSzlLhs9ITVqH7ss+M7+U=
+github.com/winezer0/xutils v0.0.9-0.20260205084913-2dbaa5e946cd/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=

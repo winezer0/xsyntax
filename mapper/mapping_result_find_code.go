@@ -42,7 +42,7 @@ func (mr *MappingResult) FindMethodCodeCalleeCallerInfo(file string, line int) (
 	// 4. 获取 Caller 代码 (调用者)
 	var callerCodes []string
 	// 利用已有的 GetCallerMethodCodes 函数
-	callerSnippets := GetCallerMethodCodes(targetMethodID, mr)
+	callerSnippets := mr.GetCallerMethodCodes(targetMethodID)
 	for _, snippet := range callerSnippets {
 		if snippet.Content != "" {
 			callerCodes = append(callerCodes, snippet.Content)

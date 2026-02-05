@@ -3,7 +3,7 @@ package mapper
 import (
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
-	"strings"
+	"github.com/winezer0/xutils/utils"
 )
 
 // BuildMethodNameMethodIDsMap 构建方法名称到方法ID列表的映射 {方法名称:[函数ID,函数ID]}
@@ -198,7 +198,7 @@ func (mb *MapBuilder) BuildFileToMethodIDsMap(allMethodInfos []map[string]interf
 		methodUniqID, ok2 := methodInfo[string(symodels.MethodUniqID)].(string)
 
 		if ok1 && ok2 && methodFile != "" && methodUniqID != "" {
-			normalizedPath := strings.ReplaceAll(methodFile, "\\", "/")
+			normalizedPath := utils.NormalizeFilepath(methodFile)
 			fileToMethodIDsMap[normalizedPath] = append(fileToMethodIDsMap[normalizedPath], methodUniqID)
 		}
 	}
