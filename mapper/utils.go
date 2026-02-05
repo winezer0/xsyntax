@@ -66,7 +66,7 @@ func GetAllGlobalCodeBlocks(parsedMap map[string]*symodels.ParsedInfo) []MethodS
 
 			snippet := MethodSnippet{
 				MethodID:   id,
-				MethodName: "GLOBAL_CODE",
+				MethodName: symodels.GlobalCodeName,
 				File:       block.File,
 				StartLine:  block.StartLine,
 				EndLine:    block.EndLine,
