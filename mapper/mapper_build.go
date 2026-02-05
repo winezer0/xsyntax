@@ -109,28 +109,28 @@ func (mb *MapBuilder) BuildClassMethodFullnameClassIDsMap(allClassInfos []map[st
 	return methodFullnameClassIDsMap
 }
 
+// PHP魔术方法列表
+var phpMagicMethods = map[string]bool{
+	"__construct":  true,
+	"__destruct":   true,
+	"__call":       true,
+	"__callStatic": true,
+	"__get":        true,
+	"__set":        true,
+	"__isset":      true,
+	"__unset":      true,
+	"__sleep":      true,
+	"__wakeup":     true,
+	"__toString":   true,
+	"__invoke":     true,
+	"__set_state":  true,
+	"__clone":      true,
+	"__debugInfo":  true,
+}
+
 // BuildClassMethodNameClassIDsMap 构建类方法名到类ID列表的映射 {类方法名称:[类ID,类ID]}
 func (mb *MapBuilder) BuildClassMethodNameClassIDsMap(allClassInfos []map[string]interface{}) map[string][]string {
 	methodNameClassIDsMap := make(map[string][]string)
-
-	// PHP魔术方法列表
-	phpMagicMethods := map[string]bool{
-		"__construct":  true,
-		"__destruct":   true,
-		"__call":       true,
-		"__callStatic": true,
-		"__get":        true,
-		"__set":        true,
-		"__isset":      true,
-		"__unset":      true,
-		"__sleep":      true,
-		"__wakeup":     true,
-		"__toString":   true,
-		"__invoke":     true,
-		"__set_state":  true,
-		"__clone":      true,
-		"__debugInfo":  true,
-	}
 
 	for _, classInfo := range allClassInfos {
 		classUniqID, ok := classInfo[string(symodels.ClassUniqID)].(string)
