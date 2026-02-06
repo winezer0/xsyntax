@@ -197,6 +197,63 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	methodInfo[string(symodels.MethodModifiers)] = modifiers
 	methodInfo[string(symodels.MethodCalledMethods)] = calls
 
+	// 直接从 AST 提取参数（覆盖 query 的简单捕获）
+	paramsNode := langutils.GetChildByFieldName(node, "parameters")
+	if paramsNode != nil {
+		var parsedParams []map[string]interface{}
+		for i := 0; i < int(paramsNode.ChildCount()); i++ {
+			child := paramsNode.Child(uint(i))
+			if child.Kind() != "parameter" && child.Kind() != "variadic_parameter" {
+				continue
+			}
+			param := map[string]interface{}{}
+			nameNode := child.ChildByFieldName("name")
+			if nameNode != nil {
+				pName := langutils.GetNodeText(nameNode, sourceCode)
+				paramText := langutils.GetNodeText(child, sourceCode)
+				if strings.Contains(paramText, "...") && !strings.HasPrefix(pName, "...") {
+					param[string(symodels.ParamIsVariadic)] = true
+				}
+				param[string(symodels.ParamName)] = pName
+			}
+			typeNode := child.ChildByFieldName("type")
+			if typeNode != nil {
+				tstr := langutils.GetNodeText(typeNode, sourceCode)
+				nullable := false
+				tn := strings.TrimSpace(tstr)
+				if strings.HasPrefix(tn, "?") {
+					nullable = true
+					tn = strings.TrimPrefix(tn, "?")
+				}
+				tn = strings.ReplaceAll(tn, " | ", "|")
+				tn = strings.ReplaceAll(tn, " |", "|")
+				tn = strings.ReplaceAll(tn, "| ", "|")
+				param[string(symodels.ParamType)] = tstr
+				param[string(symodels.ParamTypeNormalized)] = tn
+				if nullable {
+					param[string(symodels.ParamIsNullable)] = true
+				}
+			}
+			defNode := child.ChildByFieldName("default_value")
+			if defNode == nil {
+				defNode = child.ChildByFieldName("default")
+			}
+			if defNode == nil {
+				defNode = child.ChildByFieldName("value")
+			}
+			if defNode != nil {
+				param[string(symodels.ParamDefault)] = langutils.GetNodeText(defNode, sourceCode)
+			}
+			if len(param) > 0 {
+				param[string(symodels.ParamIndex)] = len(parsedParams)
+				parsedParams = append(parsedParams, param)
+			}
+		}
+		if len(parsedParams) > 0 {
+			methodInfo[string(symodels.MethodParams)] = parsedParams
+		}
+	}
+
 	// Position
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()

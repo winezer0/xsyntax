@@ -8,6 +8,21 @@ import (
 	"strings"
 )
 
+func normalizeTSTypeString(s string) string {
+	if s == "" {
+		return ""
+	}
+	ns := strings.TrimSpace(s)
+	ns = strings.ReplaceAll(ns, " | ", "|")
+	ns = strings.ReplaceAll(ns, " |", "|")
+	ns = strings.ReplaceAll(ns, "| ", "|")
+	ns = strings.ReplaceAll(ns, " <", "<")
+	ns = strings.ReplaceAll(ns, "< ", "<")
+	ns = strings.ReplaceAll(ns, " >", ">")
+	ns = strings.ReplaceAll(ns, "> ", ">")
+	return ns
+}
+
 func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var methods []map[string]interface{}
 	var calls []map[string]interface{}
@@ -18,6 +33,9 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 	for match := m.Next(); match != nil; match = m.Next() {
 		info := map[string]interface{}{}
 		var def *treesitter.Node
+		var params []map[string]interface{}
+		var pIndex int
+		var hasParamsNode bool
 		for _, c := range match.Captures {
 			name := p.query.CaptureNames()[c.Index]
 			if name == "function.def" || name == "method.def" || name == "constructor.def" {
@@ -30,6 +48,85 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 				rt := langutils.GetNodeText(&c.Node, src)
 				rt = strings.TrimPrefix(rt, ":")
 				info[string(symodels.MethodReturns)] = strings.TrimSpace(rt)
+			} else if name == "function.params" {
+				hasParamsNode = true
+				pNode := c.Node
+				for i := 0; i < int(pNode.ChildCount()); i++ {
+					child := pNode.Child(uint(i))
+					text := langutils.GetNodeText(child, src)
+					if text == "(" || text == ")" || text == "," {
+						continue
+					}
+
+					param := map[string]interface{}{}
+					var pName string
+					var pType string
+					var pDefault string
+
+					kind := child.Kind()
+					switch kind {
+					case "identifier":
+						pName = text
+					case "required_parameter", "optional_parameter":
+						pattern := child.ChildByFieldName("pattern")
+						if pattern != nil {
+							pName = langutils.GetNodeText(pattern, src)
+						}
+						typeNode := child.ChildByFieldName("type")
+						if typeNode != nil {
+							pType = langutils.GetNodeText(typeNode, src)
+						}
+						if kind == "optional_parameter" {
+							param[string(symodels.ParamIsOptional)] = true
+						}
+					case "rest_parameter":
+						pattern := child.ChildByFieldName("pattern")
+						if pattern != nil {
+							pName = langutils.GetNodeText(pattern, src)
+						}
+						typeNode := child.ChildByFieldName("type")
+						if typeNode != nil {
+							pType = langutils.GetNodeText(typeNode, src)
+						}
+						param[string(symodels.ParamIsRest)] = true
+					case "assignment_pattern":
+						left := child.ChildByFieldName("left")
+						if left != nil {
+							pName = langutils.GetNodeText(left, src)
+						}
+						right := child.ChildByFieldName("right")
+						if right != nil {
+							pDefault = langutils.GetNodeText(right, src)
+						}
+						param[string(symodels.ParamIsOptional)] = true
+					case "object_pattern", "array_pattern":
+						pName = text
+						param[string(symodels.ParamIsDestructured)] = true
+					default:
+						pName = text
+					}
+
+					if pName == "" {
+						continue
+					}
+					param[string(symodels.ParamName)] = pName
+					if pType != "" {
+						param[string(symodels.ParamType)] = pType
+						param[string(symodels.ParamTypeNormalized)] = normalizeTSTypeString(pType)
+					}
+					if pDefault != "" {
+						param[string(symodels.ParamDefault)] = pDefault
+					}
+					param[string(symodels.ParamIndex)] = pIndex
+					pIndex++
+					params = append(params, param)
+				}
+			} else if name == "param.name" && !hasParamsNode {
+				params = append(params, map[string]interface{}{
+					string(symodels.ParamName):  langutils.GetNodeText(&c.Node, src),
+					string(symodels.ParamIndex): pIndex,
+				})
+				pIndex++
 			} else if name == "call.name" {
 				nm := langutils.GetNodeText(&c.Node, src)
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.TypeScript)
@@ -44,6 +141,9 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 			}
 		}
 		if def != nil {
+			if len(params) > 0 {
+				info[string(symodels.MethodParams)] = params
+			}
 			info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
 			methods = append(methods, info)
 		}

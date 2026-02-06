@@ -51,6 +51,13 @@ const (
 	ParamType    ParamInfoField = "type"    // 参数类型
 	ParamDefault ParamInfoField = "default" // 参数默认值
 	ParamIndex   ParamInfoField = "index"   // 参数索引
+	ParamIsOptional      ParamInfoField = "is_optional"
+	ParamIsRest          ParamInfoField = "is_rest"
+	ParamIsVariadic      ParamInfoField = "is_variadic"
+	ParamIsKwVariadic    ParamInfoField = "is_kw_variadic"
+	ParamIsDestructured  ParamInfoField = "is_destructured"
+	ParamIsNullable      ParamInfoField = "is_nullable"
+	ParamTypeNormalized  ParamInfoField = "type_normalized"
 )
 
 // 变量信息额外字段

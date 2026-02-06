@@ -189,19 +189,76 @@ func (p *JavaScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src 
 
 func (p *JavaScriptLanguageParser) extractParams(paramsNode *treesitter.Node, src []byte) []map[string]interface{} {
 	var params []map[string]interface{}
-	count := int(paramsNode.ChildCount())
-	for i := 0; i < count; i++ {
-		child := paramsNode.Child(uint(i))
+	var nodes []*treesitter.Node
+	if paramsNode.Kind() == "formal_parameters" {
+		count := int(paramsNode.ChildCount())
+		for i := 0; i < count; i++ {
+			nodes = append(nodes, paramsNode.Child(uint(i)))
+		}
+	} else {
+		nodes = append(nodes, paramsNode)
+	}
+
+	paramIndex := 0
+	for _, child := range nodes {
 		text := langutils.GetNodeText(child, src)
 		if text == "(" || text == ")" || text == "," {
 			continue
 		}
-		// Handle identifiers, default values, destructuring
-		paramInfo := map[string]interface{}{
-			string(symodels.ParamName):  text,
-			string(symodels.ParamIndex): i,
+		paramInfo := map[string]interface{}{}
+		var pName string
+		var pDefault string
+		var isOptional bool
+		var isRest bool
+		var isDestructured bool
+
+		switch child.Kind() {
+		case "identifier":
+			pName = text
+		case "assignment_pattern":
+			left := child.ChildByFieldName("left")
+			right := child.ChildByFieldName("right")
+			if left != nil {
+				pName = langutils.GetNodeText(left, src)
+			}
+			if right != nil {
+				pDefault = langutils.GetNodeText(right, src)
+			}
+			isOptional = true
+		case "rest_pattern":
+			arg := child.ChildByFieldName("argument")
+			if arg != nil {
+				pName = langutils.GetNodeText(arg, src)
+			} else if child.ChildCount() > 0 {
+				pName = langutils.GetNodeText(child.Child(0), src)
+			}
+			isRest = true
+		case "object_pattern", "array_pattern":
+			pName = text
+			isDestructured = true
+		default:
+			pName = text
+		}
+
+		if pName == "" {
+			continue
+		}
+		paramInfo[string(symodels.ParamName)] = pName
+		paramInfo[string(symodels.ParamIndex)] = paramIndex
+		if pDefault != "" {
+			paramInfo[string(symodels.ParamDefault)] = pDefault
+		}
+		if isOptional {
+			paramInfo[string(symodels.ParamIsOptional)] = true
+		}
+		if isRest {
+			paramInfo[string(symodels.ParamIsRest)] = true
+		}
+		if isDestructured {
+			paramInfo[string(symodels.ParamIsDestructured)] = true
 		}
 		params = append(params, paramInfo)
+		paramIndex++
 	}
 	return params
 }

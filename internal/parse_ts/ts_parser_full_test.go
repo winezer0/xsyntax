@@ -95,11 +95,30 @@ const globalVar = "test";
 			if ret != "number" {
 				t.Errorf("myMethod return type expected 'number', got '%v'", ret)
 			}
+			if paramsRaw, ok := m[string(symodels.MethodParams)].([]map[string]interface{}); ok {
+				if len(paramsRaw) == 0 || paramsRaw[0][string(symodels.ParamName)] != "p" {
+					t.Errorf("myMethod first param expected 'p'")
+				}
+			} else {
+				t.Errorf("myMethod parameters not parsed")
+			}
 		} else if name == "globalFunc" {
 			foundGlobalFunc = true
 			ret := m[string(symodels.MethodReturns)]
 			if ret != "void" {
 				t.Errorf("globalFunc return type expected 'void', got '%v'", ret)
+			}
+			if paramsRaw, ok := m[string(symodels.MethodParams)].([]map[string]interface{}); ok {
+				foundX := false
+				for _, p := range paramsRaw {
+					if p[string(symodels.ParamName)] == "x" {
+						foundX = true
+						break
+					}
+				}
+				if !foundX {
+					t.Errorf("globalFunc param 'x' not found")
+				}
 			}
 		}
 	}

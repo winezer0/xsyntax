@@ -157,10 +157,11 @@ func parseVBFunctionsAndScope(text string) []map[string]interface{} {
 	}
 	var current *pendingMethod
 
-	// Regex for start
-	reStart := regexp.MustCompile(`(?i)^\s*(Public\s+|Private\s+)?(Function|Sub)\s+([A-Za-z_][A-Za-z0-9_]*)`)
+	// Regex for start，支持参数列表可选捕获
+	reStart := regexp.MustCompile(`(?i)^\s*(Public\s+|Private\s+)?(Function|Sub)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(\(([^)]*)\))?`)
 	// Regex for end
 	reEnd := regexp.MustCompile(`(?i)^\s*End\s+(Function|Sub)`)
+	reByRef := regexp.MustCompile(`(?i)\b(ByRef|ByVal)\b`)
 
 	for i, line := range lines {
 		lineNum := i + 1
@@ -194,6 +195,56 @@ func parseVBFunctionsAndScope(text string) []map[string]interface{} {
 					string(symodels.MethodEnd):           lineNum, // Default to 1 line if no End found
 					string(symodels.MethodType):          methodType,
 					string(symodels.MethodCalledMethods): []map[string]interface{}{},
+				}
+				// 解析参数 m[5] 是括号内的内容（如果存在）
+				if len(m) >= 6 {
+					paramText := strings.TrimSpace(m[5])
+					if paramText != "" {
+						parts := strings.Split(paramText, ",")
+						var params []map[string]interface{}
+						for idx, part := range parts {
+							name := strings.TrimSpace(part)
+							// 去掉类型声明或 ByRef/ByVal 关键字（简单处理）
+							name = reByRef.ReplaceAllString(name, "")
+							name = strings.TrimSpace(name)
+							if name == "" {
+								continue
+							}
+							// 去掉可能的 As Type 或默认值
+							var pType string
+							var pDefault string
+							lname := name
+							if p := strings.Index(strings.ToLower(lname), " as "); p >= 0 {
+								typeStr := strings.TrimSpace(lname[p+4:])
+								if ep := strings.Index(typeStr, "="); ep >= 0 {
+									pDefault = strings.TrimSpace(typeStr[ep+1:])
+									typeStr = strings.TrimSpace(typeStr[:ep])
+								}
+								pType = strings.TrimSpace(typeStr)
+								lname = strings.TrimSpace(lname[:p])
+							}
+							if eq := strings.Index(lname, "="); eq >= 0 {
+								pDefault = strings.TrimSpace(lname[eq+1:])
+								lname = strings.TrimSpace(lname[:eq])
+							}
+							name = lname
+							// 只保留标识符前缀
+							if p := strings.IndexAny(name, "():"); p >= 0 {
+								name = strings.TrimSpace(name[:p])
+							}
+							if name != "" {
+								params = append(params, map[string]interface{}{
+									string(symodels.ParamName):  name,
+									string(symodels.ParamIndex): idx,
+									string(symodels.ParamType):  pType,
+									string(symodels.ParamDefault): pDefault,
+								})
+							}
+						}
+						if len(params) > 0 {
+							info[string(symodels.MethodParams)] = params
+						}
+					}
 				}
 				info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
 

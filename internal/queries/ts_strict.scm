@@ -10,7 +10,7 @@
             (optional_parameter pattern: (identifier) @param.name)
             (identifier) @param.name
         ]*
-   )
+   ) @function.params
    return_type: (_)? @method.return_type
 ) @function.def)
 
@@ -34,7 +34,7 @@
             (optional_parameter pattern: (identifier) @param.name)
             (identifier) @param.name
         ]*
-   )
+   ) @function.params
    return_type: (_)? @method.return_type
 ) @method.def)
 

@@ -5,7 +5,6 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
-	"strings"
 )
 
 func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
@@ -18,12 +17,12 @@ func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []b
 	for match := m.Next(); match != nil; match = m.Next() {
 		info := map[string]interface{}{}
 		var def *treesitter.Node
-		var params []string // Temporary storage for params in this match
+		var params []map[string]interface{}
+		var paramIndex int
 
 		for _, c := range match.Captures {
 			name := p.query.CaptureNames()[c.Index]
 			// fmt.Printf("DEBUG Method: Capture %s: %s\n", name, langutils.GetNodeText(&c.Node, src))
-			fmt.Printf("DEBUG Method: Capture %s: %s\n", name, langutils.GetNodeText(&c.Node, src))
 			if name == "function.def" {
 				def = &c.Node
 				info[string(symodels.MethodStart)] = int(c.Node.StartPosition().Row) + 1
@@ -53,41 +52,72 @@ func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []b
 					// We want to extract parameter names.
 					// Possible children: identifier, typed_parameter, default_parameter, typed_default_parameter, etc.
 					// All of them have a 'name' field which is the identifier, except simple identifier which is itself.
+					param := map[string]interface{}{}
 					var pName string
+					var pType string
+					var pDefault string
+					var isVariadic bool
+					var isKwVariadic bool
+
 					if child.Kind() == "identifier" {
 						pName = langutils.GetNodeText(child, src)
+					} else if child.Kind() == "list_splat_pattern" || child.Kind() == "dictionary_splat_pattern" {
+						if child.ChildCount() > 0 {
+							base := langutils.GetNodeText(child.Child(0), src)
+							if child.Kind() == "list_splat_pattern" {
+								isVariadic = true
+								pName = base
+							} else {
+								isKwVariadic = true
+								pName = base
+							}
+						}
 					} else {
-						// Try to find 'name' field
 						nameChild := child.ChildByFieldName("name")
 						if nameChild != nil {
 							pName = langutils.GetNodeText(nameChild, src)
-						} else {
-							// fallback for *args, **kwargs
-							if child.Kind() == "list_splat_pattern" || child.Kind() == "dictionary_splat_pattern" {
-								// child has unnamed child identifier?
-								// usually structure is (list_splat_pattern (identifier))
-								if child.ChildCount() > 0 {
-									pName = langutils.GetNodeText(child.Child(0), src)
-									// Prepend * or **
-									if child.Kind() == "list_splat_pattern" {
-										pName = "*" + pName
-									} else {
-										pName = "**" + pName
-									}
-								}
-							}
+						}
+						typeChild := child.ChildByFieldName("type")
+						if typeChild != nil {
+							pType = langutils.GetNodeText(typeChild, src)
+						}
+						valueChild := child.ChildByFieldName("value")
+						if valueChild != nil {
+							pDefault = langutils.GetNodeText(valueChild, src)
 						}
 					}
-					if pName != "" && pName != "self" { // filter self? maybe optional
-						params = append(params, pName)
+
+					if pName != "" && pName != "self" {
+						param[string(symodels.ParamName)] = pName
+						if pType != "" {
+							param[string(symodels.ParamType)] = pType
+						}
+						if pDefault != "" {
+							param[string(symodels.ParamDefault)] = pDefault
+						}
+						param[string(symodels.ParamIndex)] = paramIndex
+						if isVariadic {
+							param[string(symodels.ParamIsVariadic)] = true
+						}
+						if isKwVariadic {
+							param[string(symodels.ParamIsKwVariadic)] = true
+						}
+						paramIndex++
+						params = append(params, param)
 					}
 				}
 			} else if name == "param.name" {
 				// Legacy support if query still uses it
-				params = append(params, langutils.GetNodeText(&c.Node, src))
+				pName := langutils.GetNodeText(&c.Node, src)
+				if pName != "" && pName != "self" {
+					params = append(params, map[string]interface{}{
+						string(symodels.ParamName):  pName,
+						string(symodels.ParamIndex): paramIndex,
+					})
+					paramIndex++
+				}
 			} else if name == "call.name" {
 				nm := langutils.GetNodeText(&c.Node, src)
-				fmt.Printf("DEBUG Call: text='%s' kind='%s'\n", nm, c.Node.Kind())
 				recv, fname, kind := langutils.NormalizeCallName(nm, symodels.Python)
 				callInfo := map[string]interface{}{
 					string(symodels.CallName):     nm,
@@ -101,7 +131,7 @@ func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []b
 		}
 		if def != nil {
 			if len(params) > 0 {
-				info[string(symodels.MethodParams)] = strings.Join(params, ", ")
+				info[string(symodels.MethodParams)] = params
 			}
 			info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
 			methods = append(methods, info)
