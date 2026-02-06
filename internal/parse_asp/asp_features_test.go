@@ -40,7 +40,10 @@ val = Calculate(10, 20)
 </html>
 `)
 
-	p := NewASPVBLanguageParser()
+	p, err := NewASPVBLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := p.ParseContent("test.asp", src)
 	if err != nil {
 		t.Fatalf("ParseContent failed: %v", err)

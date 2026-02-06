@@ -13,7 +13,10 @@ Sub B()
 End Sub
 %>
 `)
-	p := NewASPVBLanguageParser()
+	p, err := NewASPVBLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("page.parse_asp", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

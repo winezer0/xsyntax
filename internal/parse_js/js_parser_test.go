@@ -20,7 +20,10 @@ const arrow = (a) => {
 }
 helper(); // global call
 `)
-	p := NewJavaScriptLanguageParser()
+	p, err := NewJavaScriptLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("a.js", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

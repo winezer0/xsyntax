@@ -20,12 +20,18 @@ func Do() {
     s.Helper()
 }
 `)
-	pa := NewGoLanguageParser()
+	pa, err := NewGoLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	ra, err := pa.ParseContent("a.go", a)
 	if err != nil {
 		t.Fatalf("parse a err: %v", err)
 	}
-	pb := NewGoLanguageParser()
+	pb, err := NewGoLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	rb, err := pb.ParseContent("b.go", b)
 	if err != nil {
 		t.Fatalf("parse b err: %v", err)

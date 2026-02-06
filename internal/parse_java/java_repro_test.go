@@ -37,7 +37,10 @@ public class MyClass {
 }
 `)
 
-	p := NewJavaLanguageParser()
+	p, err := NewJavaLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("MyClass.java", src)
 	if err != nil {
 		t.Fatalf("ParseContent failed: %v", err)

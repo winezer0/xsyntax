@@ -6,9 +6,9 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// AnalyzeGlobalCodeCalls analyzes calls in the global scope
+// analyzeGlobalCodeCalls analyzes calls in the global scope
 // Replaced with direct AST traversal to avoid re-parsing issues and improve accuracy/performance
-func (p *PHPLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	cursor := treesitter.NewQueryCursor()
 	defer cursor.Close()
 

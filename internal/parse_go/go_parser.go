@@ -54,7 +54,7 @@ func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.
 
 	root := tree.RootNode()
 
-	deps := p.AnalyzeDependentInfos(root, content)
+	deps := p.analyzeDependentInfos(root, content)
 	
     // Single pass analysis
     methods, classes, calls, vars := p.analyzeAll(root, content)
@@ -362,8 +362,8 @@ func (p *GoLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []
     return methodInfo
 }
 
-// AnalyzeDependentInfos 依赖信息（imports）
-func (p *GoLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+// analyzeDependentInfos 依赖信息（imports）
+func (p *GoLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	cursor := treesitter.NewQueryCursor()
 	defer cursor.Close()
@@ -401,27 +401,4 @@ func parseGoParams(node *treesitter.Node, src []byte) []map[string]interface{} {
 		}
 	}
 	return ps
-}
-
-// Implement interface methods via analyzeAll (inefficient for individual calls but compliant)
-
-func (p *GoLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    m, _, c, _ := p.analyzeAll(root, src)
-    p.linkCallsToMethods(m, c)
-    return m
-}
-
-func (p *GoLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, c, _, _ := p.analyzeAll(root, src)
-    return c
-}
-
-func (p *GoLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, _, _, v := p.analyzeAll(root, src)
-    return v
-}
-
-func (p *GoLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-    m, _, c, _ := p.analyzeAll(rootNode, sourceCode)
-    return p.identifyGlobalCalls(rootNode, m, c, sourceCode)
 }

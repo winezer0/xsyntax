@@ -8,7 +8,10 @@ import (
 
 func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 	// Initialize parser (this relies on xqueries package being correct)
-	parser := NewPHPLanguageParser()
+	parser, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 
 	code := `<?php
     function foo() {}

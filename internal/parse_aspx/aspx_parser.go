@@ -27,7 +27,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 	var methods, classes, vars []map[string]interface{}
 
 	// 1. Analyze Dependencies (Inherits, Master, Language)
-	deps := p.AnalyzeDependentInfos(nil, content)
+	deps := p.analyzeDependentInfos(nil, content)
 	
 	// 2. Extract Script Blocks (<script runat="server">)
 	scriptBlocks := extractScriptBlocks(string(content))
@@ -177,16 +177,17 @@ func extractScriptBlocks(text string) []scriptBlock {
 	return blocks
 }
 
-func (p *ASPXLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *ASPXLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
-func (p *ASPXLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *ASPXLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
-func (p *ASPXLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *ASPXLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
-func (p *ASPXLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+// analyzeDependentInfos extracts directives like <%@ Page Language="C#" ... %>
+func (p *ASPXLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	info := map[string]interface{}{}
 	info["language"] = detectAspxLanguage(string(src))
 	inherits := regexp.MustCompile(`(?i)<%@\s*Page[^%]*Inherits\s*=\s*"([^"]+)"`).FindStringSubmatch(string(src))
@@ -198,11 +199,6 @@ func (p *ASPXLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []
 		info["master"] = master[1]
 	}
 	return info
-}
-
-// AnalyzeGlobalCodeCalls 分析全局代码调用 (ASPX中通常是嵌入的代码块，已由ParseFile处理)
-func (p *ASPXLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-	return nil
 }
 
 // detectAspxLanguage 检测页面语言

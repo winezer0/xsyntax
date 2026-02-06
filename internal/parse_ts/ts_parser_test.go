@@ -10,7 +10,10 @@ import x from "m";
 class A { m(){ helper(); } }
 function helper(){ return 1 }
 `)
-	p := NewTypeScriptLanguageParser()
+	p, err := NewTypeScriptLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("a.ts", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

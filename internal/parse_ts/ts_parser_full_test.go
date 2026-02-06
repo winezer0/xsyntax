@@ -40,7 +40,10 @@ function globalFunc(): void {
 const globalVar = "test";
 `)
 
-	p := NewTypeScriptLanguageParser()
+	p, err := NewTypeScriptLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("full.ts", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

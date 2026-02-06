@@ -30,7 +30,10 @@ namespace MyNamespace {
 }
 `)
 
-	p := NewCSharpLanguageParser()
+	p, err := NewCSharpLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := p.ParseContent("test.cs", src)
 	if err != nil {
 		t.Fatalf("ParseFile failed: %v", err)

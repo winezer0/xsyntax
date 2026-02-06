@@ -60,21 +60,21 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	// 这里我们只负责生成AST并分析
 
 	// 分析依赖信息
-	dependentInfos := p.AnalyzeDependentInfos(rootNode, content)
+	dependentInfos := p.analyzeDependentInfos(rootNode, content)
 
 	// 分析方法信息
-	methodInfos := p.AnalyzeMethodInfos(rootNode, content, dependentInfos)
+	methodInfos := p.analyzeMethodInfos(rootNode, content, dependentInfos)
 
 	// 分析全局代码调用
-	if globalCallInfo := p.AnalyzeGlobalCodeCalls(rootNode, content); globalCallInfo != nil {
+	if globalCallInfo := p.analyzeGlobalCodeCalls(rootNode, content); globalCallInfo != nil {
 		methodInfos = append(methodInfos, globalCallInfo)
 	}
 
 	// 分析类信息
-	classInfos := p.AnalyzeClassInfos(rootNode, content, dependentInfos)
+	classInfos := p.analyzeClassInfos(rootNode, content, dependentInfos)
 
 	// 分析变量信息
-	variableInfos := p.AnalyzeVariableInfos(rootNode, content, dependentInfos)
+	variableInfos := p.analyzeVariableInfos(rootNode, content, dependentInfos)
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{

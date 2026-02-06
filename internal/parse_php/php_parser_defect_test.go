@@ -14,7 +14,10 @@ class User {
     protected string $email;
 }
 `
-	parser := NewPHPLanguageParser()
+	parser, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := parser.ParseContent("test_prop.php", []byte(code))
 	if err != nil {
 		t.Fatalf("Parse failed: %v", err)
@@ -76,7 +79,10 @@ func TestDefectGlobalCallLineNumbers(t *testing.T) {
 class A {}
 foo();
 `
-	parser := NewPHPLanguageParser()
+	parser, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := parser.ParseContent("test_global_call.php", []byte(code))
 	if err != nil {
 		t.Fatalf("Parse failed: %v", err)
@@ -126,7 +132,10 @@ namespace MySpace;
 
 foo();
 `
-	parser := NewPHPLanguageParser()
+	parser, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := parser.ParseContent("test_ns.php", []byte(code))
 	if err != nil {
 		t.Fatalf("Parse failed: %v", err)

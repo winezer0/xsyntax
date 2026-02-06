@@ -11,7 +11,10 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 <%# Eval("Name") %>
 </div>
 `)
-	p := NewASPXLanguageParser()
+	p, err := NewASPXLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("page.parse_aspx", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)
@@ -19,7 +22,7 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 	if len(r.MethodInfos) < 3 {
 		t.Fatalf("expected server blocks parsed")
 	}
-	dep := p.AnalyzeDependentInfos(nil, src)
+	dep := p.analyzeDependentInfos(nil, src)
 	if dep["language"] != "C#" {
 		t.Fatalf("expected language C#")
 	}
@@ -30,7 +33,10 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 
 func TestASPXMalformedBlock(t *testing.T) {
 	src := []byte(`<div><% if(true){ %>ok</div>`)
-	p := NewASPXLanguageParser()
+	p, err := NewASPXLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("bad.parse_aspx", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

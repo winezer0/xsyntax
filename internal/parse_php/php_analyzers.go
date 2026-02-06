@@ -9,8 +9,8 @@ import (
 	"github.com/winezer0/xsyntax/symodels"
 )
 
-// AnalyzeDependentInfos 分析依赖信息
-func (p *PHPLanguageParser) AnalyzeDependentInfos(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+// analyzeDependentInfos 分析依赖信息
+func (p *PHPLanguageParser) analyzeDependentInfos(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	dependentInfos := make(map[string]interface{})
 
 	dependentInfos["namespaces"] = p.analyzeNamespaces(rootNode, sourceCode)
@@ -21,8 +21,8 @@ func (p *PHPLanguageParser) AnalyzeDependentInfos(rootNode *treesitter.Node, sou
 	return dependentInfos
 }
 
-// AnalyzeMethodInfos 分析方法信息
-func (p *PHPLanguageParser) AnalyzeMethodInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+// analyzeMethodInfos 分析方法信息
+func (p *PHPLanguageParser) analyzeMethodInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
 	var methodInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()
@@ -46,8 +46,8 @@ func (p *PHPLanguageParser) AnalyzeMethodInfos(rootNode *treesitter.Node, source
 	return methodInfos
 }
 
-// AnalyzeClassInfos 分析类信息
-func (p *PHPLanguageParser) AnalyzeClassInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+// analyzeClassInfos 分析类信息
+func (p *PHPLanguageParser) analyzeClassInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
 	var classInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()
@@ -70,8 +70,8 @@ func (p *PHPLanguageParser) AnalyzeClassInfos(rootNode *treesitter.Node, sourceC
 	return classInfos
 }
 
-// AnalyzeVariableInfos 分析变量信息
-func (p *PHPLanguageParser) AnalyzeVariableInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+// analyzeVariableInfos 分析变量信息
+func (p *PHPLanguageParser) analyzeVariableInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
 	var variableInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()

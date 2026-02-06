@@ -8,7 +8,10 @@ import (
 func TestErrorBoundary(t *testing.T) {
 	// C# 缺少分号
 	cs := []byte(`class A { void X(){ int a } }`)
-	cp := NewCSharpLanguageParser()
+	cp, err := NewCSharpLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	if _, err := cp.ParseContent("e.cs", cs); err != nil {
 		t.Fatalf("csharp parse failed: %v", err)
 	}

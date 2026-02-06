@@ -54,7 +54,7 @@ func (p *CSharpLanguageParser) ParseContent(path string, content []byte) (*symod
 
 	rootNode := tree.RootNode()
 
-	deps := p.AnalyzeDependentInfos(rootNode, content)
+	deps := p.analyzeDependentInfos(rootNode, content)
 
 	// Single pass analysis
 	methods, classes, calls, vars := p.analyzeAll(rootNode, content)
@@ -304,13 +304,6 @@ func (p *CSharpLanguageParser) linkMethodsToClasses(classes []map[string]interfa
 func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []map[string]interface{}, calls []tempCallInfo, src []byte) map[string]interface{} {
 	var globalCalls []map[string]interface{}
 	
-	// Collect calls that were marked as global or not assigned to any method
-	// Actually, linkCallsToMethods already handled assignment. 
-	// We can iterate calls again or rely on the "is_global" flag if we set it.
-	// But since we didn't persist the "is_global" flag into a list accessible here easily (unless we pass calls),
-	// we can just check containment again or assume unassigned ones are global.
-	// A simpler way: Iterate calls, if not contained in any method, it's global.
-	
 	for _, call := range calls {
 		isContained := false
 		for _, method := range methods {
@@ -338,36 +331,9 @@ func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, method
 	return nil
 }
 
-// Remove old AnalyzeMethodInfos, analyzeCalls, AnalyzeClassInfos, AnalyzeVariableInfos, AnalyzeGlobalCodeCalls
-// Or keep them as deprecated/unused if needed, but better to replace.
-// Since I'm using SearchReplace, I should replace the whole block.
-
-
-
 // generateCSharpMethodID 生成方法唯一ID
 func generateCSharpMethodID(methodInfo map[string]interface{}) string {
 	name, _ := methodInfo[string(symodels.MethodName)].(string)
 	start, _ := methodInfo[string(symodels.MethodStart)].(int)
 	return fmt.Sprintf("method_%s_%d", name, start)
-}
-
-func (p *CSharpLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    m, _, c, _ := p.analyzeAll(root, src)
-    p.linkCallsToMethods(m, c)
-    return m
-}
-
-func (p *CSharpLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, c, _, _ := p.analyzeAll(root, src)
-    return c
-}
-
-func (p *CSharpLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, _, _, v := p.analyzeAll(root, src)
-    return v
-}
-
-func (p *CSharpLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-     m, _, c, _ := p.analyzeAll(rootNode, sourceCode)
-     return p.identifyGlobalCalls(rootNode, m, c, sourceCode)
 }

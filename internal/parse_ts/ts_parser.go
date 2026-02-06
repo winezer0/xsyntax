@@ -81,15 +81,15 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	}
 	defer tree.Close()
 	root := tree.RootNode()
-	deps := p.AnalyzeDependentInfos(root, content)
-	methods := p.AnalyzeMethodInfos(root, content, deps)
+	deps := p.analyzeDependentInfos(root, content)
+	methods := p.analyzeMethodInfos(root, content, deps)
 	langutils.RewriteMethodIDs(path, methods)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(root, content); globalCalls != nil {
+	if globalCalls := p.analyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
 	langutils.RewriteMethodIDs(path, methods)
-	classes := p.AnalyzeClassInfos(root, content, deps)
-	vars := p.AnalyzeVariableInfos(root, content, deps)
+	classes := p.analyzeClassInfos(root, content, deps)
+	vars := p.analyzeVariableInfos(root, content, deps)
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.TypeScript,
@@ -101,7 +101,7 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	return parsedInfo, nil
 }
 
-func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var methods []map[string]interface{}
 	var calls []map[string]interface{}
 
@@ -170,7 +170,7 @@ func (p *TypeScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src
 	return methods
 }
 
-func (p *TypeScriptLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -210,7 +210,7 @@ func (p *TypeScriptLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src 
 	return res
 }
 
-func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	if p.varQ == nil {
 		return nil
 	}
@@ -248,7 +248,7 @@ func (p *TypeScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, s
 	return res
 }
 
-func (p *TypeScriptLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -271,7 +271,8 @@ func (p *TypeScriptLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, 
 	return deps
 }
 
-func (p *TypeScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+// analyzeGlobalCodeCalls analyzes calls in global scope
+func (p *TypeScriptLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	var calls []map[string]interface{}
 	query := p.globalQ
 	cursor := treesitter.NewQueryCursor()

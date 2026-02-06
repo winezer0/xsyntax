@@ -27,7 +27,10 @@ namespace MyNamespace {
 }
 `)
 
-	p := NewCSharpLanguageParser()
+	p, err := NewCSharpLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := p.ParseContent("repro.cs", src)
 	if err != nil {
 		t.Fatalf("ParseContent failed: %v", err)

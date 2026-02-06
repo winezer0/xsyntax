@@ -30,7 +30,10 @@ public class MyClass extends BaseClass implements MyInterface {
 }
 `)
 
-	p := NewJavaLanguageParser()
+	p, err := NewJavaLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := p.ParseContent("MyClass.java", src)
 	if err != nil {
 		t.Fatalf("ParseFile failed: %v", err)

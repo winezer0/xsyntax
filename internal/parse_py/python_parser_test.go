@@ -11,7 +11,10 @@ class A:
 def helper():
   pass
 `)
-	p := NewPythonLanguageParser()
+	p, err := NewPythonLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("a.py", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

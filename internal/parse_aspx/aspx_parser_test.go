@@ -11,7 +11,10 @@ func TestASPXSyntaxParserBlocks(t *testing.T) {
 </body>
 </html>
 `)
-	p := NewASPXLanguageParser()
+	p, err := NewASPXLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("page.parse_aspx", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

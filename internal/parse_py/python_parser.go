@@ -85,15 +85,15 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	}
 	defer tree.Close()
 	root := tree.RootNode()
-	deps := p.AnalyzeDependentInfos(root, content)
-	methods := p.AnalyzeMethodInfos(root, content, deps)
+	deps := p.analyzeDependentInfos(root, content)
+	methods := p.analyzeMethodInfos(root, content, deps)
 	langutils.RewriteMethodIDs(path, methods)
-	if globalCalls := p.AnalyzeGlobalCodeCalls(root, content); globalCalls != nil {
+	if globalCalls := p.analyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
 	langutils.RewriteMethodIDs(path, methods)
-	classes := p.AnalyzeClassInfos(root, content, deps)
-	vars := p.AnalyzeVariableInfos(root, content, deps)
+	classes := p.analyzeClassInfos(root, content, deps)
+	vars := p.analyzeVariableInfos(root, content, deps)
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.Python,
@@ -105,7 +105,7 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	return parsedInfo, nil
 }
 
-func (p *PythonLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var methods []map[string]interface{}
 	var calls []map[string]interface{}
 
@@ -233,7 +233,7 @@ func (p *PythonLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []b
 	return methods
 }
 
-func (p *PythonLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -259,7 +259,7 @@ func (p *PythonLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []by
 	return res
 }
 
-func (p *PythonLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -357,7 +357,7 @@ func (p *PythonLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src [
 	return res
 }
 
-func (p *PythonLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+func (p *PythonLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -375,8 +375,8 @@ func (p *PythonLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src 
 	return deps
 }
 
-// AnalyzeGlobalCodeCalls 分析全局代码调用
-func (p *PythonLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+// analyzeGlobalCodeCalls 分析全局代码调用
+func (p *PythonLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	var calls []map[string]interface{}
 
 	query := p.globalQ

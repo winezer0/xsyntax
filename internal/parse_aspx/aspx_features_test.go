@@ -33,7 +33,10 @@ func TestASPXFeatures(t *testing.T) {
 </html>
 `)
 
-	p := NewASPXLanguageParser()
+	p, err := NewASPXLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	result, err := p.ParseContent("test.aspx", src)
 	if err != nil {
 		t.Fatalf("ParseContent failed: %v", err)

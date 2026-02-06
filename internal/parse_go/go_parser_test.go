@@ -10,7 +10,10 @@ type S struct{}
 func (S) M(x int) { fmt.Println(x) }
 func F() { M := func(){}; M() }
 `)
-	p := NewGoLanguageParser()
+	p, err := NewGoLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	r, err := p.ParseContent("test.go", src)
 	if err != nil {
 		t.Fatalf("parse err: %v", err)

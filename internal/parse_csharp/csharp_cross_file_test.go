@@ -16,12 +16,18 @@ namespace Demo { public class A { public void Helper() {} } }
 using Demo;
 namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); } } }
 `)
-	pa := NewCSharpLanguageParser()
+	pa, err := NewCSharpLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	ra, err := pa.ParseContent("A.cs", a)
 	if err != nil {
 		t.Fatalf("parse A err: %v", err)
 	}
-	pb := NewCSharpLanguageParser()
+	pb, err := NewCSharpLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	rb, err := pb.ParseContent("B.cs", b)
 	if err != nil {
 		t.Fatalf("parse B err: %v", err)

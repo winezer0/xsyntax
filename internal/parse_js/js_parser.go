@@ -49,7 +49,7 @@ func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	defer tree.Close()
 	root := tree.RootNode()
 
-	deps := p.AnalyzeDependentInfos(root, content)
+	deps := p.analyzeDependentInfos(root, content)
 	
 	// Analyze methods and calls together to ensure proper nesting
 	methods, calls := p.analyzeMethodsAndCalls(root, content)
@@ -65,11 +65,11 @@ func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*s
 
 	langutils.RewriteMethodIDs(path, methods)
 	
-	classes := p.AnalyzeClassInfos(root, content, deps)
+	classes := p.analyzeClassInfos(root, content, deps)
     // Link methods to classes
     p.linkMethodsToClasses(classes, methods)
 
-	vars := p.AnalyzeVariableInfos(root, content, deps)
+	vars := p.analyzeVariableInfos(root, content, deps)
 
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
@@ -281,15 +281,7 @@ func (p *JavaScriptLanguageParser) extractModifiers(node *treesitter.Node, src [
 // Implement required interface methods by delegating or using simplified logic 
 // (since we did the heavy lifting in ParseContent)
 
-func (p *JavaScriptLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    // This is called by ParseContent, but we overrode the logic in ParseContent.
-    // However, if called externally, we should provide the logic.
-    methods, calls := p.analyzeMethodsAndCalls(root, src)
-    p.linkCallsToMethods(methods, calls)
-    return methods
-}
-
-func (p *JavaScriptLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *JavaScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -347,7 +339,7 @@ func (p *JavaScriptLanguageParser) linkMethodsToClasses(classes []map[string]int
 }
 
 
-func (p *JavaScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *JavaScriptLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -394,7 +386,7 @@ func (p *JavaScriptLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, s
 	return res
 }
 
-func (p *JavaScriptLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+func (p *JavaScriptLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -410,21 +402,6 @@ func (p *JavaScriptLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, 
 	}
 	deps["imports"] = langutils.CleanImports(imports)
 	return deps
-}
-
-// AnalyzeGlobalCodeCalls 分析全局代码调用 (Keep for interface compliance, but logic is mostly handled in ParseContent)
-func (p *JavaScriptLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-    // We can just reuse our analyzeMethodsAndCalls + identifyGlobalCalls logic
-    // But since this method is exposed via interface, we should implement it fully if called standalone.
-    // However, ParseContent calls it *after* AnalyzeMethodInfos.
-    // In our new ParseContent, we already handle it. 
-    // If we return nil here, the old logic in ParseContent (if we hadn't changed it) would do nothing.
-    // But we changed ParseContent to call identifyGlobalCalls directly.
-    // So this method is mainly for external callers or interface compliance.
-    
-    // For now, let's implement a standalone version using the same logic for consistency
-    methods, calls := p.analyzeMethodsAndCalls(rootNode, sourceCode)
-    return p.identifyGlobalCalls(rootNode, methods, calls, sourceCode)
 }
 
 func (p *JavaScriptLanguageParser) isInsideFunctionOrClass(node *treesitter.Node) bool {

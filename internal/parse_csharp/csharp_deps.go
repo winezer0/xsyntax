@@ -6,8 +6,8 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// AnalyzeDependentInfos 分析依赖信息
-func (p *CSharpLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+// analyzeDependentInfos 分析依赖信息
+func (p *CSharpLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	deps := make(map[string]interface{})
 	var imports []string
 	var namespaces []string

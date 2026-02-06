@@ -74,7 +74,7 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 	rootNode := tree.RootNode()
 
 	// 分析依赖信息
-	dependentInfos := p.AnalyzeDependentInfos(rootNode, content)
+	dependentInfos := p.analyzeDependentInfos(rootNode, content)
 
 	// 统一分析方法、类、变量、调用
 	methods, classes, calls, vars := p.analyzeAll(rootNode, content, dependentInfos)
@@ -112,6 +112,33 @@ type tempCallInfo struct {
 	Data  map[string]interface{}
 	Start int
 	End   int
+}
+
+func (p *JavaLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+	dependentInfos := make(map[string]interface{})
+	var packages []string
+	var imports []string
+
+	cursor := treesitter.NewQueryCursor()
+	defer cursor.Close()
+	matches := cursor.Matches(p.query, root, src)
+
+	for match := matches.Next(); match != nil; match = matches.Next() {
+		for _, c := range match.Captures {
+			name := p.query.CaptureNames()[c.Index]
+			if name == "package.name" {
+				packages = append(packages, langutils.GetNodeText(&c.Node, src))
+			} else if name == "import.name" {
+				imports = append(imports, langutils.GetNodeText(&c.Node, src))
+			}
+		}
+	}
+
+	if len(packages) > 0 {
+		dependentInfos["packages"] = packages
+	}
+	dependentInfos["imports"] = langutils.CleanImports(imports)
+	return dependentInfos
 }
 
 func (p *JavaLanguageParser) analyzeAll(root *treesitter.Node, src []byte, deps map[string]interface{}) ([]map[string]interface{}, []map[string]interface{}, []tempCallInfo, []map[string]interface{}) {
@@ -446,66 +473,4 @@ func (p *JavaLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods 
 // Implement Interface methods by delegating to analyzeAll (or simplified)
 // Note: These methods are less efficient if called individually, but we reuse the logic.
 
-func (p *JavaLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    m, _, c, _ := p.analyzeAll(root, src, deps)
-    p.linkCallsToMethods(m, c)
-    return m
-}
-
-func (p *JavaLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, c, _, _ := p.analyzeAll(root, src, deps)
-    return c
-}
-
-func (p *JavaLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-    _, _, _, v := p.analyzeAll(root, src, deps)
-    return v
-}
-
-func (p *JavaLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, sourceCode []byte) map[string]interface{} {
-    // Keep original logic or reimplement. Original logic was fine.
-    // Copying it here to keep file self-contained or call helper.
-    // For now, I'll assume we can call the helper or just paste the logic.
-    // Since I'm overwriting the file, I must provide the implementation.
-    
-	dependentInfos := make(map[string]interface{})
-	var packages []string
-	var imports []string
-	var classes []string
-
-	cursor := treesitter.NewQueryCursor()
-	defer cursor.Close()
-	matches := cursor.Matches(p.query, root, sourceCode)
-	for match := matches.Next(); match != nil; match = matches.Next() {
-		for _, capture := range match.Captures {
-			cname := p.query.CaptureNames()[capture.Index]
-			n := capture.Node
-			if cname == "package.def" {
-				if nameNode := langutils.GetChildByFieldName(&n, "name"); nameNode != nil {
-					packages = append(packages, langutils.GetNodeText(nameNode, sourceCode))
-				}
-			} else if cname == "import.def" {
-				if nameNode := langutils.GetChildByFieldName(&n, "name"); nameNode != nil {
-					imports = append(imports, langutils.GetNodeText(nameNode, sourceCode))
-				}
-			} else if cname == "class.name" || cname == "interface.name" || cname == "enum.name" {
-				classes = append(classes, langutils.GetNodeText(&n, sourceCode))
-			}
-		}
-	}
-	dependentInfos["packages"] = packages
-	// fallback if imports not captured by current grammar variant (simplified)
-	if len(imports) == 0 {
-		imports = analyzeJavaImports(p.language, root, sourceCode)
-	}
-	dependentInfos["imports"] = langutils.CleanImports(imports)
-	dependentInfos["classes"] = classes
-	return dependentInfos
-}
-
 // AnalyzeGlobalCodeCalls - Interface method.
-// We handle this in ParseContent now, but for interface compliance:
-func (p *JavaLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
-    m, _, c, _ := p.analyzeAll(rootNode, sourceCode, nil)
-    return p.identifyGlobalCalls(rootNode, m, c, sourceCode)
-}

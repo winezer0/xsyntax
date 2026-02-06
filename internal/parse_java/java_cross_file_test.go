@@ -26,13 +26,19 @@ public class B {
 }
 `)
 
-	pa := NewJavaLanguageParser()
+	pa, err := NewJavaLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	ra, err := pa.ParseContent("A.java", a)
 	if err != nil {
 		t.Fatalf("parse A err: %v", err)
 	}
 
-	pb := NewJavaLanguageParser()
+	pb, err := NewJavaLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 	rb, err := pb.ParseContent("B.java", b)
 	if err != nil {
 		t.Fatalf("parse B err: %v", err)

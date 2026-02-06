@@ -37,7 +37,10 @@ class UserManager {
 	}
 
 	// 初始化解析器
-	p := NewPHPLanguageParser()
+	p, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
 
 	// 解析代码
 	parser := treesitter.NewParser()
@@ -46,7 +49,12 @@ class UserManager {
 	rootNode := tree.RootNode()
 
 	// 分析方法信息
-	methodInfos := p.AnalyzeMethodInfos(rootNode, src, nil)
+	// Note: AnalyzeMethodInfos is now private analyzeMethodInfos, but we are in the same package.
+	// But since we are testing, we should check if we can access it.
+	// We are in package parse_php, so we can access analyzeMethodInfos.
+	// Wait, the test uses p.AnalyzeMethodInfos (Exported).
+	// If I renamed it to analyzeMethodInfos, I must update this call.
+	methodInfos := p.analyzeMethodInfos(rootNode, src, nil)
 
 	// 验证结果
 	if len(methodInfos) != 3 {

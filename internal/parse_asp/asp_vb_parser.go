@@ -24,7 +24,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 	s := string(content)
 	
 	// 1. Extract Dependencies (Includes)
-	deps := p.AnalyzeDependentInfos(nil, content)
+	deps := p.analyzeDependentInfos(nil, content)
 	deps["language"] = "VBScript"
 
 	// 2. Extract Methods (Functions & Subs) with proper scope tracking
@@ -100,7 +100,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 	return parsedInfo, nil
 }
 
-func (p *ASPVBLanguageParser) AnalyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
+func (p *ASPVBLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	info := map[string]interface{}{}
 	s := string(src)
 	
@@ -206,19 +206,15 @@ func isVBKeyword(name string) bool {
 	return keywords[name]
 }
 
-func (p *ASPVBLanguageParser) AnalyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *ASPVBLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
 
-func (p *ASPVBLanguageParser) AnalyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *ASPVBLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
 
-func (p *ASPVBLanguageParser) AnalyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-
-func (p *ASPVBLanguageParser) AnalyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+func (p *ASPVBLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
 	return nil
 }
 
