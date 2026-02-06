@@ -5,6 +5,50 @@ import (
 	"strings"
 )
 
+var builtinRegistry = map[symodels.LangType]map[string]bool{
+	symodels.Go: {
+		"len":     true, "make": true, "append": true, "cap": true, "copy": true,
+		"delete":  true, "complex": true, "real": true, "imag": true, "close": true,
+		"panic":   true, "recover": true, "new": true, "string": true, "int": true, "int64": true,
+	},
+	symodels.Python: {
+		"print": true, "len": true, "range": true, "str": true, "int": true, "list": true,
+	},
+}
+
+func SetBuiltinCalls(lang symodels.LangType, names []string) {
+	m := make(map[string]bool, len(names))
+	for _, n := range names {
+		nn := strings.TrimSpace(n)
+		if nn != "" {
+			m[nn] = true
+		}
+	}
+	builtinRegistry[lang] = m
+}
+
+func AppendBuiltinCalls(lang symodels.LangType, names []string) {
+	m, ok := builtinRegistry[lang]
+	if !ok {
+		m = make(map[string]bool, len(names))
+	}
+	for _, n := range names {
+		nn := strings.TrimSpace(n)
+		if nn != "" {
+			m[nn] = true
+		}
+	}
+	builtinRegistry[lang] = m
+}
+
+func IsBuiltin(lang symodels.LangType, funcName string) bool {
+	m := builtinRegistry[lang]
+	if m == nil {
+		return false
+	}
+	return m[funcName]
+}
+
 // NormalizeCallName 对多语言的函数完整调用名进行标准化解析与分类
 // full: 完整的函数调用名字符串（如"obj.func"、"len"、"pkg.Method"）
 // lang: 函数调用对应的编程语言类型，由symodels.LangType指定
@@ -27,13 +71,10 @@ func NormalizeCallName(full string, lang symodels.LangType) (receiver string, fu
 	} else {
 		funcName = s
 	}
-	// builtin lists (minimal heuristics)
-	builtinGo := map[string]bool{"len": true, "make": true, "append": true, "cap": true, "copy": true, "delete": true, "complex": true, "real": true, "imag": true, "close": true, "panic": true, "recover": true, "new": true, "string": true, "int": true, "int64": true}
-	builtinPy := map[string]bool{"print": true, "len": true, "range": true, "str": true, "int": true, "list": true}
 	// classify
 	switch lang {
 	case symodels.Go:
-		if builtinGo[funcName] {
+		if IsBuiltin(lang, funcName) {
 			kind = string(symodels.CallKindBuiltin)
 		} else if receiver != "" {
 			kind = string(symodels.CallKindExternal)
@@ -41,7 +82,7 @@ func NormalizeCallName(full string, lang symodels.LangType) (receiver string, fu
 			kind = string(symodels.CallKindLocal)
 		}
 	case symodels.Python:
-		if builtinPy[funcName] {
+		if IsBuiltin(lang, funcName) {
 			kind = string(symodels.CallKindBuiltin)
 		} else if receiver != "" {
 			kind = string(symodels.CallKindExternal)
@@ -49,13 +90,17 @@ func NormalizeCallName(full string, lang symodels.LangType) (receiver string, fu
 			kind = string(symodels.CallKindLocal)
 		}
 	case symodels.JavaScript, symodels.TypeScript, symodels.Java, symodels.CSharp, symodels.PHP:
-		if receiver != "" {
+		if IsBuiltin(lang, funcName) {
+			kind = string(symodels.CallKindBuiltin)
+		} else if receiver != "" {
 			kind = string(symodels.CallKindExternal)
 		} else {
 			kind = string(symodels.CallKindLocal)
 		}
 	default:
-		if receiver != "" {
+		if IsBuiltin(lang, funcName) {
+			kind = string(symodels.CallKindBuiltin)
+		} else if receiver != "" {
 			kind = string(symodels.CallKindExternal)
 		} else {
 			kind = string(symodels.CallKindLocal)

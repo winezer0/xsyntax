@@ -30,47 +30,48 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 	defer os.Remove(testFileName)
 
 	// 2. 构造数据结构
-	targetID := "method_target_id"
-	callerID := "method_caller_id"
-	helperID := "method_helper_id"
+	targetID := buildStableMethodID(testFileName, "target", 5)
+	callerID := buildStableMethodID(testFileName, "caller", 2)
+	helperID := buildStableMethodID(testFileName, "helper", 10)
 
-	targetMethod := map[string]interface{}{
-		string(symodels.MethodUniqID): targetID,
-		string(symodels.MethodName):   "target",
-		string(symodels.MethodFile):   testFileName,
-		string(symodels.MethodStart):  5,
-		string(symodels.MethodEnd):    8,
-		string(symodels.MethodCalledMethods): []map[string]interface{}{
-			{string(symodels.MethodName): "helper"},
+	targetMethod := symodels.MethodInfo{
+		UniqId: targetID,
+		Name:   "target",
+		File:   testFileName,
+		Start:  5,
+		End:    8,
+		CalledMethods: []symodels.CalleeInfo{
+			{Name: "helper"},
 		},
 	}
 
-	callerMethod := map[string]interface{}{
-		string(symodels.MethodUniqID): callerID,
-		string(symodels.MethodName):   "caller",
-		string(symodels.MethodFile):   testFileName,
-		string(symodels.MethodStart):  2,
-		string(symodels.MethodEnd):    4,
-		string(symodels.MethodCalledMethods): []map[string]interface{}{
-			{string(symodels.MethodName): "target"},
+	callerMethod := symodels.MethodInfo{
+		UniqId: callerID,
+		Name:   "caller",
+		File:   testFileName,
+		Start:  2,
+		End:    4,
+		CalledMethods: []symodels.CalleeInfo{
+			{Name: "target"},
 		},
 	}
 
-	helperMethod := map[string]interface{}{
-		string(symodels.MethodUniqID): helperID,
-		string(symodels.MethodName):   "helper",
-		string(symodels.MethodFile):   testFileName,
-		string(symodels.MethodStart):  10,
-		string(symodels.MethodEnd):    12,
+	helperMethod := symodels.MethodInfo{
+		UniqId: helperID,
+		Name:   "helper",
+		File:   testFileName,
+		Start:  10,
+		End:    12,
 	}
 
 	parsedInfos := map[string]*symodels.ParsedInfo{
 		testFileName: {
-			ClassInfos: []map[string]interface{}{
+			File: testFileName,
+			ClassInfos: []symodels.ClassInfo{
 				{
-					string(symodels.ClassName):    "TestFinder",
-					string(symodels.ClassMethods): []map[string]interface{}{callerMethod, targetMethod, helperMethod},
-					string(symodels.ClassUniqID):  "class_test_id",
+					UniqID:  "class_test_id",
+					Name:    "TestFinder",
+					Methods: []symodels.MethodInfo{callerMethod, targetMethod, helperMethod},
 				},
 			},
 		},
@@ -83,15 +84,14 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 	// 4. 测试 FindMethodByLine (单独测试)
 	t.Run("FindMethodByLine", func(t *testing.T) {
 		info, id := mr.FindMethodByLine(testFileName, 6)
-		if info == nil {
+		if info.UniqId == "" {
 			t.Fatal("FindMethodByLine failed to find target method")
 		}
 		if id != targetID {
 			t.Errorf("Expected ID %s, got %s", targetID, id)
 		}
-		name, _ := info[string(symodels.MethodName)].(string)
-		if name != "target" {
-			t.Errorf("Expected name 'target', got '%s'", name)
+		if info.Name != "target" {
+			t.Errorf("Expected name 'target', got '%s'", info.Name)
 		}
 	})
 

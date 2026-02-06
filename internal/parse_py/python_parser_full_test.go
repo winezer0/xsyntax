@@ -1,10 +1,6 @@
 package parse_py
 
-import (
-	"testing"
-
-	"github.com/winezer0/xsyntax/symodels"
-)
+import "testing"
 
 func TestPythonParserFull(t *testing.T) {
 	src := []byte(`
@@ -44,7 +40,7 @@ typed_global: str = "typed"
 	classes := r.ClassInfos
 	foundClass := false
 	for _, c := range classes {
-		name := c[string(symodels.ClassName)].(string)
+		name := c.Name
 		if name == "MyClass" {
 			foundClass = true
 		}
@@ -59,58 +55,44 @@ typed_global: str = "typed"
 	foundGlobalFunc := false
 
 	for _, m := range methods {
-		name := m[string(symodels.MethodName)].(string)
+		name := m.Name
 		if name == "my_method" {
 			foundMethod = true
-			ret := m[string(symodels.MethodReturns)]
-			if ret != "bool" {
-				t.Errorf("my_method return type expected 'bool', got '%v'", ret)
+			if len(m.Returns) == 0 || m.Returns[0].Type != "bool" {
+				t.Errorf("my_method return type expected 'bool', got '%v'", m.Returns)
 			}
 			// Check calls
-			callsRaw := m[string(symodels.MethodCalledMethods)]
-			if callsRaw != nil {
-				calls := callsRaw.([]map[string]interface{})
-				foundPrint := false
-				foundInternal := false
-				for _, call := range calls {
-					cname := call[string(symodels.CallName)].(string)
-					if cname == "print" {
-						foundPrint = true
-					} else if cname == "self.internal_call" {
-						foundInternal = true
-					}
+			foundPrint := false
+			foundInternal := false
+			for _, call := range m.CalledMethods {
+				cname := call.Name
+				if cname == "print" {
+					foundPrint = true
+				} else if cname == "self.internal_call" {
+					foundInternal = true
 				}
-				if !foundPrint {
-					t.Errorf("print call not found in my_method")
-				}
-				if !foundInternal {
-					t.Errorf("self.internal_call not found in my_method")
-				}
-			} else {
-				t.Errorf("no calls found in my_method")
+			}
+			if !foundPrint {
+				t.Errorf("print call not found in my_method")
+			}
+			if !foundInternal {
+				t.Errorf("self.internal_call not found in my_method")
 			}
 		} else if name == "global_func" {
 			foundGlobalFunc = true
-			ret := m[string(symodels.MethodReturns)]
-			if ret != "None" {
-				t.Errorf("global_func return type expected 'None', got '%v'", ret)
+			if len(m.Returns) == 0 || m.Returns[0].Type != "None" {
+				t.Errorf("global_func return type expected 'None', got '%v'", m.Returns)
 			}
 			// Check calls
-			callsRaw := m[string(symodels.MethodCalledMethods)]
-			if callsRaw != nil {
-				calls := callsRaw.([]map[string]interface{})
-				foundGlobalCall := false
-				for _, call := range calls {
-					if call[string(symodels.CallName)] == "global_call" {
-						foundGlobalCall = true
-						break
-					}
+			foundGlobalCall := false
+			for _, call := range m.CalledMethods {
+				if call.Name == "global_call" {
+					foundGlobalCall = true
+					break
 				}
-				if !foundGlobalCall {
-					t.Errorf("global_call not found in global_func")
-				}
-			} else {
-				t.Errorf("no calls found in global_func")
+			}
+			if !foundGlobalCall {
+				t.Errorf("global_call not found in global_func")
 			}
 		}
 	}
@@ -126,19 +108,86 @@ typed_global: str = "typed"
 	vars := r.VariableInfos
 	foundGlobalVar := false
 	foundTypedGlobal := false
+	foundTypedVar := false
 
 	for _, v := range vars {
-		name := v[string(symodels.VarName)].(string)
+		name := v.Name
 		if name == "global_var" {
 			foundGlobalVar = true
 		} else if name == "typed_global" {
 			foundTypedGlobal = true
+		} else if name == "self.typed_var" {
+			foundTypedVar = true
 		}
 	}
 	if !foundGlobalVar {
 		t.Errorf("global_var not found")
 	}
 	if !foundTypedGlobal {
-		t.Logf("typed_global not found (expected with current parser)")
+		t.Errorf("typed_global not found")
+	}
+	if !foundTypedVar {
+		t.Errorf("self.typed_var not found")
+	}
+}
+
+func TestPythonClassMethodsLinked(t *testing.T) {
+	src := []byte(`
+class User:
+    def __init__(self):
+        self.name = "x"
+
+    def say_hello(self):
+        print("hi")
+`)
+	p, err := NewPythonLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
+	r, err := p.ParseContent("test2.py", src)
+	if err != nil {
+		t.Fatalf("parse err: %v", err)
+	}
+	if len(r.ClassInfos) == 0 {
+		t.Fatalf("no classes parsed")
+	}
+	classFound := false
+	methodInClass := false
+	for _, c := range r.ClassInfos {
+		if c.Name == "User" {
+			classFound = true
+			if len(c.Methods) == 0 {
+				t.Fatalf("User methods empty")
+			}
+			for _, m := range c.Methods {
+				if m.Name == "say_hello" {
+					methodInClass = true
+					if m.Class != "User" {
+						t.Fatalf("method class mismatch: %v", m.Class)
+					}
+					if m.FullName != "User.say_hello" {
+						t.Fatalf("method fullname mismatch: %v", m.FullName)
+					}
+				}
+			}
+		}
+	}
+	if !classFound {
+		t.Fatalf("User class not found")
+	}
+	if !methodInClass {
+		t.Fatalf("say_hello not linked to class")
+	}
+	methodClassSet := false
+	for _, m := range r.MethodInfos {
+		if m.Name == "say_hello" {
+			methodClassSet = true
+			if m.Class != "User" {
+				t.Fatalf("methodInfos class mismatch: %v", m.Class)
+			}
+		}
+	}
+	if !methodClassSet {
+		t.Fatalf("say_hello not found in methodInfos")
 	}
 }

@@ -44,7 +44,7 @@ func TestParseJavaScriptFiles(t *testing.T) {
 			"multiply": false, // Arrow function assigned to variable often parsed as function
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -71,7 +71,7 @@ func TestParseJavaScriptFiles(t *testing.T) {
 			"Car": false,
 		}
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+		name := c.Name
 			if _, ok := expectedClasses[name]; ok {
 				expectedClasses[name] = true
 			}
@@ -87,7 +87,7 @@ func TestParseJavaScriptFiles(t *testing.T) {
 			"drive":       false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

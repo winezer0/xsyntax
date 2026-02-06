@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langparser"
+	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/parse_asp"
 	"github.com/winezer0/xsyntax/internal/parse_aspx"
 	"github.com/winezer0/xsyntax/internal/parse_csharp"
@@ -15,11 +16,11 @@ import (
 	"github.com/winezer0/xsyntax/internal/parse_ts"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/cacher"
-	"github.com/winezer0/xutils/hashutils"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
 	"github.com/winezer0/xutils/utils"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -38,10 +39,6 @@ type LangsParser struct {
 func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 	if config == nil || config.ProjectPath == "" {
 		return nil, fmt.Errorf("parser config is nil")
-	}
-
-	if len(config.CacheFile) == 0 {
-		config.CacheFile = utils.GenProjectFileName(config.ProjectName, config.ProjectPath, "xsyntax", "cache")
 	}
 
 	// 创建多语言解析器
@@ -258,10 +255,20 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 // 读取文件内容，并委托给特定的语言解析器。
 // 最后，它将新的解析结果更新到缓存中。
 func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
+	path = utils.NormalizeFilepath(path)
+
 	// 先从缓存获取文件结果
-	taskUniq := hashutils.GetStrHash(fmt.Sprintf("%s", path))
+	taskUniq := langutils.GetPathHash(path)
 	var cachedResult symodels.ParsedInfo
 	if exists := p.cacheManager.GetAs(taskUniq, &cachedResult); exists {
+		if cachedResult.File == "" {
+			cachedResult.File = path
+		} else {
+			cachedResult.File = utils.NormalizeFilepath(cachedResult.File)
+		}
+		fillParsedInfoFileFields(&cachedResult, path)
+		fillParsedInfoPkgFields(&cachedResult, p.parserConfig.ProjectPath)
+		ensureDependInfos(&cachedResult)
 		return &cachedResult, nil
 	}
 
@@ -296,10 +303,101 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 		logging.Warnf("file %s type %s != %s", path, parsedInfo.Lang, langType)
 	}
 
+	fillParsedInfoFileFields(parsedInfo, path)
+	fillParsedInfoPkgFields(parsedInfo, p.parserConfig.ProjectPath)
+	ensureDependInfos(parsedInfo)
+
 	// 更新结果到缓存中去 允许缓存空结果
 	if parsedInfo != nil {
 		p.cacheManager.Set(taskUniq, parsedInfo)
 	}
 
 	return parsedInfo, nil
+}
+
+func fillParsedInfoFileFields(parsedInfo *symodels.ParsedInfo, normalizedPath string) {
+	if parsedInfo == nil || normalizedPath == "" {
+		return
+	}
+	if parsedInfo.File == "" {
+		parsedInfo.File = normalizedPath
+	}
+	for i := range parsedInfo.MethodInfos {
+		if parsedInfo.MethodInfos[i].File == "" {
+			parsedInfo.MethodInfos[i].File = normalizedPath
+		}
+	}
+	for i := range parsedInfo.ClassInfos {
+		if parsedInfo.ClassInfos[i].File == "" {
+			parsedInfo.ClassInfos[i].File = normalizedPath
+		}
+		for j := range parsedInfo.ClassInfos[i].Methods {
+			if parsedInfo.ClassInfos[i].Methods[j].File == "" {
+				parsedInfo.ClassInfos[i].Methods[j].File = normalizedPath
+			}
+		}
+	}
+}
+
+func fillParsedInfoPkgFields(parsedInfo *symodels.ParsedInfo, projectPath string) {
+	if parsedInfo == nil || projectPath == "" || parsedInfo.File == "" {
+		return
+	}
+	normalizedProject := utils.NormalizeFilepath(projectPath)
+	if normalizedProject == "" {
+		return
+	}
+	normalizedFile := utils.NormalizeFilepath(parsedInfo.File)
+	if normalizedFile == "" {
+		return
+	}
+	rel, err := filepath.Rel(normalizedProject, normalizedFile)
+	if err != nil {
+		return
+	}
+	rel = filepath.ToSlash(rel)
+	if rel == "" || strings.HasPrefix(rel, "..") {
+		return
+	}
+	switch parsedInfo.Lang {
+	case symodels.Python:
+		modulePath := strings.TrimSuffix(rel, filepath.Ext(rel))
+		modulePath = strings.TrimPrefix(modulePath, "./")
+		if strings.HasSuffix(modulePath, "/__init__") {
+			modulePath = strings.TrimSuffix(modulePath, "/__init__")
+		}
+		modulePath = strings.Trim(modulePath, "/")
+		if modulePath == "" {
+			return
+		}
+		modulePath = strings.ReplaceAll(modulePath, "/", ".")
+		for i := range parsedInfo.ClassInfos {
+			parsedInfo.ClassInfos[i].Pkg = modulePath
+		}
+	case symodels.Go:
+		pkgName := ""
+		for _, dep := range parsedInfo.DependInfos {
+			if dep.Type == "package" && dep.Identifier != "" {
+				pkgName = dep.Identifier
+				break
+			}
+		}
+		if pkgName == "" {
+			return
+		}
+		for i := range parsedInfo.ClassInfos {
+			if parsedInfo.ClassInfos[i].Pkg == "" {
+				parsedInfo.ClassInfos[i].Pkg = pkgName
+			}
+		}
+	}
+}
+
+func ensureDependInfos(parsedInfo *symodels.ParsedInfo) {
+	if parsedInfo == nil {
+		return
+	}
+	if parsedInfo.DependInfos == nil {
+		parsedInfo.DependInfos = []symodels.DependentInfo{}
+	}
 }

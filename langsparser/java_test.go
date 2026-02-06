@@ -41,9 +41,15 @@ func TestParseJavaFiles(t *testing.T) {
 
 		foundClass := false
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+			name := c.Name
 			if name == "Test1" {
 				foundClass = true
+				if c.FullName != "Test1" {
+					t.Errorf("Expected class full name Test1, got %s", c.FullName)
+				}
+				if c.Pkg != "" {
+					t.Errorf("Expected class pkg empty, got %s", c.Pkg)
+				}
 				break
 			}
 		}
@@ -57,7 +63,7 @@ func TestParseJavaFiles(t *testing.T) {
 			"getCount":  false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -85,9 +91,15 @@ func TestParseJavaFiles(t *testing.T) {
 			"Dog":    false,
 		}
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+			name := c.Name
 			if _, ok := expectedClasses[name]; ok {
 				expectedClasses[name] = true
+				if c.FullName != name {
+					t.Errorf("Expected class full name %s, got %s", name, c.FullName)
+				}
+				if c.Pkg != "" {
+					t.Errorf("Expected class pkg empty, got %s", c.Pkg)
+				}
 			}
 		}
 		for name, found := range expectedClasses {
@@ -100,7 +112,7 @@ func TestParseJavaFiles(t *testing.T) {
 			"makeSound": false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

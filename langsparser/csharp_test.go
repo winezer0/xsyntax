@@ -48,8 +48,8 @@ func TestParseCSharpFiles(t *testing.T) {
 			t.Errorf("Expected 1 class, got %d", len(res.ClassInfos))
 		} else {
 			cls := res.ClassInfos[0]
-			if name, _ := cls[string(symodels.ClassName)].(string); name != "Calculator" {
-				t.Errorf("Expected class Calculator, got %s", name)
+		if cls.Name != "Calculator" {
+			t.Errorf("Expected class Calculator, got %s", cls.Name)
 			}
 		}
 
@@ -61,8 +61,8 @@ func TestParseCSharpFiles(t *testing.T) {
 
 		t.Logf("Found methods in test1.cs:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+		name := m.Name
+		t.Logf(" - %s (Line %v)", name, m.Start)
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -94,7 +94,7 @@ func TestParseCSharpFiles(t *testing.T) {
 			"Greeter":  false,
 		}
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+		name := c.Name
 			if _, ok := expectedClasses[name]; ok {
 				expectedClasses[name] = true
 			}
@@ -114,8 +114,8 @@ func TestParseCSharpFiles(t *testing.T) {
 
 		t.Logf("Found methods in test2.cs:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+		name := m.Name
+		t.Logf(" - %s (Line %v)", name, m.Start)
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -130,9 +130,7 @@ func TestParseCSharpFiles(t *testing.T) {
 		// Check property: Greeting
 		foundProp := false
 		for _, v := range res.VariableInfos {
-			name, _ := v[string(symodels.VarName)].(string)
-			cat, _ := v[string(symodels.VarCategory)].(string)
-			if name == "Greeting" && cat == string(symodels.VarCategoryProperty) {
+		if v.Name == "Greeting" && v.FullText == string(symodels.VarCategoryProperty) {
 				foundProp = true
 				break
 			}

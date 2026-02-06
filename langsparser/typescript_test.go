@@ -43,7 +43,7 @@ func TestParseTypeScriptFiles(t *testing.T) {
 			"greeter": false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -72,7 +72,7 @@ func TestParseTypeScriptFiles(t *testing.T) {
 			"Square": false,
 		}
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+		name := c.Name
 			if _, ok := expectedClasses[name]; ok {
 				expectedClasses[name] = true
 			}
@@ -92,7 +92,7 @@ func TestParseTypeScriptFiles(t *testing.T) {
 			"constructor": false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

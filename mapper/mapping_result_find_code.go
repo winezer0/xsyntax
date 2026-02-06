@@ -1,7 +1,6 @@
 package mapper
 
 import (
-	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/utils"
 )
@@ -17,17 +16,13 @@ func (mr *MappingResult) FindMethodCodeCalleeCallerInfo(file string, line int) (
 	// 复用 mapping_result_method_finder.go 中的查找逻辑
 	targetMethodInfo, targetMethodID := mr.FindMethodByLine(file, line)
 
-	if targetMethodInfo == nil {
+	if targetMethodInfo.UniqId == "" {
 		logging.Debugf("FindCodeByParsedInfo: Target method not found for file=%s line=%d", file, line)
 		return "", nil, nil
 	}
 
 	// 2. 获取目标方法代码
-	targetFile, _ := targetMethodInfo[string(symodels.MethodFile)].(string)
-	targetStart, _ := targetMethodInfo[string(symodels.MethodStart)].(int)
-	targetEnd, _ := targetMethodInfo[string(symodels.MethodEnd)].(int)
-
-	targetCode := utils.ReadFileByRange(targetFile, targetStart, targetEnd)
+	targetCode := utils.ReadFileByRange(targetMethodInfo.File, targetMethodInfo.Start, targetMethodInfo.End)
 
 	// 3. 获取 Callee 代码 (被调用者)
 	var calleeCodes []string

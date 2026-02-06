@@ -29,13 +29,9 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 	// Check global method
 	found := false
 	for _, m := range res.MethodInfos {
-		if name, ok := m[string(symodels.MethodName)].(string); ok && name == symodels.GlobalCodeName {
+		if m.Name == symodels.GlobalCodeName {
 			found = true
-			called, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-			if !ok {
-				t.Error("called_methods not found or invalid type")
-				return
-			}
+			called := m.CalledMethods
 
 			// We expect foo(), Bar, method
 			// Check count roughly or names
@@ -48,7 +44,7 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 			for _, exp := range expected {
 				foundCall := false
 				for _, call := range called {
-					if cname, ok := call[string(symodels.CallName)].(string); ok && strings.Contains(cname, exp) {
+					if strings.Contains(call.Name, exp) {
 						foundCall = true
 						break
 					}
@@ -63,9 +59,7 @@ func TestAnalyzeGlobalCodeCalls(t *testing.T) {
 	if !found {
 		var names []string
 		for _, m := range res.MethodInfos {
-			if n, ok := m[string(symodels.MethodName)].(string); ok {
-				names = append(names, n)
-			}
+			names = append(names, m.Name)
 		}
 		t.Errorf("GLOBAL_CODE method info not found. Found methods: %v", names)
 	}

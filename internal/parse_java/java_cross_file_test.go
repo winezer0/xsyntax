@@ -60,13 +60,11 @@ public class B {
 	// 验证B.doSomething包含调用
 	foundCall := false
 	for _, m := range rb.MethodInfos {
-		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "doSomething" {
-			if calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{}); ok {
-				for _, c := range calls {
-					if c[string(symodels.CallName)] == "helperMethod" {
-						foundCall = true
-						break
-					}
+		if m.Name == "doSomething" {
+			for _, c := range m.CalledMethods {
+				if c.FuncName == "helperMethod" {
+					foundCall = true
+					break
 				}
 			}
 		}

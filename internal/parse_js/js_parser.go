@@ -5,9 +5,9 @@ import (
 
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesitterjs "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 type JavaScriptLanguageParser struct {
@@ -40,12 +40,13 @@ func (p *JavaScriptLanguageParser) GetFileExtensions() []string {
 }
 
 func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
+	normalizedPath := utils.NormalizeFilepath(path)
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse: %s", path)
+		return nil, fmt.Errorf("failed to parse: %s", normalizedPath)
 	}
 	defer tree.Close()
 	root := tree.RootNode()
@@ -53,27 +54,25 @@ func (p *JavaScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	deps := p.analyzeDependentInfos(root, content)
 
 	// Analyze methods and calls together to ensure proper nesting
-	methods, calls := p.analyzeMethodsAndCalls(root, content)
+	methods, calls := p.analyzeMethodsAndCalls(root, content, path)
 
 	// Link calls to methods
-	p.linkCallsToMethods(methods, calls)
+	linkCallsToMethods(methods, calls)
 
 	// Identify global calls (calls not inside any method)
-	globalCalls := p.identifyGlobalCalls(root, methods, calls, content)
+	globalCalls := identifyGlobalCalls(root, methods, calls)
 	if globalCalls != nil {
-		methods = append(methods, globalCalls)
+		methods = append(methods, *globalCalls)
 	}
 
-	langutils.RewriteMethodIDs(path, methods)
-
-	classes := p.analyzeClassInfos(root, content)
+	classes := p.analyzeClassInfos(root, content, path)
 	// Link methods to classes
-	p.linkMethodsToClasses(classes, methods)
+	linkMethodsToClasses(classes, methods)
 
 	vars := p.analyzeVariableInfos(root, content)
 
 	parsedInfo := &symodels.ParsedInfo{
-		File:          path,
+		File:          normalizedPath,
 		Lang:          symodels.JavaScript,
 		MethodInfos:   methods,
 		ClassInfos:    classes,

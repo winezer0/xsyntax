@@ -3,8 +3,6 @@ package parse_csharp
 import (
 	"strings"
 	"testing"
-
-	"github.com/winezer0/xsyntax/symodels"
 )
 
 // TestCSharpCrossFileReferences 跨文件引用测试
@@ -35,7 +33,7 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 	// 验证Helper已解析（若未解析则跳过该测试以兼容不同grammar版本）
 	hasHelper := false
 	for _, m := range ra.MethodInfos {
-		if m[string(symodels.MethodName)] == "Helper" {
+		if m.Name == "Helper" {
 			hasHelper = true
 		}
 	}
@@ -44,12 +42,10 @@ namespace Demo { public class B { public void Do(){ var a=new A(); a.Helper(); }
 	}
 	found := false
 	for _, m := range rb.MethodInfos {
-		if m[string(symodels.MethodName)] == "Do" {
-			if calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{}); ok {
-				for _, c := range calls {
-					if s, ok := c["name"].(string); ok && (s == "Helper" || strings.Contains(s, "Helper")) {
-						found = true
-					}
+		if m.Name == "Do" {
+			for _, c := range m.CalledMethods {
+				if c.Name == "Helper" || strings.Contains(c.Name, "Helper") {
+					found = true
 				}
 			}
 		}

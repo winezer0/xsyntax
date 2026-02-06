@@ -52,16 +52,19 @@ val = Calculate(10, 20)
 	}
 
 	// 1. Verify Includes
-	if deps, ok := result.DependInfos[string(symodels.DepsIncludes)].([]string); !ok || len(deps) == 0 {
+	if len(result.DependInfos) == 0 {
 		t.Errorf("Expected includes to be captured")
 	} else {
 		foundHeader := false
 		foundConn := false
-		for _, dep := range deps {
-			if dep == "header.asp" {
+		for _, dep := range result.DependInfos {
+			if dep.Type != "include" {
+				continue
+			}
+			if dep.Identifier == "header.asp" {
 				foundHeader = true
 			}
-			if dep == "/includes/conn.inc" {
+			if dep.Identifier == "/includes/conn.inc" {
 				foundConn = true
 			}
 		}
@@ -77,16 +80,15 @@ val = Calculate(10, 20)
 	foundCalc := false
 	foundLog := false
 	for _, m := range result.MethodInfos {
-		if m[string(symodels.MethodName)] == "Calculate" {
+		if m.Name == "Calculate" {
 			foundCalc = true
-			if m[string(symodels.MethodType)] != "function" {
+			if m.MethodType != "function" {
 				t.Errorf("Expected Calculate to be function")
 			}
 			// Verify calls inside Calculate
-			calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			foundInnerLog := false
-			for _, c := range calls {
-				if c[string(symodels.MethodName)] == "Log" {
+			for _, c := range m.CalledMethods {
+				if c.Name == "Log" {
 					foundInnerLog = true
 					break
 				}
@@ -95,10 +97,26 @@ val = Calculate(10, 20)
 				t.Errorf("Calculate should call Log")
 			}
 		}
-		if m[string(symodels.MethodName)] == "Log" {
+		if m.Name == "Log" {
 			foundLog = true
-			if m[string(symodels.MethodType)] != "sub" {
+			if m.MethodType != "sub" {
 				t.Errorf("Expected Log to be sub")
+			}
+			writeCount := 0
+			selfCall := false
+			for _, c := range m.CalledMethods {
+				if c.Name == "Log" {
+					selfCall = true
+				}
+				if c.Name == "Write" && c.Receiver == "Response" {
+					writeCount++
+				}
+			}
+			if selfCall {
+				t.Errorf("Log should not call itself")
+			}
+			if writeCount != 1 {
+				t.Errorf("Expected Response.Write to be called once in Log, got %d", writeCount)
 			}
 		}
 	}
@@ -113,12 +131,11 @@ val = Calculate(10, 20)
 	// We expect a GLOBAL_CODE method now
 	foundGlobal := false
 	for _, m := range result.MethodInfos {
-		if m[string(symodels.MethodName)] == symodels.GlobalCodeName {
+		if m.Name == symodels.GlobalCodeName {
 			foundGlobal = true
-			calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			foundLogStart := false
-			for _, c := range calls {
-				if c[string(symodels.CallName)] == "Log" {
+			for _, c := range m.CalledMethods {
+				if c.Name == "Log" {
 					foundLogStart = true
 					break
 				}
@@ -139,7 +156,7 @@ val = Calculate(10, 20)
 	// We expect 'user', 'age', 'val' to be found as global variables
 	foundUser := false
 	for _, v := range result.VariableInfos {
-		if v[string(symodels.VarName)] == "user" {
+		if v.Name == "user" {
 			foundUser = true
 		}
 	}

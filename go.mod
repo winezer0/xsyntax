@@ -13,7 +13,7 @@ require (
 	github.com/tree-sitter/tree-sitter-php v0.24.2
 	github.com/tree-sitter/tree-sitter-python v0.25.0
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
-	github.com/winezer0/xutils v0.0.9-0.20260206030202-5b9419ae5e3b
+	github.com/winezer0/xutils v0.0.9
 )
 
 require (

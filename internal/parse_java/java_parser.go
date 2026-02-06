@@ -3,13 +3,12 @@ package parse_java
 import (
 	"fmt"
 
-	"github.com/winezer0/xsyntax/internal/langutils"
-
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesitterjava "github.com/tree-sitter/tree-sitter-java/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/logging"
+	"github.com/winezer0/xutils/utils"
 )
 
 // JavaLanguageParser 实现 LangParser 接口，用于 Java 语言解析。
@@ -22,7 +21,7 @@ type JavaLanguageParser struct {
 
 // tempCallInfo holds temporary information about a function call during parsing.
 type tempCallInfo struct {
-	Data  map[string]interface{}
+	Data  symodels.CalleeInfo
 	Start int
 	End   int
 }
@@ -68,6 +67,7 @@ func (p *JavaLanguageParser) GetFileExtensions() []string {
 // ParseContent 解析给定的 Java 源代码并返回提取的符号信息。
 // 它执行语法树的完整遍历以提取方法、类、变量和依赖项。
 func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
+	normalizedPath := utils.NormalizeFilepath(path)
 	// Create parser
 	parser := treesitter.NewParser()
 	defer parser.Close()
@@ -86,7 +86,7 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 	dependentInfos := p.analyzeDependentInfos(rootNode, content)
 
 	// Analyze all (methods, classes, calls, vars)
-	methods, classes, calls, vars := p.analyzeAll(rootNode, content, dependentInfos)
+	methods, classes, calls, vars := p.analyzeAll(rootNode, content, dependentInfos, path)
 
 	// Link calls to methods
 	p.linkCallsToMethods(methods, calls)
@@ -97,15 +97,13 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 	// Identify global calls
 	globalCalls := p.identifyGlobalCalls(rootNode, methods, calls)
 	if globalCalls != nil {
-		methods = append(methods, globalCalls)
+		methods = append(methods, *globalCalls)
 	}
 
-	// Rewrite IDs
-	langutils.RewriteMethodIDs(path, methods)
+	applyJavaCallTypeResolution(methods, classes, vars, dependentInfos)
 
-	// Return parsed info
 	parsedInfo := &symodels.ParsedInfo{
-		File:          path,
+		File:          normalizedPath,
 		Lang:          symodels.Java,
 		MethodInfos:   methods,
 		ClassInfos:    classes,

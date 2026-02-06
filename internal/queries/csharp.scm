@@ -39,4 +39,4 @@
 ; Calls
 (invocation_expression function: (member_access_expression name: (identifier) @call.name))
 (invocation_expression function: (identifier) @call.name)
-(object_creation_expression type: (identifier) @call.name)
+(object_creation_expression type: (_) @call.name)

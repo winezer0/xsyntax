@@ -44,7 +44,7 @@ func TestParseGoFiles(t *testing.T) {
 			"Add":  false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -57,7 +57,7 @@ func TestParseGoFiles(t *testing.T) {
 
 		foundVar := false
 		for _, v := range res.VariableInfos {
-			name, _ := v[string(symodels.VarName)].(string)
+		name := v.Name
 			if name == "GlobalVar" {
 				foundVar = true
 				break
@@ -81,7 +81,7 @@ func TestParseGoFiles(t *testing.T) {
 
 		foundClass := false
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+		name := c.Name
 			if name == "Person" {
 				foundClass = true
 				break
@@ -96,7 +96,7 @@ func TestParseGoFiles(t *testing.T) {
 			"NewPerson": false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

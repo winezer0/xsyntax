@@ -2,20 +2,20 @@ package langutils
 
 import "github.com/winezer0/xsyntax/symodels"
 
-func UpdateMethodModifiers(modifiers []string, methodInfo map[string]interface{}) map[string]interface{} {
+func UpdateMethodModifiers(modifiers []string, methodInfo *symodels.MethodInfo) *symodels.MethodInfo {
 	for _, modifier := range modifiers {
 		if modifier == string(symodels.ModifierStatic) {
-			methodInfo[string(symodels.MethodIsStatic)] = true
+			methodInfo.IsStatic = true
 		} else if modifier == string(symodels.ModifierAbstract) {
-			methodInfo[string(symodels.MethodIsAbstract)] = true
+			methodInfo.IsAbstract = true
 		} else if modifier == string(symodels.ModifierPublic) {
-			methodInfo[string(symodels.MethodIsPublic)] = true
+			methodInfo.IsPublic = true
 		} else if modifier == string(symodels.ModifierProtected) {
-			methodInfo[string(symodels.MethodIsProtected)] = true
+			methodInfo.IsProtected = true
 		} else if modifier == string(symodels.ModifierPrivate) {
-			methodInfo[string(symodels.MethodIsPrivate)] = true
+			methodInfo.IsPrivate = true
 		} else if modifier == string(symodels.ModifierFinal) {
-			methodInfo[string(symodels.MethodIsFinal)] = true
+			methodInfo.IsFinal = true
 		}
 	}
 	return methodInfo

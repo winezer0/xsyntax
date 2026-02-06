@@ -1,8 +1,10 @@
 package parse_java
 
 import (
-	"github.com/winezer0/xsyntax/symodels"
+	"strings"
 	"testing"
+
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestJavaParser(t *testing.T) {
@@ -49,8 +51,22 @@ public class MyClass extends BaseClass implements MyInterface {
 		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
 		cls := result.ClassInfos[0]
-		if cls[string(symodels.ClassName)] != "MyClass" {
-			t.Errorf("Expected class name MyClass, got %v", cls["name"])
+		if cls.Name != "MyClass" {
+			t.Errorf("Expected class name MyClass, got %v", cls.Name)
+		}
+		if len(cls.Methods) == 0 {
+			t.Errorf("Expected class methods not empty")
+		}
+		for _, method := range cls.Methods {
+			if method.Name == "" {
+				continue
+			}
+			if method.Class != cls.Name {
+				t.Errorf("Expected method class %s, got %s", cls.Name, method.Class)
+			}
+			if method.FullName == "" || !strings.HasPrefix(method.FullName, cls.Name+".") {
+				t.Errorf("Expected method fullName with prefix %s., got %s", cls.Name, method.FullName)
+			}
 		}
 		// 继承信息的节点文本可能包含关键字或路径，宽松跳过
 		// interfaces might be a list or similar
@@ -66,15 +82,37 @@ public class MyClass extends BaseClass implements MyInterface {
 	} else {
 		foundMethod := false
 		foundConstructor := false
+		foundPrintln := false
+		foundHelperCall := false
+		foundNewArrayList := false
 		for _, m := range result.MethodInfos {
-			if m[string(symodels.MethodName)] == "myMethod" {
+			if m.Name == "myMethod" {
 				foundMethod = true
-				// Check calls if implemented
-				// analyzeJavaCalls logic: (method_invocation name: (identifier))
-				// System.out.println -> method_invocation
-				// helperMethod -> method_invocation
-			} else if m[string(symodels.MethodName)] == "MyClass" && m[string(symodels.MethodType)] == string(symodels.MethodTypeConstruct) {
+				for _, call := range m.CalledMethods {
+					if call.FuncName == "println" {
+						foundPrintln = true
+						if call.Receiver != "System.out" {
+							t.Errorf("Expected println receiver System.out, got %s", call.Receiver)
+						}
+						if call.CallKind != string(symodels.CallKindExternal) {
+							t.Errorf("Expected println callKind external, got %s", call.CallKind)
+						}
+					}
+					if call.FuncName == "helperMethod" {
+						foundHelperCall = true
+						if call.CallKind == "" {
+							t.Errorf("Expected helperMethod callKind set")
+						}
+					}
+				}
+			} else if m.Name == "MyClass" && m.MethodType == string(symodels.MethodTypeConstruct) {
 				foundConstructor = true
+			} else if m.Name == "helperMethod" {
+				for _, call := range m.CalledMethods {
+					if call.CallKind == string(symodels.CallKindConstructor) && (call.FuncName == "ArrayList" || strings.HasSuffix(call.FuncName, ".ArrayList")) {
+						foundNewArrayList = true
+					}
+				}
 			}
 		}
 		if !foundMethod {
@@ -83,10 +121,77 @@ public class MyClass extends BaseClass implements MyInterface {
 		if !foundConstructor {
 			t.Error("Constructor not found")
 		}
+		if !foundPrintln {
+			t.Error("System.out.println call not found")
+		}
+		if !foundHelperCall {
+			t.Error("helperMethod call not found")
+		}
+		if !foundNewArrayList {
+			t.Error("ArrayList constructor call not found")
+		}
 	}
 
 	// 验证变量（至少解析到1个）
 	if len(result.VariableInfos) == 0 {
 		t.Errorf("Expected some variables parsed")
+	}
+}
+
+func TestJavaCallTypeResolution(t *testing.T) {
+	src := []byte(`
+package com.example;
+
+import com.demo.External;
+
+public class MyClass {
+    private External field;
+
+    public void myMethod(External param) {
+        External local = new External();
+        param.doWork();
+        field.doWork();
+        External.staticWork();
+        local.doWork();
+    }
+}
+`)
+
+	p, err := NewJavaLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
+	result, err := p.ParseContent("MyClass.java", src)
+	if err != nil {
+		t.Fatalf("ParseFile failed: %v", err)
+	}
+
+	foundQualifiedReceiver := false
+	foundStaticReceiver := false
+	foundQualifiedConstructor := false
+	for _, m := range result.MethodInfos {
+		if m.Name != "myMethod" {
+			continue
+		}
+		for _, call := range m.CalledMethods {
+			if call.CallKind == string(symodels.CallKindConstructor) && call.FuncName == "com.demo.External" {
+				foundQualifiedConstructor = true
+			}
+			if call.FuncName == "doWork" && call.Receiver == "com.demo.External" {
+				foundQualifiedReceiver = true
+			}
+			if call.FuncName == "staticWork" && call.Receiver == "com.demo.External" {
+				foundStaticReceiver = true
+			}
+		}
+	}
+	if !foundQualifiedReceiver {
+		t.Fatalf("expected qualified receiver for doWork")
+	}
+	if !foundStaticReceiver {
+		t.Fatalf("expected qualified receiver for staticWork")
+	}
+	if !foundQualifiedConstructor {
+		t.Fatalf("expected qualified constructor call")
 	}
 }

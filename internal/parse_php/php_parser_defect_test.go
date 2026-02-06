@@ -27,10 +27,7 @@ class User {
 		t.Fatalf("Expected 1 class, got %d", len(result.ClassInfos))
 	}
 	classInfo := result.ClassInfos[0]
-	props, ok := classInfo[string(symodels.ClassProperties)].([]map[string]interface{})
-	if !ok {
-		t.Fatalf("Properties not found or invalid type")
-	}
+	props := classInfo.Properties
 
 	// Expect 3 properties
 	if len(props) != 3 {
@@ -40,11 +37,11 @@ class User {
 
 	// Check 1st property: public $name
 	p1 := props[0]
-	if p1["name"] != "$name" {
-		t.Errorf("Prop 1 name mismatch: got %v", p1["name"])
+	if p1.Name != "$name" {
+		t.Errorf("Prop 1 name mismatch: got %v", p1.Name)
 	}
 	// Check visibility (modifiers)
-	mods1 := p1["modifiers"].([]string)
+	mods1 := p1.Modifiers
 	hasPublic := false
 	for _, m := range mods1 {
 		if m == "public" {
@@ -57,18 +54,18 @@ class User {
 
 	// Check 2nd property: private static $age = 18
 	p2 := props[1]
-	if p2["name"] != "$age" {
-		t.Errorf("Prop 2 name mismatch: got %v", p2["name"])
+	if p2.Name != "$age" {
+		t.Errorf("Prop 2 name mismatch: got %v", p2.Name)
 	}
 	// Check default value
-	if p2["default"] != "18" {
-		t.Errorf("Prop 2 default value mismatch: got %v", p2["default"])
+	if p2.Default != "18" {
+		t.Errorf("Prop 2 default value mismatch: got %v", p2.Default)
 	}
 
 	// Check 3rd property: protected string $email
 	p3 := props[2]
-	if p3["name"] != "$email" {
-		t.Errorf("Prop 3 name mismatch: got %v", p3["name"])
+	if p3.Name != "$email" {
+		t.Errorf("Prop 3 name mismatch: got %v", p3.Name)
 	}
 	// Check type (if implemented)
 	// if p3["type"] != "string" { ... }
@@ -89,10 +86,10 @@ foo();
 	}
 
 	// Find global code method
-	var globalMethod map[string]interface{}
-	for _, m := range result.MethodInfos {
-		if m[string(symodels.MethodName)] == symodels.GlobalCodeName {
-			globalMethod = m
+	var globalMethod *symodels.MethodInfo
+	for i := range result.MethodInfos {
+		if result.MethodInfos[i].Name == symodels.GlobalCodeName {
+			globalMethod = &result.MethodInfos[i]
 			break
 		}
 	}
@@ -101,16 +98,13 @@ foo();
 		t.Fatal("Global code method not found")
 	}
 
-	calls, ok := globalMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-	if !ok {
-		t.Fatal("No calls found in global code")
-	}
+	calls := globalMethod.CalledMethods
 
 	foundFoo := false
 	for _, call := range calls {
-		if call[string(symodels.CallName)] == "foo" {
+		if call.Name == "foo" {
 			foundFoo = true
-			startLine := call[string(symodels.CallStart)].(int)
+			startLine := call.StartLine
 			// File:
 			// 1: <?php
 			// 2: class A {}
@@ -144,10 +138,9 @@ foo();
 	// Check if global code call detected
 	found := false
 	for _, m := range result.MethodInfos {
-		if m[string(symodels.MethodName)] == symodels.GlobalCodeName {
-			calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-			for _, call := range calls {
-				if call[string(symodels.CallName)] == "foo" {
+		if m.Name == symodels.GlobalCodeName {
+			for _, call := range m.CalledMethods {
+				if call.Name == "foo" {
 					found = true
 				}
 			}

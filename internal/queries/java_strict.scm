@@ -34,4 +34,5 @@
 
 (method_invocation name: (identifier) @call.name)
 (object_creation_expression type: (type_identifier) @call.name)
+(object_creation_expression) @call.expression
 (explicit_constructor_invocation) @call.explicit

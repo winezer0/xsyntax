@@ -9,12 +9,12 @@ import (
 
 // analyzeGlobalCodeCalls analyzes calls in the global scope
 // Replaced with direct AST traversal to avoid re-parsing issues and improve accuracy/performance
-func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
+func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, sourceCode []byte) *symodels.MethodInfo {
 	cursor := treesitter.NewQueryCursor()
 	defer cursor.Close()
 
 	matches := cursor.Matches(p.query, rootNode, sourceCode)
-	var calls []map[string]interface{}
+	var calls []symodels.CalleeInfo
 
 	// Helper to check if a node is in global scope
 	isGlobalScope := func(node *treesitter.Node) bool {
@@ -54,10 +54,10 @@ func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 
 		if isCall && callNode != nil {
 			if isGlobalScope(callNode) {
-				callInfo := map[string]interface{}{
-					string(symodels.CallName):  callName,
-					string(symodels.CallStart): int(callNode.StartPosition().Row) + 1,
-					string(symodels.CallEnd):   int(callNode.EndPosition().Row) + 1,
+				callInfo := symodels.CalleeInfo{
+					Name:      callName,
+					StartLine: int(callNode.StartPosition().Row) + 1,
+					EndLine:   int(callNode.EndPosition().Row) + 1,
 				}
 				calls = append(calls, callInfo)
 			}
@@ -69,19 +69,17 @@ func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 	}
 
 	// Create a method info for the global code
-	methodInfo := make(map[string]interface{})
-	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
-	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
-	methodInfo[string(symodels.MethodCalledMethods)] = calls
-	methodInfo[string(symodels.MethodStart)] = 1
-	// Use root node end position for global code end
-	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
+	methodInfo := symodels.MethodInfo{
+		Name:          symodels.GlobalCodeName,
+		MethodType:    string(symodels.MethodTypeGlobal),
+		CalledMethods: calls,
+		Start:         1,
+		End:           int(rootNode.EndPosition().Row) + 1,
+		Modifiers:     []symodels.Modifier{symodels.ModifierPublic},
+		Params:        []symodels.ParamInfo{},
+		UniqId:        fmt.Sprintf("global_code_%d", len(calls)),
+		FullName:      symodels.GlobalCodeName,
+	}
 
-	// Default values
-	methodInfo[string(symodels.MethodModifiers)] = []string{string(symodels.ModifierPublic)}
-	methodInfo[string(symodels.MethodParams)] = []map[string]interface{}{}
-	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodFullName)] = symodels.GlobalCodeName
-
-	return methodInfo
+	return &methodInfo
 }

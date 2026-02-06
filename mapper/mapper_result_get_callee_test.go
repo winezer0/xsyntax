@@ -25,38 +25,38 @@ func TestGetCalleeMethodCodes_Integration(t *testing.T) {
 	defer os.Remove(testFileName)
 
 	// 2. 构造数据结构 (Mock ParsedInfo)
-	mainID := "method_main_id"
-	helperID := "method_helper_id"
+	mainID := buildStableMethodID(testFileName, "main", 2)
+	helperID := buildStableMethodID(testFileName, "helper", 6)
 
-	mainMethod := map[string]interface{}{
-		string(symodels.MethodUniqID): mainID,
-		string(symodels.MethodName):   "main",
-		string(symodels.MethodFile):   testFileName,
-		string(symodels.MethodStart):  2,
-		string(symodels.MethodEnd):    4,
-		string(symodels.MethodCalledMethods): []map[string]interface{}{
-			{string(symodels.MethodName): "helper"},
+	mainMethod := symodels.MethodInfo{
+		UniqId: mainID,
+		Name:   "main",
+		File:   testFileName,
+		Start:  2,
+		End:    4,
+		CalledMethods: []symodels.CalleeInfo{
+			{Name: "helper"},
 		},
 	}
 
-	helperMethod := map[string]interface{}{
-		string(symodels.MethodUniqID): helperID,
-		string(symodels.MethodName):   "helper",
-		string(symodels.MethodFile):   testFileName,
-		string(symodels.MethodStart):  6,
-		string(symodels.MethodEnd):    8,
+	helperMethod := symodels.MethodInfo{
+		UniqId: helperID,
+		Name:   "helper",
+		File:   testFileName,
+		Start:  6,
+		End:    8,
 	}
 
-	classMethods := []map[string]interface{}{mainMethod, helperMethod}
-	classInfo := map[string]interface{}{
-		string(symodels.ClassName):    "TestCallee",
-		string(symodels.ClassMethods): classMethods,
-		string(symodels.ClassUniqID):  "class_test_id",
+	classInfo := symodels.ClassInfo{
+		UniqID:  "class_test_id",
+		Name:    "TestCallee",
+		Methods: []symodels.MethodInfo{mainMethod, helperMethod},
 	}
 
 	parsedInfos := map[string]*symodels.ParsedInfo{
 		testFileName: {
-			ClassInfos: []map[string]interface{}{classInfo},
+			File:       testFileName,
+			ClassInfos: []symodels.ClassInfo{classInfo},
 		},
 	}
 

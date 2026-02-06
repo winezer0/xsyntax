@@ -1,7 +1,7 @@
 ; C# light queries (compatible)
 (invocation_expression function: (member_access_expression name: (identifier) @call.name))
 (invocation_expression function: (identifier) @call.name)
-(object_creation_expression type: (identifier) @call.name)
+(object_creation_expression type: (_) @call.name)
 (using_directive name: (_) @using.name) @using.def
 (namespace_declaration name: (_) @namespace.name) @namespace.def
 (file_scoped_namespace_declaration name: (_) @namespace.name) @namespace.def

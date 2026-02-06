@@ -6,45 +6,44 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 // ASPVBLanguageParser 经典ASP最小解析（VBScript 函数/调用）
 // 中文注释：无可用grammar时的兜底解析
 type ASPVBLanguageParser struct{}
 
-var aspStrict = true
-
 func NewASPVBLanguageParser() (*ASPVBLanguageParser, error) { return &ASPVBLanguageParser{}, nil }
 
 func (p *ASPVBLanguageParser) GetLanguage() *treesitter.Language { return nil }
 
-func (p *ASPVBLanguageParser) GetFileExtensions() []string { return []string{".asp"} }
+func (p *ASPVBLanguageParser) GetFileExtensions() []string {
+	return []string{".asp", ".asa", ".inc", ".vb", ".vbs", ".cer"}
+}
 
 func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
-	s := string(content)
+	code := string(content)
+	path = utils.NormalizeFilepath(path)
 
 	// 1. Extract Dependencies (Includes)
-	deps := p.analyzeDependentInfos(content)
-	deps[string(symodels.DepsLanguage)] = "VBScript"
+	deps := analyzeDependentInfos(code)
 
 	// 2. Extract Classes
-	classes := parseVBClasses(s)
+	classes := parseVBClasses(code, path)
 
 	// 3. Extract Methods
-	methods := parseVBFunctionsAndScope(s)
+	methods := parseVBFunctionsAndScope(code, path)
 
 	// 4. Extract Variables
-	allVars := parseVBVariables(s)
+	allVars := parseVBVariables(code)
 
 	// 5. Extract Calls and Assign to Methods or Global
-	var globalCalls []map[string]interface{}
-	if aspStrict {
-		methods, globalCalls = parseVBCalls(s, methods)
-	}
+	var globalCalls []symodels.CalleeInfo
+	methods, globalCalls = parseVBCalls(code, methods)
 
 	// 6. Post-processing: Link Methods and Variables to Classes
-	var finalMethods []map[string]interface{}
-	var finalVars []map[string]interface{}
+	var finalMethods []symodels.MethodInfo
+	var finalVars []symodels.VariableInfo
 
 	// Helper to check if line is in range
 	inRange := func(line, start, end int) bool {
@@ -53,15 +52,13 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 
 	// Process Methods
 	for _, method := range methods {
-		mStart := method[string(symodels.MethodStart)].(int)
+		mStart := method.Start
 		assignedToClass := false
-		for _, cls := range classes {
-			cStart := cls[string(symodels.ClassStart)].(int)
-			cEnd := cls[string(symodels.ClassEnd)].(int)
+		for i := range classes {
+			cStart := classes[i].Start
+			cEnd := classes[i].End
 			if inRange(mStart, cStart, cEnd) {
-				// Add to class
-				clsMethods := cls[string(symodels.ClassMethods)].([]map[string]interface{})
-				cls[string(symodels.ClassMethods)] = append(clsMethods, method)
+				classes[i].Methods = append(classes[i].Methods, method)
 				assignedToClass = true
 				break
 			}
@@ -73,15 +70,15 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 
 	// Process Variables
 	for _, v := range allVars {
-		vStart := v[string(symodels.VarStart)].(int)
+		vStart := v.Start
 		assigned := false
 
 		// Check if inside any method (Local) -> Ignore for global list
 		for _, method := range methods {
-			mStart := method[string(symodels.MethodStart)].(int)
-			mEnd := method[string(symodels.MethodEnd)].(int)
+			mStart := method.Start
+			mEnd := method.End
 			if inRange(vStart, mStart, mEnd) {
-				assigned = true // It's local
+				assigned = true // It'code local
 				break
 			}
 		}
@@ -90,16 +87,21 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 		}
 
 		// Check if inside any class (Field)
-		for _, cls := range classes {
-			cStart := cls[string(symodels.ClassStart)].(int)
-			cEnd := cls[string(symodels.ClassEnd)].(int)
+		for i := range classes {
+			cStart := classes[i].Start
+			cEnd := classes[i].End
 			if inRange(vStart, cStart, cEnd) {
-				// Add to class properties
-				if _, ok := cls[string(symodels.ClassProperties)]; !ok {
-					cls[string(symodels.ClassProperties)] = []map[string]interface{}{}
+				prop := symodels.PropertyInfo{
+					Name:      v.Name,
+					StartLine: v.Start,
+					EndLine:   v.End,
+					Type:      v.ValueType,
+					Modifiers: v.Modifiers,
+					Default:   v.Default,
+					IsPublic:  v.IsPublic,
+					IsStatic:  v.IsStatic,
 				}
-				props := cls[string(symodels.ClassProperties)].([]map[string]interface{})
-				cls[string(symodels.ClassProperties)] = append(props, v)
+				classes[i].Properties = append(classes[i].Properties, prop)
 				assigned = true
 				break
 			}
@@ -112,17 +114,27 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 
 	// Add global calls to a special global method
 	if len(globalCalls) > 0 {
-		globalMethod := map[string]interface{}{
-			string(symodels.MethodName):          symodels.GlobalCodeName,
-			string(symodels.MethodStart):         1,
-			string(symodels.MethodEnd):           len(regexp.MustCompile("\r?\n").Split(s, -1)),
-			string(symodels.MethodType):          symodels.MethodTypeGlobal,
-			string(symodels.MethodCalledMethods): globalCalls,
-			string(symodels.MethodModifiers):     []string{string(symodels.ModifierPublic)},
-			string(symodels.MethodFullName):      symodels.GlobalCodeName,
+		globalMethod := symodels.MethodInfo{
+			Name:          symodels.GlobalCodeName,
+			Start:         1,
+			End:           len(regexp.MustCompile("\r?\n").Split(code, -1)),
+			MethodType:    string(symodels.MethodTypeGlobal),
+			CalledMethods: globalCalls,
+			Modifiers:     []symodels.Modifier{symodels.ModifierPublic},
+			FullName:      symodels.GlobalCodeName,
 		}
-		globalMethod[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(globalMethod)
+		globalMethod.UniqId = langutils.GenMethodID(path, globalMethod.Name, globalMethod.Start)
 		finalMethods = append(finalMethods, globalMethod)
+	}
+	for i := range classes {
+		for j := range classes[i].Methods {
+			if classes[i].Methods[j].Class == "" && classes[i].Name != "" {
+				classes[i].Methods[j].Class = classes[i].Name
+			}
+			if classes[i].Methods[j].FullName == "" {
+				classes[i].Methods[j].FullName = langutils.NormalizeFullName(classes[i].Methods[j].Class, classes[i].Methods[j].Name)
+			}
+		}
 	}
 
 	parsedInfo := &symodels.ParsedInfo{

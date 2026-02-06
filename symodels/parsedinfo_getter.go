@@ -1,9 +1,9 @@
 package symodels
 
 type BlockInfo struct {
-	File      string
-	StartLine int
-	EndLine   int
+	File      string // 文件路径
+	StartLine int    // 起始行
+	EndLine   int    // 结束行
 }
 
 // GetGlobalCodeBlocks 获取单个解析文件中的所有全局代码块
@@ -14,25 +14,23 @@ func (p *ParsedInfo) GetGlobalCodeBlocks() []BlockInfo {
 	}
 	var ranges [][2]int
 	for _, m := range p.MethodInfos {
-		s, _ := m[string(MethodStart)].(int)
-		e, _ := m[string(MethodEnd)].(int)
+		s := m.Start
+		e := m.End
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
 	}
 	for _, c := range p.ClassInfos {
-		s, _ := c[string(ClassStart)].(int)
-		e, _ := c[string(ClassEnd)].(int)
+		s := c.Start
+		e := c.End
 		if s > 0 && e >= s {
 			ranges = append(ranges, [2]int{s, e})
 		}
-		if methods, ok := c[string(ClassMethods)].([]map[string]interface{}); ok {
-			for _, m := range methods {
-				s, _ := m[string(MethodStart)].(int)
-				e, _ := m[string(MethodEnd)].(int)
-				if s > 0 && e >= s {
-					ranges = append(ranges, [2]int{s, e})
-				}
+		for _, m := range c.Methods {
+			s := m.Start
+			e := m.End
+			if s > 0 && e >= s {
+				ranges = append(ranges, [2]int{s, e})
 			}
 		}
 	}
@@ -49,17 +47,19 @@ func (p *ParsedInfo) GetGlobalCodeBlocks() []BlockInfo {
 	}
 	var blocks []BlockInfo
 	// derive file from first method/class if available
-	file := ""
-	for _, m := range p.MethodInfos {
-		if f, ok := m[string(MethodFile)].(string); ok && f != "" {
-			file = f
-			break
+	file := p.File
+	if file == "" {
+		for _, m := range p.MethodInfos {
+			if m.File != "" {
+				file = m.File
+				break
+			}
 		}
 	}
 	if file == "" {
 		for _, c := range p.ClassInfos {
-			if f, ok := c[string(MethodFile)].(string); ok && f != "" {
-				file = f
+			if c.File != "" {
+				file = c.File
 				break
 			}
 		}

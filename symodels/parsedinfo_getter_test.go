@@ -11,16 +11,16 @@ func TestGetAllGlobalCodeBlocks(t *testing.T) {
 	// 方法 2: 15-18
 	// 预期全局块: 1-4, 11-14, 19-19
 	parsed := &ParsedInfo{
-		MethodInfos: []map[string]interface{}{
+		MethodInfos: []MethodInfo{
 			{
-				string(MethodStart): 5,
-				string(MethodEnd):   10,
-				string(MethodFile):  "test.go",
+				Start: 5,
+				End:   10,
+				File:  "test.go",
 			},
 			{
-				string(MethodStart): 15,
-				string(MethodEnd):   18,
-				string(MethodFile):  "test.go",
+				Start: 15,
+				End:   18,
+				File:  "test.go",
 			},
 		},
 	}
@@ -66,16 +66,16 @@ func TestGetAllGlobalCodeBlocks(t *testing.T) {
 	// 2. r=[8,12]: 8-10 <= 1 => no block, prevEnd = 12
 	// trailing: block [13, 13]
 	parsedOverlap := &ParsedInfo{
-		MethodInfos: []map[string]interface{}{
+		MethodInfos: []MethodInfo{
 			{
-				string(MethodStart): 5,
-				string(MethodEnd):   10,
-				string(MethodFile):  "test.go",
+				Start: 5,
+				End:   10,
+				File:  "test.go",
 			},
 			{
-				string(MethodStart): 8,
-				string(MethodEnd):   12,
-				string(MethodFile):  "test.go",
+				Start: 8,
+				End:   12,
+				File:  "test.go",
 			},
 		},
 	}
@@ -93,16 +93,16 @@ func TestGetAllGlobalCodeBlocks(t *testing.T) {
 	// 2. r=[10,15]: 10-20 <= 1 => no block, prevEnd = 20
 	// trailing: [21, 21]
 	parsedNested := &ParsedInfo{
-		MethodInfos: []map[string]interface{}{
+		MethodInfos: []MethodInfo{
 			{
-				string(MethodStart): 5,
-				string(MethodEnd):   20,
-				string(MethodFile):  "test.go",
+				Start: 5,
+				End:   20,
+				File:  "test.go",
 			},
 			{
-				string(MethodStart): 10,
-				string(MethodEnd):   15,
-				string(MethodFile):  "test.go",
+				Start: 10,
+				End:   15,
+				File:  "test.go",
 			},
 		},
 	}

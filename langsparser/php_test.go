@@ -41,7 +41,7 @@ func TestParsePHPFiles(t *testing.T) {
 
 		foundFunc := false
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if name == "add" {
 				foundFunc = true
 				break
@@ -65,7 +65,7 @@ func TestParsePHPFiles(t *testing.T) {
 
 		foundClass := false
 		for _, c := range res.ClassInfos {
-			name, _ := c[string(symodels.ClassName)].(string)
+		name := c.Name
 			if name == "User" {
 				foundClass = true
 				break
@@ -80,7 +80,7 @@ func TestParsePHPFiles(t *testing.T) {
 			"getName":     false,
 		}
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
+		name := m.Name
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

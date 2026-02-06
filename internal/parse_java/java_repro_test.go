@@ -48,10 +48,10 @@ public class MyClass {
 
 	// 1. Check Method-Class Linkage
 	// Find myMethod
-	var myMethod map[string]interface{}
-	for _, m := range r.MethodInfos {
-		if m[string(symodels.MethodName)] == "myMethod" {
-			myMethod = m
+	var myMethod *symodels.MethodInfo
+	for i := range r.MethodInfos {
+		if r.MethodInfos[i].Name == "myMethod" {
+			myMethod = &r.MethodInfos[i]
 			break
 		}
 	}
@@ -60,15 +60,15 @@ public class MyClass {
 	}
 
 	// Check if MethodClass is set
-	if cls, ok := myMethod[string(symodels.MethodClass)]; !ok || cls != "MyClass" {
-		t.Errorf("Method-Class linkage failed. Expected 'MyClass', got '%v'", cls)
+	if myMethod.Class != "MyClass" {
+		t.Errorf("Method-Class linkage failed. Expected 'MyClass', got '%v'", myMethod.Class)
 	}
 
 	// 2. Check Explicit Constructor Invocations
-	var constructor map[string]interface{}
-	for _, m := range r.MethodInfos {
-		if m[string(symodels.MethodName)] == "MyClass" && !isConstructorWithParam(m) {
-			constructor = m
+	var constructor *symodels.MethodInfo
+	for i := range r.MethodInfos {
+		if r.MethodInfos[i].Name == "MyClass" && !isConstructorWithParam(r.MethodInfos[i]) {
+			constructor = &r.MethodInfos[i]
 			break
 		}
 	}
@@ -76,16 +76,15 @@ public class MyClass {
 	// The first one has 0 params.
 
 	if constructor != nil {
-		calls, _ := constructor[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 		foundThis := false
-		for _, c := range calls {
-			if c[string(symodels.CallName)] == "this" {
+		for _, c := range constructor.CalledMethods {
+			if c.Name == "this" {
 				foundThis = true
 				break
 			}
 		}
 		if !foundThis {
-			t.Errorf("Explicit constructor invocation 'this(10)' not captured. Found calls: %v", calls)
+			t.Errorf("Explicit constructor invocation 'this(10)' not captured. Found calls: %v", constructor.CalledMethods)
 		}
 	}
 
@@ -95,9 +94,8 @@ public class MyClass {
 	foundCalcX := false
 	// Check all methods including global
 	for _, m := range r.MethodInfos {
-		calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-		for _, c := range calls {
-			if c[string(symodels.CallName)] == "calculateX" {
+		for _, c := range m.CalledMethods {
+			if c.Name == "calculateX" {
 				foundCalcX = true
 				break
 			}
@@ -108,7 +106,6 @@ public class MyClass {
 	}
 }
 
-func isConstructorWithParam(m map[string]interface{}) bool {
-	params, ok := m[string(symodels.MethodParams)].([]map[string]interface{})
-	return ok && len(params) > 0
+func isConstructorWithParam(m symodels.MethodInfo) bool {
+	return len(m.Params) > 0
 }

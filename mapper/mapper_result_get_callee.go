@@ -21,45 +21,70 @@ func (mr *MappingResult) GetCalleeMethodCodes(methodID string) []MethodSnippet {
 	// 而 BuildAllMaps 中传入了 append(allGlobalMethods, allClassMethods...)
 	// 所以 MethodIDToInfo 应该包含了所有有 ID 的方法（全局+类方法）
 	// 如果 target 为 nil，说明 ID 不存在
-	if target == nil {
+	if target.UniqId == "" {
 		return nil
 	}
 
 	// 2. 获取被调用方法列表
-	called, ok := target[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-	if !ok || len(called) == 0 {
+	if len(target.CalledMethods) == 0 {
 		return nil
 	}
 
 	var snippets []MethodSnippet
+	seenMethodIDs := make(map[string]bool)
+	addSnippet := func(info symodels.MethodInfo) {
+		if info.UniqId == "" || seenMethodIDs[info.UniqId] {
+			return
+		}
+		if info.File != "" && info.Start > 0 && info.End >= info.Start {
+			content := utils.ReadFileByRange(info.File, info.Start, info.End)
+			snippets = append(snippets, MethodSnippet{
+				MethodID:   info.UniqId,
+				MethodName: info.Name,
+				File:       info.File,
+				StartLine:  info.Start,
+				EndLine:    info.End,
+				Content:    content,
+			})
+			seenMethodIDs[info.UniqId] = true
+		}
+	}
 
 	// 3. 遍历被调用方法，使用 MappingResult 进行快速查找
-	for _, cm := range called {
-		cname, _ := cm[string(symodels.MethodName)].(string)
-		if cname == "" {
+	for _, cm := range target.CalledMethods {
+		key := cm.FuncName
+		if key == "" {
+			key = cm.Name
+		}
+		if key == "" {
 			continue
 		}
 
-		// 查找同名的所有方法（全局方法 + 类方法）
-		// MappingResult.MethodNameToIDs 包含了所有方法的索引
-		if methodIDs, exists := mr.MethodNameToIDs[cname]; exists {
+		if cm.Receiver != "" && cm.FuncName != "" {
+			if classIDs, exists := mr.ClassNameToIDs[cm.Receiver]; exists {
+				for _, classID := range classIDs {
+					if classInfo, ok := mr.ClassIDToInfo[classID]; ok {
+						for _, methodInfo := range classInfo.Methods {
+							if methodInfo.Name == cm.FuncName {
+								addSnippet(methodInfo)
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if methodIDs, exists := mr.MethodNameToIDs[key]; exists {
 			for _, mid := range methodIDs {
 				if info, ok := mr.MethodIDToInfo[mid]; ok {
-					file, _ := info[string(symodels.MethodFile)].(string)
-					s, _ := info[string(symodels.MethodStart)].(int)
-					e, _ := info[string(symodels.MethodEnd)].(int)
-					name, _ := info[string(symodels.MethodName)].(string)
-
-					if file != "" && s > 0 && e >= s {
-						content := utils.ReadFileByRange(file, s, e)
-						snippets = append(snippets, MethodSnippet{
-							MethodID:   mid,
-							MethodName: name,
-							File:       file,
-							StartLine:  s,
-							EndLine:    e,
-							Content:    content,
-						})
+					addSnippet(info)
+				}
+			}
+		} else if cm.Name != "" && key != cm.Name {
+			if methodIDs, exists := mr.MethodNameToIDs[cm.Name]; exists {
+				for _, mid := range methodIDs {
+					if info, ok := mr.MethodIDToInfo[mid]; ok {
+						addSnippet(info)
 					}
 				}
 			}

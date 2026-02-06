@@ -1,6 +1,7 @@
 package parse_php
 
 import (
+	"strings"
 	"testing"
 
 	treesitter "github.com/tree-sitter/go-tree-sitter"
@@ -29,7 +30,6 @@ class UserManager {
 	}
 }
 `)
-
 	// 初始化语言
 	lang := treesitter.NewLanguage(treesitterphp.LanguagePHP())
 	if lang == nil {
@@ -54,7 +54,8 @@ class UserManager {
 	// We are in package parse_php, so we can access analyzeMethodInfos.
 	// Wait, the test uses p.AnalyzeMethodInfos (Exported).
 	// If I renamed it to analyzeMethodInfos, I must update this call.
-	methodInfos := p.analyzeMethodInfos(rootNode, src)
+	path := "test.php"
+	methodInfos := p.analyzeMethodInfos(rootNode, src, path)
 
 	// 验证结果
 	if len(methodInfos) != 3 {
@@ -64,12 +65,12 @@ class UserManager {
 	// 验证构造函数
 	constructFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "__construct" {
+		if m.Name == "__construct" {
 			constructFound = true
 
 			// 验证MethodType
-			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != string(symodels.MethodTypeConstruct) {
-				t.Errorf("Constructor should have MethodType 'construct', got %v", mType)
+			if m.MethodType != string(symodels.MethodTypeConstruct) {
+				t.Errorf("Constructor should have MethodType 'construct', got %v", m.MethodType)
 			}
 		}
 	}
@@ -80,15 +81,15 @@ class UserManager {
 	// 验证返回类型
 	returnTypeFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "getUser" {
+		if m.Name == "getUser" {
 			returnTypeFound = true
 
-			if rType, ok := m[string(symodels.MethodReturns)].(string); !ok || rType != "string" {
-				t.Errorf("getUser should have return_type 'string', got %v", rType)
+			if len(m.Returns) == 0 || m.Returns[0].Type != "string" {
+				t.Errorf("getUser should have return_type 'string', got %v", m.Returns)
 			}
 
-			if mType, ok := m[string(symodels.MethodType)].(string); !ok || mType != string(symodels.MethodTypeClass) {
-				t.Errorf("getUser should have MethodType 'class', got %v", mType)
+			if m.MethodType != string(symodels.MethodTypeClass) {
+				t.Errorf("getUser should have MethodType 'class', got %v", m.MethodType)
 			}
 		}
 	}
@@ -99,25 +100,19 @@ class UserManager {
 	// 验证方法调用
 	callFound := false
 	for _, m := range methodInfos {
-		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "createUser" {
+		if m.Name == "createUser" {
 			callFound = true
 
-			calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-			if !ok {
-				t.Errorf("createUser should have calls")
-				continue
-			}
-
 			// 应该有: new User, $user->save, Log::info
-			if len(calls) == 0 {
+			if len(m.CalledMethods) == 0 {
 				t.Errorf("createUser should have calls")
 			}
 
 			hasNewUser := false
 			hasSave := false
 
-			for _, call := range calls {
-				callName := call[string(symodels.CallName)].(string)
+			for _, call := range m.CalledMethods {
+				callName := call.Name
 				if callName == "User" {
 					hasNewUser = true
 				}
@@ -138,5 +133,41 @@ class UserManager {
 	}
 	if !callFound {
 		t.Error("createUser method not found")
+	}
+}
+
+func TestPHPDependencyImports(t *testing.T) {
+	code := []byte(`<?php
+use Foo\Bar;
+include "a.php";
+require 'b.php';
+`)
+	p, err := NewPHPLanguageParser()
+	if err != nil {
+		t.Fatalf("failed to create parser: %v", err)
+	}
+	res, err := p.ParseContent("a.php", code)
+	if err != nil || res == nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	deps := res.DependInfos
+	if len(deps) == 0 {
+		t.Fatal("expected import dependencies")
+	}
+	expected := []string{"Foo\\Bar", "a.php", "b.php"}
+	for _, exp := range expected {
+		found := false
+		for _, item := range deps {
+			if item.Type != "import" {
+				continue
+			}
+			if strings.Contains(item.Identifier, exp) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("missing import dependency: %s", exp)
+		}
 	}
 }

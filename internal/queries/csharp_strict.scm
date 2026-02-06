@@ -1,7 +1,7 @@
 ; C# strict queries (rich captures)
-(using_directive name: (identifier) @using.name) @using.def
-(namespace_declaration name: (identifier) @namespace.name) @namespace.def
-(file_scoped_namespace_declaration name: (identifier) @namespace.name) @namespace.def
+(using_directive name: (_) @using.name) @using.def
+(namespace_declaration name: (_) @namespace.name) @namespace.def
+(file_scoped_namespace_declaration name: (_) @namespace.name) @namespace.def
 
 (class_declaration name: (identifier) @class.name) @class.def
 (interface_declaration name: (identifier) @interface.name) @interface.def
@@ -30,4 +30,4 @@
 
 (invocation_expression function: (member_access_expression name: (identifier) @call.name))
 (invocation_expression function: (identifier) @call.name)
-(object_creation_expression type: (identifier) @call.name)
+(object_creation_expression type: (_) @call.name)

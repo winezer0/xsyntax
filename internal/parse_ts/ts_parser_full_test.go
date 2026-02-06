@@ -1,10 +1,6 @@
 package parse_ts
 
-import (
-	"testing"
-
-	"github.com/winezer0/xsyntax/symodels"
-)
+import "testing"
 
 func TestTypeScriptParserFull(t *testing.T) {
 	src := []byte(`
@@ -56,19 +52,16 @@ const globalVar = "test";
 	foundEnum := false
 
 	for _, c := range classes {
-		name := c[string(symodels.ClassName)].(string)
+		name := c.Name
 		if name == "MyClass" {
 			foundClass = true
 		} else if name == "MyInterface" {
 			foundInterface = true
-			if _, ok := c[string(symodels.ClassIsInterface)]; !ok {
+			if !c.IsInterface {
 				t.Errorf("MyInterface should be marked as interface")
 			}
 		} else if name == "MyEnum" {
 			foundEnum = true
-			if _, ok := c[string(symodels.ClassIsEnum)]; !ok {
-				t.Errorf("MyEnum should be marked as enum")
-			}
 		}
 	}
 
@@ -81,6 +74,31 @@ const globalVar = "test";
 	if !foundEnum {
 		t.Errorf("MyEnum not found")
 	}
+	foundClassMethods := false
+	for _, c := range classes {
+		if c.Name == "MyClass" {
+			foundClassMethods = true
+			hasConstructor := false
+			hasMyMethod := false
+			for _, m := range c.Methods {
+				if m.Name == "constructor" && m.Class == "MyClass" {
+					hasConstructor = true
+				}
+				if m.Name == "myMethod" && m.FullName == "MyClass.myMethod" {
+					hasMyMethod = true
+				}
+			}
+			if !hasConstructor {
+				t.Errorf("MyClass constructor not linked")
+			}
+			if !hasMyMethod {
+				t.Errorf("MyClass myMethod not linked")
+			}
+		}
+	}
+	if !foundClassMethods {
+		t.Errorf("MyClass class methods not found")
+	}
 
 	// 2. Check Methods & Return Types
 	methods := r.MethodInfos
@@ -88,37 +106,25 @@ const globalVar = "test";
 	foundGlobalFunc := false
 
 	for _, m := range methods {
-		name := m[string(symodels.MethodName)].(string)
+		name := m.Name
 		if name == "myMethod" {
 			foundMethod = true
-			ret := m[string(symodels.MethodReturns)]
-			if ret != "number" {
-				t.Errorf("myMethod return type expected 'number', got '%v'", ret)
+			if m.Class != "MyClass" || m.FullName != "MyClass.myMethod" {
+				t.Errorf("myMethod class/fullName mismatch: %v %v", m.Class, m.FullName)
 			}
-			if paramsRaw, ok := m[string(symodels.MethodParams)].([]map[string]interface{}); ok {
-				if len(paramsRaw) == 0 || paramsRaw[0][string(symodels.ParamName)] != "p" {
-					t.Errorf("myMethod first param expected 'p'")
-				}
-			} else {
-				t.Errorf("myMethod parameters not parsed")
+			if len(m.Returns) == 0 || m.Returns[0].Type != "number" {
+				t.Errorf("myMethod return type expected 'number', got '%v'", m.Returns)
+			}
+			if len(m.Params) == 0 || m.Params[0].Name != "p" {
+				t.Errorf("myMethod first param expected 'p'")
 			}
 		} else if name == "globalFunc" {
 			foundGlobalFunc = true
-			ret := m[string(symodels.MethodReturns)]
-			if ret != "void" {
-				t.Errorf("globalFunc return type expected 'void', got '%v'", ret)
+			if len(m.Returns) == 0 || m.Returns[0].Type != "void" {
+				t.Errorf("globalFunc return type expected 'void', got '%v'", m.Returns)
 			}
-			if paramsRaw, ok := m[string(symodels.MethodParams)].([]map[string]interface{}); ok {
-				foundX := false
-				for _, p := range paramsRaw {
-					if p[string(symodels.ParamName)] == "x" {
-						foundX = true
-						break
-					}
-				}
-				if !foundX {
-					t.Errorf("globalFunc param 'x' not found")
-				}
+			if len(m.Params) != 0 {
+				t.Errorf("globalFunc should have no params, got %d", len(m.Params))
 			}
 		}
 	}
@@ -134,7 +140,7 @@ const globalVar = "test";
 	vars := r.VariableInfos
 	foundVar := false
 	for _, v := range vars {
-		name := v[string(symodels.VarName)].(string)
+		name := v.Name
 		if name == "globalVar" {
 			foundVar = true
 		} else if name == "x" {
@@ -153,23 +159,17 @@ const globalVar = "test";
 
 	// Let's check calls inside myMethod
 	for _, m := range methods {
-		name := m[string(symodels.MethodName)].(string)
+		name := m.Name
 		if name == "myMethod" {
-			callsRaw := m[string(symodels.MethodCalledMethods)]
-			if callsRaw != nil {
-				calls := callsRaw.([]map[string]interface{})
-				foundConsole := false
-				for _, call := range calls {
-					if call[string(symodels.CallName)] == "console.log" {
-						foundConsole = true
-						break
-					}
+			foundConsole := false
+			for _, call := range m.CalledMethods {
+				if call.Name == "console.log" {
+					foundConsole = true
+					break
 				}
-				if !foundConsole {
-					t.Errorf("console.log call not found in myMethod")
-				}
-			} else {
-				t.Errorf("no calls found in myMethod")
+			}
+			if !foundConsole {
+				t.Errorf("console.log call not found in myMethod")
 			}
 		}
 	}

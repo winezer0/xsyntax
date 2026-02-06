@@ -1,8 +1,9 @@
 package parse_csharp
 
 import (
-	"github.com/winezer0/xsyntax/symodels"
 	"testing"
+
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 func TestCSharpParser(t *testing.T) {
@@ -48,8 +49,14 @@ namespace MyNamespace {
 		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
 		cls := result.ClassInfos[0]
-		if cls[string(symodels.ClassName)] != "MyClass" {
-			t.Errorf("Expected class name MyClass, got %v", cls[string(symodels.ClassName)])
+		if cls.Name != "MyClass" {
+			t.Errorf("Expected class name MyClass, got %v", cls.Name)
+		}
+		if cls.FullName != "MyNamespace.MyClass" {
+			t.Errorf("Expected class full name MyNamespace.MyClass, got %v", cls.FullName)
+		}
+		if cls.Pkg != "MyNamespace" {
+			t.Errorf("Expected class pkg MyNamespace, got %v", cls.Pkg)
 		}
 	}
 
@@ -60,19 +67,34 @@ namespace MyNamespace {
 		foundMethod := false
 		foundConstructor := false
 		for _, m := range result.MethodInfos {
-			if m[string(symodels.MethodName)] == "MyMethod" {
+			if m.Name == "MyMethod" {
 				foundMethod = true
-				calls := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
-				if len(calls) < 2 { // Console.WriteLine (WriteLine or Console), MyHelper
-					// tree-sitter might parse Console.WriteLine as one or separate
-					// In our query: (member_access_expression name: (identifier)) -> WriteLine
-					// (identifier) -> MyHelper
-					// So we expect "WriteLine" and "MyHelper"
-					// Wait, the query uses (member_access_expression name: (identifier) @method_name)
-					// For Console.WriteLine, structure is usually member_access(expression: identifier(Console), name: identifier(WriteLine))
-					// So it captures "WriteLine"
+				foundWrite := false
+				foundHelper := false
+				for _, call := range m.CalledMethods {
+					if call.FuncName == "WriteLine" {
+						foundWrite = true
+						if call.Name == "Console.WriteLine" && call.Receiver != "Console" {
+							t.Errorf("WriteLine receiver mismatch: %v", call.Receiver)
+						}
+						if call.CallKind == "" {
+							t.Error("WriteLine call kind empty")
+						}
+					}
+					if call.FuncName == "MyHelper" {
+						foundHelper = true
+						if call.CallKind != string(symodels.CallKindLocal) {
+							t.Errorf("MyHelper call kind mismatch: %v", call.CallKind)
+						}
+					}
 				}
-			} else if m[string(symodels.MethodName)] == "MyClass" && m[string(symodels.MethodType)] == string(symodels.MethodTypeConstruct) {
+				if !foundWrite {
+					t.Error("WriteLine call not found")
+				}
+				if !foundHelper {
+					t.Error("MyHelper call not found")
+				}
+			} else if m.Name == "MyClass" && m.MethodType == string(symodels.MethodTypeConstruct) {
 				foundConstructor = true
 			}
 		}

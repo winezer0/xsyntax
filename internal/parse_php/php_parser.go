@@ -7,6 +7,7 @@ import (
 	treesitterphp "github.com/tree-sitter/tree-sitter-php/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 // PHPLanguageParser PHP语言解析器
@@ -43,6 +44,7 @@ func (p *PHPLanguageParser) GetFileExtensions() []string {
 
 // ParseContent 解析PHP文件
 func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
+	normalizedPath := utils.NormalizeFilepath(path)
 	// 创建解析器
 	parser := treesitter.NewParser()
 	defer parser.Close()
@@ -51,7 +53,7 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	// 解析代码
 	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse: unable to generate syntax tree: %s", path)
+		return nil, fmt.Errorf("failed to parse: unable to generate syntax tree: %s", normalizedPath)
 	}
 	defer tree.Close()
 
@@ -60,25 +62,26 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	// 这里我们只负责生成AST并分析
 
 	// 分析依赖信息
-	dependentInfos := p.analyzeDependentInfos(rootNode, content)
+	dependentInfos := p.analyzeDependentInfos(rootNode, content, path)
 
 	// 分析方法信息
-	methodInfos := p.analyzeMethodInfos(rootNode, content)
+	methodInfos := p.analyzeMethodInfos(rootNode, content, path)
 
 	// 分析全局代码调用
 	if globalCallInfo := p.analyzeGlobalCodeCalls(rootNode, content); globalCallInfo != nil {
-		methodInfos = append(methodInfos, globalCallInfo)
+		methodInfos = append(methodInfos, *globalCallInfo)
 	}
 
 	// 分析类信息
-	classInfos := p.analyzeClassInfos(rootNode, content)
+	classInfos := p.analyzeClassInfos(rootNode, content, path)
 
 	// 分析变量信息
 	variableInfos := p.analyzeVariableInfos(rootNode, content)
+	classInfos, methodInfos = linkMethodsToClasses(classInfos, methodInfos)
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{
-		File:          path,
+		File:          normalizedPath,
 		Lang:          symodels.PHP,
 		MethodInfos:   methodInfos,
 		ClassInfos:    classInfos,

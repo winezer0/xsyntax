@@ -5,9 +5,9 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesitterjs "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
 	treesitterts "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 type TypeScriptLanguageParser struct {
@@ -67,29 +67,31 @@ func NewTypeScriptLanguageParser() (*TypeScriptLanguageParser, error) {
 }
 
 func (p *TypeScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }
-func (p *TypeScriptLanguageParser) GetFileExtensions() []string       { return []string{".ts", ".tsx"} }
+
+func (p *TypeScriptLanguageParser) GetFileExtensions() []string { return []string{".ts", ".tsx"} }
 
 func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
+	normalizedPath := utils.NormalizeFilepath(path)
 	parser := treesitter.NewParser()
 	defer parser.Close()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse: %s", path)
+		return nil, fmt.Errorf("failed to parse: %s", normalizedPath)
 	}
 	defer tree.Close()
 	root := tree.RootNode()
 	deps := p.analyzeDependentInfos(root, content)
-	methods := p.analyzeMethodInfos(root, content)
-	langutils.RewriteMethodIDs(path, methods)
+	methods := p.analyzeMethodInfos(root, content, path)
 	if globalCalls := p.analyzeGlobalCodeCalls(root, content); globalCalls != nil {
-		methods = append(methods, globalCalls)
+		methods = append(methods, *globalCalls)
 	}
-	langutils.RewriteMethodIDs(path, methods)
-	classes := p.analyzeClassInfos(root, content)
+	classes := p.analyzeClassInfos(root, content, path)
 	vars := p.analyzeVariableInfos(root, content)
+	classes, methods = linkMethodsToClasses(classes, methods)
+
 	parsedInfo := &symodels.ParsedInfo{
-		File:          path,
+		File:          normalizedPath,
 		Lang:          symodels.TypeScript,
 		MethodInfos:   methods,
 		ClassInfos:    classes,

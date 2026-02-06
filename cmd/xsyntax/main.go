@@ -76,7 +76,11 @@ func main() {
 	printStatistics(parsedInfosMap, mappingResult, time.Since(startTime))
 
 	// Save results
-	if err := saveResults(parsedInfosMap, mappingResult, opts.ProjectName, opts.OutputDir); err != nil {
+	outputPath := filepath.Join(opts.OutputDir, "parsedInfo.json")
+	if err := utils.SaveJSON(outputPath, parsedInfosMap); err != nil {
+		logging.Fatalf("Failed to save results: %v", err)
+	}
+	if err := saveMappingResultMaps(opts.OutputDir, mappingResult); err != nil {
 		logging.Fatalf("Failed to save results: %v", err)
 	}
 
@@ -178,7 +182,6 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 	fmt.Printf("    Total Classes: %d (Unique Names: %d)\n", totalClasses, mapStats["unique_class_names"])
 	fmt.Printf("    Total Variables: %d\n", totalVariables)
 	fmt.Printf("    Total Namespaces: %d\n", mapStats["unique_namespaces"])
-	fmt.Printf("    Class Method Fullnames: %d\n", mapStats["class_method_fullnames"])
 	fmt.Printf("    Total Time: %.2f seconds\n", totalTime.Seconds())
 
 	if totalFiles > 0 {
@@ -194,78 +197,21 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 	fmt.Println(strings.Repeat("=", 60))
 }
 
-// saveResults saves the parsed results to files
-func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *mapper.MappingResult, projectName, outputDir string) error {
-	logging.Infof("Saving parsing results to: %s", outputDir)
-
-	// Separate different types of info
-	allMethods := make([]map[string]interface{}, 0)
-	allClasses := make([]map[string]interface{}, 0)
-	allVariables := make([]map[string]interface{}, 0)
-	allDependents := make([]map[string]interface{}, 0)
-
-	fileStats := make(map[string]interface{})
-
-	for filePath, info := range parsedInfos {
-		// Add file path to each item
-		for _, method := range info.MethodInfos {
-			method["file_path"] = filePath
-			allMethods = append(allMethods, method)
-		}
-
-		for _, class := range info.ClassInfos {
-			class["file_path"] = filePath
-			allClasses = append(allClasses, class)
-		}
-
-		for _, variable := range info.VariableInfos {
-			variable["file_path"] = filePath
-			allVariables = append(allVariables, variable)
-		}
-
-		// Handle dependency info
-		if info.DependInfos != nil {
-			depInfo := map[string]interface{}{
-				"file_path":    filePath,
-				"dependencies": info.DependInfos,
-			}
-			allDependents = append(allDependents, depInfo)
-		}
-
-		// File statistics
-		fileStats[filePath] = map[string]interface{}{
-			"methods":   len(info.MethodInfos),
-			"classes":   len(info.ClassInfos),
-			"variables": len(info.VariableInfos),
+func saveMappingResultMaps(outputDir string, mappingResult *mapper.MappingResult) error {
+	mapOutputs := map[string]interface{}{
+		"map_method_name_to_ids.json":       mappingResult.MethodNameToIDs,
+		"map_method_id_to_info.json":        mappingResult.MethodIDToInfo,
+		"map_class_id_to_info.json":         mappingResult.ClassIDToInfo,
+		"map_class_name_to_ids.json":        mappingResult.ClassNameToIDs,
+		"map_class_namespace_to_ids.json":   mappingResult.ClassNamespaceToIDs,
+		"map_file_to_method_ids.json":       mappingResult.FileToMethodIDs,
+		"map_callee_to_caller_ids.json":     mappingResult.CalleeToCallerIDs,
+	}
+	for name, data := range mapOutputs {
+		outputMap := filepath.Join(outputDir, name)
+		if err := utils.SaveJSON(outputMap, data); err != nil {
+			return err
 		}
 	}
-
-	// Save full results
-	fullResultFile := filepath.Join(outputDir, fmt.Sprintf("%s_full_results.json", projectName))
-	if err := utils.SaveJSON(fullResultFile, parsedInfos); err != nil {
-		return fmt.Errorf("failed to save full results: %w", err)
-	}
-
-	// Save categorized and mapped results
-	files := map[string]interface{}{
-		fmt.Sprintf("%s_methods.json", projectName):         allMethods,
-		fmt.Sprintf("%s_classes.json", projectName):         allClasses,
-		fmt.Sprintf("%s_variables.json", projectName):       allVariables,
-		fmt.Sprintf("%s_dependents.json", projectName):      allDependents,
-		fmt.Sprintf("%s_stats.json", projectName):           fileStats,
-		fmt.Sprintf("%s_method_name_map.json", projectName): mappingResult.MethodNameToIDs,
-		fmt.Sprintf("%s_class_name_map.json", projectName):  mappingResult.ClassNameToIDs,
-		fmt.Sprintf("%s_namespace_map.json", projectName):   mappingResult.ClassNamespaceToIDs,
-		fmt.Sprintf("%s_mapping_stats.json", projectName):   mappingResult.GetStatistics(),
-	}
-
-	for filename, data := range files {
-		filePath := filepath.Join(outputDir, filename)
-		if err := utils.SaveJSON(filePath, data); err != nil {
-			return fmt.Errorf("failed to save file %s: %w", filename, err)
-		}
-	}
-
-	logging.Infof("Parsing results saved to: %s", outputDir)
 	return nil
 }

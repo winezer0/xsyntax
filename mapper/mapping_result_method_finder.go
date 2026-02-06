@@ -9,9 +9,9 @@ import (
 // FindMethodByLine 根据文件路径和行号查找对应的方法信息
 // 优先使用绝对路径匹配，其次尝试文件名匹配
 // 优化：利用 FileToMethodIDs 索引加速查找
-func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]interface{}, string) {
+func (mr *MappingResult) FindMethodByLine(file string, line int) (symodels.MethodInfo, string) {
 	if mr == nil {
-		return nil, ""
+		return symodels.MethodInfo{}, ""
 	}
 
 	searchFile := utils.NormalizeFilepath(file)
@@ -20,7 +20,7 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 	if mr.FileToMethodIDs != nil {
 		// 尝试直接匹配路径
 		if methodIDs, ok := mr.FileToMethodIDs[searchFile]; ok {
-			if info, id := checkMethodsInRange(mr, methodIDs, line); info != nil {
+			if info, id := checkMethodsInRange(mr, methodIDs, line); info.UniqId != "" {
 				return info, id
 			}
 		}
@@ -35,7 +35,7 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 			}
 
 			if filepath.Base(filePath) == baseName {
-				if info, id := checkMethodsInRange(mr, methodIDs, line); info != nil {
+				if info, id := checkMethodsInRange(mr, methodIDs, line); info.UniqId != "" {
 					return info, id
 				}
 			}
@@ -43,18 +43,16 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 
 		// 如果索引查找都失败，且索引存在，说明确实找不到，无需回退到全量遍历
 		// 因为 FileToMethodIDs 覆盖了所有方法
-		return nil, ""
+		return symodels.MethodInfo{}, ""
 	}
 
 	// 3. 回退：如果索引不存在（旧逻辑），遍历所有方法 ID 进行查找
 	baseName := filepath.Base(searchFile)
 	for id, info := range mr.MethodIDToInfo {
-		methodFile, ok := info[string(symodels.MethodFile)].(string)
-		if !ok {
+		if info.File == "" {
 			continue
 		}
-
-		normalizedPath := utils.NormalizeFilepath(methodFile)
+		normalizedPath := utils.NormalizeFilepath(info.File)
 		match := false
 
 		if normalizedPath == searchFile {
@@ -64,28 +62,24 @@ func (mr *MappingResult) FindMethodByLine(file string, line int) (map[string]int
 		}
 
 		if match {
-			start, _ := info[string(symodels.MethodStart)].(int)
-			end, _ := info[string(symodels.MethodEnd)].(int)
-			if line >= start && line <= end {
+			if line >= info.Start && line <= info.End {
 				return info, id
 			}
 		}
 	}
 
-	return nil, ""
+	return symodels.MethodInfo{}, ""
 }
 
 // checkMethodsInRange 检查给定 ID 列表中是否有方法包含指定行号
-func checkMethodsInRange(mappingResult *MappingResult, methodIDs []string, line int) (map[string]interface{}, string) {
+func checkMethodsInRange(mappingResult *MappingResult, methodIDs []string, line int) (symodels.MethodInfo, string) {
 	methodIDToInfo := mappingResult.MethodIDToInfo
 	for _, id := range methodIDs {
 		if info, ok := methodIDToInfo[id]; ok {
-			start, _ := info[string(symodels.MethodStart)].(int)
-			end, _ := info[string(symodels.MethodEnd)].(int)
-			if line >= start && line <= end {
+			if line >= info.Start && line <= info.End {
 				return info, id
 			}
 		}
 	}
-	return nil, ""
+	return symodels.MethodInfo{}, ""
 }

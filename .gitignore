@@ -4,3 +4,5 @@
 *.exe
 /output_test
 /bin
+/analysis_output
+*.json

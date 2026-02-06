@@ -53,8 +53,8 @@ func TestParseASPXFiles(t *testing.T) {
 
 		t.Logf("Found methods in test1.aspx:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+			name := m.Name
+			t.Logf(" - %s (Line %v)", name, m.Start)
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -67,8 +67,21 @@ func TestParseASPXFiles(t *testing.T) {
 		}
 
 		// Check deps
-		if lang, ok := res.DependInfos["language"].(string); !ok || lang != "C#" {
-			t.Errorf("Expected language C#, got %v", lang)
+		foundLanguage := false
+		foundCodeBehind := false
+		for _, dep := range res.DependInfos {
+			if dep.Type == "language" && dep.Identifier == "C#" {
+				foundLanguage = true
+			}
+			if dep.Type == "codeBehind" && dep.Identifier == "test1.aspx.cs" {
+				foundCodeBehind = true
+			}
+		}
+		if !foundLanguage {
+			t.Errorf("Expected language C#")
+		}
+		if !foundCodeBehind {
+			t.Errorf("Expected codeBehind test1.aspx.cs")
 		}
 	})
 
@@ -92,8 +105,8 @@ func TestParseASPXFiles(t *testing.T) {
 
 		t.Logf("Found methods in test2.aspx:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+			name := m.Name
+			t.Logf(" - %s (Line %v)", name, m.Start)
 			if strings.HasPrefix(name, "expr_") {
 				foundExpr = true
 			}
@@ -116,14 +129,28 @@ func TestParseASPXFiles(t *testing.T) {
 		}
 
 		// Check deps
-		if lang, ok := res.DependInfos["language"].(string); !ok || lang != "VB" {
-			t.Errorf("Expected language VB, got %v", lang)
+		foundInherit := false
+		foundMaster := false
+		foundLanguage := false
+		for _, dep := range res.DependInfos {
+			if dep.Type == "inherit" && dep.Identifier == "MyBasePage" {
+				foundInherit = true
+			}
+			if dep.Type == "master" && dep.Identifier == "~/Master.master" {
+				foundMaster = true
+			}
+			if dep.Type == "language" && dep.Identifier == "VB" {
+				foundLanguage = true
+			}
 		}
-		if inherits, ok := res.DependInfos["inherits"].(string); !ok || inherits != "MyBasePage" {
-			t.Errorf("Expected inherits MyBasePage, got %v", inherits)
+		if !foundInherit {
+			t.Errorf("Expected inherits MyBasePage")
 		}
-		if master, ok := res.DependInfos["master"].(string); !ok || master != "~/Master.master" {
-			t.Errorf("Expected master ~/Master.master, got %v", master)
+		if !foundMaster {
+			t.Errorf("Expected master ~/Master.master")
+		}
+		if !foundLanguage {
+			t.Errorf("Expected language VB")
 		}
 	})
 }

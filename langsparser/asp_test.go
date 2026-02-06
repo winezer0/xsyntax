@@ -53,8 +53,8 @@ func TestParseASPFiles(t *testing.T) {
 
 		t.Logf("Found methods in test1.asp:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+		name := m.Name
+		t.Logf(" - %s (Line %v)", name, m.Start)
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}
@@ -93,8 +93,8 @@ func TestParseASPFiles(t *testing.T) {
 
 		t.Logf("Found methods in test2.asp:")
 		for _, m := range res.MethodInfos {
-			name, _ := m[string(symodels.MethodName)].(string)
-			t.Logf(" - %s (Line %v)", name, m[string(symodels.MethodStart)])
+		name := m.Name
+		t.Logf(" - %s (Line %v)", name, m.Start)
 			if _, ok := expectedMethods[name]; ok {
 				expectedMethods[name] = true
 			}

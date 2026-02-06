@@ -2,12 +2,12 @@ package symodels
 
 // ParserConfig 解析器配置
 type ParserConfig struct {
-	ProjectName string
-	ProjectPath string
-	CacheFile   string
-	Workers     int
-	Languages   []string
-	SkipDirs    []string
+	ProjectName string   // 项目名称
+	ProjectPath string   // 项目路径
+	CacheFile   string   // 缓存文件路径
+	Workers     int      // 并发工作数
+	Languages   []string // 语言白名单
+	SkipDirs    []string // 跳过目录
 }
 
 func NewParserConfig(projectName, projectPath string, workers int, skipDirs, languages []string, cacheFile string) *ParserConfig {
@@ -25,15 +25,15 @@ func NewParserConfig(projectName, projectPath string, workers int, skipDirs, lan
 type LangType string
 
 const (
-	PHP        LangType = "php"
-	Java       LangType = "java"
-	Go         LangType = "go"
-	CSharp     LangType = "csharp"
-	ASPX       LangType = "aspx"
-	ASP        LangType = "asp"
-	JavaScript LangType = "javascript"
-	TypeScript LangType = "typescript"
-	Python     LangType = "python"
+	PHP        LangType = "php"        // PHP
+	Java       LangType = "java"       // Java
+	Go         LangType = "go"         // Go
+	CSharp     LangType = "csharp"     // C#
+	ASPX       LangType = "aspx"       // ASPX
+	ASP        LangType = "asp"        // ASP
+	JavaScript LangType = "javascript" // JavaScript
+	TypeScript LangType = "typescript" // TypeScript
+	Python     LangType = "python"     // Python
 )
 
 func ParseLangType(s string) LangType {

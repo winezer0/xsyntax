@@ -46,12 +46,10 @@ func Do() {
 	// 验证调用存在
 	found := false
 	for _, m := range rb.MethodInfos {
-		if m[string(symodels.MethodName)] == "Do" {
-			if calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{}); ok {
-				for _, c := range calls {
-					if s, ok := c[string(symodels.CallName)].(string); ok && (s == "Helper" || strings.Contains(s, "Helper")) {
-						found = true
-					}
+		if m.Name == "Do" {
+			for _, c := range m.CalledMethods {
+				if s := c.Name; s == "Helper" || strings.Contains(s, "Helper") {
+					found = true
 				}
 			}
 		}

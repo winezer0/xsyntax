@@ -2,12 +2,11 @@ package parse_go
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langutils"
-
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	treesittergo "github.com/tree-sitter/tree-sitter-go/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/utils"
 )
 
 // GoLanguageParser Go语言解析器
@@ -42,11 +41,12 @@ func (p *GoLanguageParser) GetFileExtensions() []string { return []string{".go"}
 
 // ParseContent 解析文件
 func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
+	normalizedPath := utils.NormalizeFilepath(path)
 	parser := treesitter.NewParser()
 	parser.SetLanguage(p.language)
 	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("failed to parse Go file: %s", path)
+		return nil, fmt.Errorf("failed to parse Go file: %s", normalizedPath)
 	}
 	defer tree.Close()
 
@@ -55,7 +55,13 @@ func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.
 	deps := p.analyzeDependentInfos(root, content)
 
 	// Single pass analysis
-	methods, classes, calls, vars := p.analyzeAll(root, content)
+	methods, classes, calls, vars := p.analyzeAll(root, content, path)
+	pkgName := getGoPackageName(root, content)
+	if pkgName != "" {
+		for i := range classes {
+			classes[i].Pkg = pkgName
+		}
+	}
 
 	// Link calls
 	p.linkCallsToMethods(methods, calls)
@@ -66,13 +72,11 @@ func (p *GoLanguageParser) ParseContent(path string, content []byte) (*symodels.
 	// Identify global calls
 	globalCalls := p.identifyGlobalCalls(root, methods, calls)
 	if globalCalls != nil {
-		methods = append(methods, globalCalls)
+		methods = append(methods, *globalCalls)
 	}
 
-	langutils.RewriteMethodIDs(path, methods)
-
 	parsedInfo := &symodels.ParsedInfo{
-		File:          path,
+		File:          normalizedPath,
 		Lang:          symodels.Go,
 		MethodInfos:   methods,
 		ClassInfos:    classes,
