@@ -11,13 +11,6 @@ const (
 	ModifierProtected Modifier = "protected" // 保护
 	ModifierPrivate   Modifier = "private"   // 私有
 	ModifierFinal     Modifier = "final"     // 最终
-	ModifierAsync     Modifier = "async"     // 异步
-	ModifierGet       Modifier = "get"       // Getter
-	ModifierSet       Modifier = "set"       // Setter
-	ModifierInternal  Modifier = "internal"  // 内部
-	ModifierVirtual   Modifier = "virtual"   // 虚拟
-	ModifierOverride  Modifier = "override"  // 重写
-	ModifierReadonly  Modifier = "readonly"  // 只读
 )
 
 // 方法信息字段
@@ -48,10 +41,9 @@ const (
 	MethodFile          MethodInfoField = "file"           // 文件
 	MethodReceiver      MethodInfoField = "receiver"       // 其他键值
 	MethodClass         MethodInfoField = "class"          // 方法所处的类
-	MethodNamespace     MethodInfoField = "namespace"      // 方法所处的命名空间
 )
 
-// 参数信息字段
+// 方法参数信息字段
 type ParamInfoField string
 
 const (
@@ -104,6 +96,9 @@ const (
 	DepsLanguage DepInfoField = "language" // 依赖的导入信息
 	DepsInherits DepInfoField = "inherits" // 依赖的导入信息
 	DepsMaster   DepInfoField = "master"   // 依赖的导入信息
+
+	DepsClasses   DepInfoField = "classes"   // 依赖的命名空间信息
+	DepsFunctions DepInfoField = "functions" // 依赖的命名空间信息
 )
 
 // 方法类型值
@@ -158,19 +153,11 @@ const (
 type VarCategoryValue string
 
 const (
-	VarCategoryField      VarCategoryValue = "field"
-	VarCategoryLocal      VarCategoryValue = "local"
-	VarCategoryParam      VarCategoryValue = "parameter"
-	VarCategoryAssignment VarCategoryValue = "assignment"
-	VarCategoryProperty   VarCategoryValue = "property" // 属性
-	VarCategoryConstant   VarCategoryValue = "constant" // 常量
-)
-
-// 常用方法名常量
-const (
-	MethodNameAnonymous      = "anonymous"
-	MethodNameAnonymousArrow = "anonymous_arrow"
-	MethodNameConstruct      = "__construct" // 构造函数(PHP)
+	VarCategoryField    VarCategoryValue = "field"
+	VarCategoryLocal    VarCategoryValue = "local"
+	VarCategoryParam    VarCategoryValue = "parameter"
+	VarCategoryProperty VarCategoryValue = "property" // 属性
+	VarCategoryConstant VarCategoryValue = "constant" // 常量
 )
 
 // 全局代码常量

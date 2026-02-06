@@ -12,10 +12,10 @@ import (
 func (p *PHPLanguageParser) analyzeDependentInfos(rootNode *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	dependentInfos := make(map[string]interface{})
 
-	dependentInfos["namespaces"] = p.analyzeNamespaces(rootNode, sourceCode)
-	dependentInfos["imports"] = p.analyzeImports(rootNode, sourceCode)
-	dependentInfos["classes"] = p.analyzeClassDefinitions(rootNode, sourceCode)
-	dependentInfos["functions"] = p.analyzeFunctionDefinitions(rootNode, sourceCode)
+	dependentInfos[string(symodels.DepsNamespaces)] = p.analyzeNamespaces(rootNode, sourceCode)
+	dependentInfos[string(symodels.DepsImports)] = p.analyzeImports(rootNode, sourceCode)
+	dependentInfos[string(symodels.DepsClasses)] = p.analyzeClassDefinitions(rootNode, sourceCode)
+	dependentInfos[string(symodels.DepsFunctions)] = p.analyzeFunctionDefinitions(rootNode, sourceCode)
 
 	return dependentInfos
 }
@@ -148,7 +148,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 				case "method.name", "function.name":
 					methodInfo[string(symodels.MethodName)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.return_type", "function.return_type":
-					methodInfo["return_type"] = langutils.GetNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodReturns)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.visibility":
 					methodInfo[string(symodels.MethodModifiers)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.modifier.static", "method.modifier.abstract", "method.modifier.final", "method.modifier.readonly":
@@ -161,11 +161,11 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 				if isParamChild(cnode) {
 					isParamMatch = true
 					if cname == "param.name" {
-						currentParam["name"] = langutils.GetNodeText(cnode, sourceCode)
+						currentParam[string(symodels.ParamName)] = langutils.GetNodeText(cnode, sourceCode)
 					} else if cname == "param.type" {
-						currentParam["type"] = langutils.GetNodeText(cnode, sourceCode)
+						currentParam[string(symodels.ParamType)] = langutils.GetNodeText(cnode, sourceCode)
 					} else if cname == "param.default" {
-						currentParam["default"] = langutils.GetNodeText(cnode, sourceCode)
+						currentParam[string(symodels.ParamDefault)] = langutils.GetNodeText(cnode, sourceCode)
 					}
 				}
 			}
@@ -179,15 +179,15 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 		}
 
 		if isParamMatch && len(currentParam) > 0 {
-			currentParam["index"] = len(parameters)
+			currentParam[string(symodels.ParamIndex)] = len(parameters)
 			parameters = append(parameters, currentParam)
 		}
 
 		if isCallMatch && callNode != nil {
 			callInfo := map[string]interface{}{
-				"name":       callName,
-				"start_line": int(callNode.StartPosition().Row) + 1,
-				"end_line":   int(callNode.EndPosition().Row) + 1,
+				string(symodels.CallName):  callName,
+				string(symodels.CallStart): int(callNode.StartPosition().Row) + 1,
+				string(symodels.CallEnd):   int(callNode.EndPosition().Row) + 1,
 			}
 			calls = append(calls, callInfo)
 		}
@@ -216,7 +216,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	nodeType := langutils.GetNodeType(node)
 	methodType := string(symodels.MethodTypeGeneral)
 	if nodeType == "method_declaration" {
-		if methodName == symodels.MethodNameConstruct {
+		if methodName == "__construct" {
 			methodType = string(symodels.MethodTypeConstruct)
 		} else if len(methodName) >= 2 && methodName[:2] == "__" {
 			methodType = string(symodels.MethodTypeMagic)
@@ -236,9 +236,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 // parseClassInfo 解析类信息
 func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	classInfo := make(map[string]interface{})
-
-	classInfo[string(symodels.ClassModifiers)] = []string{}
-	classInfo["visibility"] = string(symodels.ModifierPublic) // Default?
+	classInfo[string(symodels.ClassModifiers)] = string(symodels.ModifierPublic) // Default?
 
 	// Run query on class node
 	cursor := treesitter.NewQueryCursor()
@@ -335,7 +333,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 		if propDef != nil && isMember(propDef) {
 			// This is a property of this class
 			isPropMatch = true
-			currProp["modifiers"] = []string{}
+			currProp[string(symodels.ClassModifiers)] = []string{}
 
 			// Now extract details from this match
 			for _, capture := range match.Captures {
@@ -354,7 +352,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 					propModifiers = append(propModifiers, langutils.GetNodeText(cnode, sourceCode))
 				}
 			}
-			currProp["modifiers"] = propModifiers
+			currProp[string(symodels.ClassModifiers)] = propModifiers
 
 			// Default visibility
 			if _, ok := currProp[string(symodels.VarModifiers)]; !ok {
@@ -368,7 +366,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				// If I add "public" here, it reflects the effective visibility.
 				// Let's add it.
 				propModifiers = append(propModifiers, string(symodels.ModifierPublic))
-				currProp["modifiers"] = propModifiers
+				currProp[string(symodels.ClassModifiers)] = propModifiers
 			}
 
 			// Position
@@ -412,7 +410,6 @@ func (p *PHPLanguageParser) parseVariableInfo(node *treesitter.Node, sourceCode 
 	variableInfo[string(symodels.VarEnd)] = int(endPos.Row) + 1
 
 	variableInfo[string(symodels.VarNameType)] = langutils.GetNodeType(node)
-	variableInfo["full_text"] = langutils.GetNodeText(node, sourceCode)
 
 	return variableInfo
 }
@@ -441,11 +438,11 @@ func (p *PHPLanguageParser) analyzeNamespaces(rootNode *treesitter.Node, sourceC
 
 		if isNS && nsNode != nil {
 			nsInfo := make(map[string]interface{})
-			nsInfo["name"] = name
+			nsInfo[string(symodels.ClassName)] = name
 			startPos := nsNode.StartPosition()
 			endPos := nsNode.EndPosition()
-			nsInfo["start"] = int(startPos.Row) + 1
-			nsInfo["end"] = int(endPos.Row) + 1
+			nsInfo[string(symodels.ClassStart)] = int(startPos.Row) + 1
+			nsInfo[string(symodels.ClassEnd)] = int(endPos.Row) + 1
 			namespaces = append(namespaces, nsInfo)
 		}
 	}
@@ -453,6 +450,7 @@ func (p *PHPLanguageParser) analyzeNamespaces(rootNode *treesitter.Node, sourceC
 }
 
 // analyzeImports 分析导入语句
+// TODO 需要修复，deps应该保留导入的类信息  DepsImports    DepInfoField = "imports"    // 依赖的导入信息 	DepsNamespaces DepInfoField = "namespaces" // 依赖的命名空间信息
 func (p *PHPLanguageParser) analyzeImports(rootNode *treesitter.Node, sourceCode []byte) []map[string]interface{} {
 	var imports []map[string]interface{}
 	cursor := treesitter.NewQueryCursor()
@@ -465,12 +463,7 @@ func (p *PHPLanguageParser) analyzeImports(rootNode *treesitter.Node, sourceCode
 			if cname == "import.use" || cname == "import.include" || cname == "import.require" {
 				node := &capture.Node
 				importInfo := make(map[string]interface{})
-				importInfo["type"] = langutils.GetNodeType(node)
-				importInfo["full_text"] = langutils.GetNodeText(node, sourceCode)
-				startPos := node.StartPosition()
-				endPos := node.EndPosition()
-				importInfo["start"] = int(startPos.Row) + 1
-				importInfo["end"] = int(endPos.Row) + 1
+				importInfo[string(symodels.DepsImports)] = langutils.GetNodeText(node, sourceCode)
 				imports = append(imports, importInfo)
 			}
 		}
@@ -502,12 +495,12 @@ func (p *PHPLanguageParser) analyzeClassDefinitions(rootNode *treesitter.Node, s
 
 		if isClass && classNode != nil {
 			classInfo := make(map[string]interface{})
-			classInfo["name"] = name
-			classInfo["type"] = langutils.GetNodeType(classNode)
+			classInfo[string(symodels.ClassName)] = name
+			classInfo[string(symodels.ClassType)] = langutils.GetNodeType(classNode)
 			startPos := classNode.StartPosition()
 			endPos := classNode.EndPosition()
-			classInfo["start"] = int(startPos.Row) + 1
-			classInfo["end"] = int(endPos.Row) + 1
+			classInfo[string(symodels.ClassStart)] = int(startPos.Row) + 1
+			classInfo[string(symodels.ClassEnd)] = int(endPos.Row) + 1
 			classes = append(classes, classInfo)
 		}
 	}
@@ -538,11 +531,11 @@ func (p *PHPLanguageParser) analyzeFunctionDefinitions(rootNode *treesitter.Node
 
 		if isFunc && funcNode != nil {
 			funcInfo := make(map[string]interface{})
-			funcInfo["name"] = name
+			funcInfo[string(symodels.MethodName)] = name
 			startPos := funcNode.StartPosition()
 			endPos := funcNode.EndPosition()
-			funcInfo["start"] = int(startPos.Row) + 1
-			funcInfo["end"] = int(endPos.Row) + 1
+			funcInfo[string(symodels.MethodStart)] = int(startPos.Row) + 1
+			funcInfo[string(symodels.MethodEnd)] = int(endPos.Row) + 1
 			functions = append(functions, funcInfo)
 		}
 	}

@@ -108,7 +108,7 @@ helper(); // global call
 	// Verify Arrow Function
 	foundArrow := false
 	for _, m := range r.MethodInfos {
-		if m[string(symodels.MethodName)] == string(symodels.MethodNameAnonymousArrow) {
+		if m[string(symodels.MethodName)] == "anonymous_arrow" {
 			foundArrow = true
 			// Check calls inside arrow
 			calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})

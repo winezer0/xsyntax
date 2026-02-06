@@ -117,7 +117,7 @@ class UserManager {
 			hasSave := false
 
 			for _, call := range calls {
-				callName := call["name"].(string)
+				callName := call[string(symodels.CallName)].(string)
 				if callName == "User" {
 					hasNewUser = true
 				}

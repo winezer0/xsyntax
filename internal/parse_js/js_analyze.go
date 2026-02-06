@@ -5,6 +5,7 @@ import (
 	treesitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
+	"strings"
 )
 
 func (p *JavaScriptLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
@@ -112,9 +113,9 @@ func (p *JavaScriptLanguageParser) analyzeMethodsAndCalls(root *treesitter.Node,
 				// Try to find name in parent for arrow functions assigned to variables?
 				// Or just name it anonymous
 				if methodDef.Kind() == "arrow_function" {
-					methodName = symodels.MethodNameAnonymousArrow
+					methodName = "anonymous_arrow"
 				} else {
-					methodName = symodels.MethodNameAnonymous
+					methodName = "anonymous"
 				}
 			}
 
@@ -212,8 +213,8 @@ func (p *JavaScriptLanguageParser) extractModifiers(node *treesitter.Node, src [
 	for i := 0; i < count; i++ {
 		child := node.Child(uint(i))
 		text := langutils.GetNodeText(child, src)
-		if text == "static" || text == string(symodels.ModifierAsync) || text == string(symodels.ModifierGet) || text == string(symodels.ModifierSet) {
-			modifiers = append(modifiers, text)
+		if strings.EqualFold(text, string(symodels.ModifierStatic)) {
+			modifiers = append(modifiers, string(symodels.ModifierStatic))
 		}
 	}
 	return modifiers
