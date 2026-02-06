@@ -22,7 +22,7 @@ func (p *ASPVBLanguageParser) GetFileExtensions() []string { return []string{".a
 
 func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symodels.ParsedInfo, error) {
 	s := string(content)
-	
+
 	// 1. Extract Dependencies (Includes)
 	deps := p.analyzeDependentInfos(nil, content)
 	deps["language"] = "VBScript"
@@ -37,7 +37,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 	if aspStrict {
 		callsRe := regexp.MustCompile(`(?i)\b([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
 		lines := regexp.MustCompile("\r?\n").Split(s, -1)
-		
+
 		for li, line := range lines {
 			lineNum := li + 1
 			// Skip comments ' or REM
@@ -46,10 +46,10 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 			if len(trimmed) > 0 && (trimmed[0] == '\'' || (len(trimmed) >= 3 && trimmed[0:3] == "REM")) {
 				continue
 			}
-			
+
 			// Remove inline comments for matching
 			// This is rough, as ' could be in string
-			
+
 			cm := callsRe.FindAllStringSubmatch(line, -1)
 			for _, m := range cm {
 				if len(m) >= 2 {
@@ -58,11 +58,11 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 					if isVBKeyword(name) {
 						continue
 					}
-					
+
 					callInfo := map[string]interface{}{
-						string(symodels.CallName): name, 
-						string(symodels.CallStart): lineNum, 
-						string(symodels.CallEnd): lineNum,
+						string(symodels.CallName):  name,
+						string(symodels.CallStart): lineNum,
+						string(symodels.CallEnd):   lineNum,
 					}
 
 					// Find which method contains this line
@@ -77,7 +77,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 							break // Assuming no nested functions in VBScript standard
 						}
 					}
-					
+
 					if !assigned {
 						// Global call - we can add to a global list or a special GLOBAL_CODE method
 						// For now, let's look for a GLOBAL_CODE method or create one?
@@ -103,12 +103,12 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 func (p *ASPVBLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	info := map[string]interface{}{}
 	s := string(src)
-	
+
 	// Capture <!-- #include file="..." --> or virtual="..."
 	// Regex: <!--\s*#include\s+(file|virtual)\s*=\s*"([^"]+)"\s*-->
 	re := regexp.MustCompile(`(?i)<!--\s*#include\s+(file|virtual)\s*=\s*"([^"]+)"\s*-->`)
 	matches := re.FindAllStringSubmatch(s, -1)
-	
+
 	var includes []string
 	for _, m := range matches {
 		if len(m) >= 3 {
@@ -124,19 +124,19 @@ func (p *ASPVBLanguageParser) analyzeDependentInfos(root *treesitter.Node, src [
 func parseVBFunctionsAndScope(text string) []map[string]interface{} {
 	var res []map[string]interface{}
 	lines := regexp.MustCompile("\r?\n").Split(text, -1)
-	
+
 	// Stack or state machine to track function start/end
 	// VBScript functions: Function Name ... End Function
 	// Sub Name ... End Sub
-	
+
 	type pendingMethod struct {
-		Name string
-		Type string // function or sub
+		Name  string
+		Type  string // function or sub
 		Start int
-		Info map[string]interface{}
+		Info  map[string]interface{}
 	}
 	var current *pendingMethod
-	
+
 	// Regex for start
 	reStart := regexp.MustCompile(`(?i)^\s*(Public\s+|Private\s+)?(Function|Sub)\s+([A-Za-z_][A-Za-z0-9_]*)`)
 	// Regex for end
@@ -144,13 +144,13 @@ func parseVBFunctionsAndScope(text string) []map[string]interface{} {
 
 	for i, line := range lines {
 		lineNum := i + 1
-		
+
 		// Check for end first if we are inside
 		if current != nil {
 			if m := reEnd.FindStringSubmatch(line); len(m) >= 2 {
 				// Verify type matches (End Function vs End Sub)
-				if (current.Type == "function" && m[1] == "Function") || 
-				   (current.Type == "sub" && m[1] == "Sub") {
+				if (current.Type == "function" && m[1] == "Function") ||
+					(current.Type == "sub" && m[1] == "Sub") {
 					current.Info[string(symodels.MethodEnd)] = lineNum
 					res = append(res, current.Info)
 					current = nil
@@ -158,39 +158,41 @@ func parseVBFunctionsAndScope(text string) []map[string]interface{} {
 				}
 			}
 		}
-		
+
 		// Check for start
 		if current == nil {
 			if m := reStart.FindStringSubmatch(line); len(m) >= 4 {
 				// m[2] is type (Function/Sub), m[3] is Name
 				methodType := "function"
-				if m[2] == "Sub" { methodType = "sub" }
-				
+				if m[2] == "Sub" {
+					methodType = "sub"
+				}
+
 				info := map[string]interface{}{
-					string(symodels.MethodName): m[3],
-					string(symodels.MethodStart): lineNum,
-					string(symodels.MethodEnd): lineNum, // Default to 1 line if no End found
-					"method_type": methodType,
+					string(symodels.MethodName):   m[3],
+					string(symodels.MethodStart):  lineNum,
+					string(symodels.MethodEnd):    lineNum, // Default to 1 line if no End found
+					"method_type":                 methodType,
 					string(symodels.MethodCalled): []map[string]interface{}{},
 				}
 				info[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(info)
-				
+
 				current = &pendingMethod{
-					Name: m[3],
-					Type: methodType,
+					Name:  m[3],
+					Type:  methodType,
 					Start: lineNum,
-					Info: info,
+					Info:  info,
 				}
 			}
 		}
 	}
-	
+
 	// If still open at EOF, close it
 	if current != nil {
 		current.Info[string(symodels.MethodEnd)] = len(lines)
 		res = append(res, current.Info)
 	}
-	
+
 	return res
 }
 
@@ -205,18 +207,3 @@ func isVBKeyword(name string) bool {
 	}
 	return keywords[name]
 }
-
-func (p *ASPVBLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-
-func (p *ASPVBLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-
-func (p *ASPVBLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-
-// Remove old parseVBFunctions
-// Remove old AnalyzeDependentInfos (replaced)

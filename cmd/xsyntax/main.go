@@ -27,77 +27,77 @@ const (
 	BuildDate    = "2025-12-30"
 )
 
-// Options 命令行参数结构
+// Options command line arguments structure
 type Options struct {
-	ProjectName string `short:"n" long:"project-name" description:"项目名称" default:"default_project"`
-	ProjectPath string `short:"p" long:"project-path" description:"项目路径（目录模式）"`
-	Workers     int    `short:"w" long:"workers" description:"并发工作线程数" default:"0"`
+	ProjectName string `short:"n" long:"project-name" description:"Project name" default:"default_project"`
+	ProjectPath string `short:"p" long:"project-path" description:"Project path (directory mode)"`
+	Workers     int    `short:"w" long:"workers" description:"Concurrent worker threads" default:"0"`
 
-	SkipDirs  []string `short:"s" long:"skipdirs" description:"忽略目录，逗号分隔或多次指定，例如: vendor,node_modules,.git"`
-	Languages []string `short:"l" long:"languages" description:"解析语言列表，逗号分隔，例如: js,ts,go"`
-	OutputDir string   `short:"o" long:"output-dir" description:"输出目录" default:"output"`
+	SkipDirs  []string `short:"s" long:"skipdirs" description:"Directories to skip, comma separated, e.g.: vendor,node_modules,.git"`
+	Languages []string `short:"l" long:"languages" description:"Languages to parse, comma separated, e.g.: js,ts,go"`
+	OutputDir string   `short:"o" long:"output-dir" description:"Output directory" default:"output"`
 
-	// 日志配置
-	LogFile       string `long:"lf" description:"日志文件路径(默认仅输出到控制台)" default:""`
-	LogLevel      string `long:"ll" description:"日志级别: debug/info/warn/error" default:"info" choice:"debug" choice:"info" choice:"warn" choice:"error"`
-	ConsoleFormat string `long:"lc" description:"控制台日志格式, 支持T(time),L(level),C(caller),F(func),M(消息), 为空或off时关闭" default:"L C M"`
+	// Log configuration
+	LogFile       string `long:"lf" description:"Log file path (default console only)" default:""`
+	LogLevel      string `long:"ll" description:"Log level: debug/info/warn/error" default:"info" choice:"debug" choice:"info" choice:"warn" choice:"error"`
+	ConsoleFormat string `long:"lc" description:"Console log format, supports T(time),L(level),C(caller),F(func),M(message), empty or off to disable" default:"L C M"`
 	Version       bool   `short:"v" long:"version" description:"show version"`
 }
 
 func main() {
-	// 打印命令行输入配置
+	// Parse command line arguments
 	opts, _ := InitOptionsArgs(1)
 
-	// 创建多语言解析器
+	// Create multi-language parser
 	startTime := time.Now()
 
-	// 创建解析器配置，默认开启缓存
-	logging.Infof("create grammar parser...")
+	// Create parser config, enable cache by default
+	logging.Infof("Creating grammar parser...")
 	cacheFile := utils.GenProjectFileName(opts.ProjectName, opts.ProjectPath, AppName, "cache")
 	parserConfig := symodels.NewParserConfig(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages, cacheFile)
 	parserInstance, err := langsparser.NewLangsParser(parserConfig)
 	if err != nil {
-		logging.Fatalf("create grammar parser error: %v", err)
+		logging.Fatalf("Create grammar parser error: %v", err)
 	}
 
-	// 解析项目
-	logging.Infof("start parsing the project code...")
+	// Parse project
+	logging.Infof("Starting to parse project code...")
 	parsedInfosMap, err := parserInstance.ParseProject(opts.ProjectPath)
 	if err != nil {
-		logging.Fatalf("parsing the project code error: %v", err)
+		logging.Fatalf("Parsing project code error: %v", err)
 	}
 
-	// 构建映射关系
-	logging.Infof("开始构建映射关系...")
+	// Build mapping relationships
+	logging.Infof("Building mapping relationships...")
 	mapBuilder := mapper.NewMapBuilder()
 	mappingResult := mapBuilder.BuildAllMaps(parsedInfosMap)
 
-	// 打印统计信息
+	// Print statistics
 	printStatistics(parsedInfosMap, mappingResult, time.Since(startTime))
 
-	// 保存解析结果
+	// Save results
 	if err := saveResults(parsedInfosMap, mappingResult, opts.ProjectName, opts.OutputDir); err != nil {
-		logging.Fatalf("保存结果失败: %v", err)
+		logging.Fatalf("Failed to save results: %v", err)
 	}
 
-	logging.Infof("程序执行完成")
+	logging.Infof("Program execution completed")
 }
 
 func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
-	// 解析命令行参数
+	// Parse command line arguments
 	opts := &Options{}
 	parser := flags.NewParser(opts, flags.Default)
 	parser.Usage = "[OPTIONS]"
 	parser.ShortDescription = AppShortDesc
 	parser.LongDescription = AppLongDesc
 
-	// 命令行参数数量检查 指不包含程序名本身的参数数量
+	// Check argument count
 	if minimumParams > 0 && len(os.Args)-1 < minimumParams {
 		parser.WriteHelp(os.Stdout)
 		os.Exit(0)
 	}
 
-	// 命令行参数解析检查
+	// Parse arguments
 	if _, err := parser.Parse(); err != nil {
 		var flagsErr *flags.Error
 		if errors.As(err, &flagsErr) && errors.Is(flagsErr.Type, flags.ErrHelp) {
@@ -107,14 +107,14 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 		os.Exit(1)
 	}
 
-	// 版本号输出
+	// Output version
 	if opts.Version {
 		fmt.Printf("%s version %s\n", AppName, AppVersion)
 		fmt.Printf("Build Date: %s\n", BuildDate)
 		os.Exit(0)
 	}
 
-	// 初始化日志器
+	// Initialize logger
 	logCfg := logging.NewLogConfig(opts.LogLevel, opts.LogFile, opts.ConsoleFormat)
 	if err := logging.InitLogger(logCfg); err != nil {
 		fmt.Printf("Failed to initialize logger: %v\n", err)
@@ -122,17 +122,17 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	}
 	defer logging.Sync()
 
-	// 检查项目路径是否存在
+	// Check project path
 	if !utils.DirExists(opts.ProjectPath) {
-		logging.Fatalf("项目路径不存在: %s", opts.ProjectPath)
+		logging.Fatalf("Project path does not exist: %s", opts.ProjectPath)
 	}
 
-	// 确保输出目录存在
+	// Ensure output directory exists
 	if err := utils.EnsureDir(opts.OutputDir, false); err != nil {
-		logging.Fatalf("创建输出目录失败: %v", err)
+		logging.Fatalf("Failed to create output directory: %v", err)
 	}
 
-	// 语言列表、忽略目录支持逗号拆分
+	// Handle comma-separated lists
 	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
 		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
 	}
@@ -140,21 +140,21 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 		opts.SkipDirs = cmdutils.SplitComma(opts.SkipDirs[0])
 	}
 
-	// 检查工作线程数
+	// Check workers
 	if opts.Workers < 1 {
 		opts.Workers = runtime.NumCPU()
 	}
 
-	logging.Infof("启动 %s %s", AppName, AppVersion)
-	logging.Infof("项目路径: %s", opts.ProjectPath)
-	logging.Infof("项目名称: %s", opts.ProjectName)
-	logging.Infof("工作线程: %d", opts.Workers)
-	logging.Infof("输出目录: %s", opts.OutputDir)
+	logging.Infof("Starting %s %s", AppName, AppVersion)
+	logging.Infof("Project Path: %s", opts.ProjectPath)
+	logging.Infof("Project Name: %s", opts.ProjectName)
+	logging.Infof("Workers: %d", opts.Workers)
+	logging.Infof("Output Directory: %s", opts.OutputDir)
 
 	return opts, parser
 }
 
-// printStatistics 打印统计信息
+// printStatistics prints parsing statistics
 func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *mapper.MappingResult, totalTime time.Duration) {
 	totalFiles := len(parsedInfos)
 	totalMethods := 0
@@ -167,38 +167,38 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 		totalVariables += len(info.VariableInfos)
 	}
 
-	// 获取映射统计信息
+	// Get mapping statistics
 	mapStats := mappingResult.GetStatistics()
 
 	fmt.Println("\n" + strings.Repeat("=", 60))
-	fmt.Printf("解析器统计信息\n")
+	fmt.Printf("Parser Statistics\n")
 	fmt.Println(strings.Repeat("=", 60))
-	fmt.Printf("    解析文件数: %d\n", totalFiles)
-	fmt.Printf("    方法总数: %d (唯一方法名: %d)\n", totalMethods, mapStats["unique_method_names"])
-	fmt.Printf("    类总数: %d (唯一类名: %d)\n", totalClasses, mapStats["unique_class_names"])
-	fmt.Printf("    变量总数: %d\n", totalVariables)
-	fmt.Printf("    命名空间数: %d\n", mapStats["unique_namespaces"])
-	fmt.Printf("    类方法全名: %d\n", mapStats["class_method_fullnames"])
-	fmt.Printf("    总用时: %.2f 秒\n", totalTime.Seconds())
+	fmt.Printf("    Parsed Files: %d\n", totalFiles)
+	fmt.Printf("    Total Methods: %d (Unique Names: %d)\n", totalMethods, mapStats["unique_method_names"])
+	fmt.Printf("    Total Classes: %d (Unique Names: %d)\n", totalClasses, mapStats["unique_class_names"])
+	fmt.Printf("    Total Variables: %d\n", totalVariables)
+	fmt.Printf("    Total Namespaces: %d\n", mapStats["unique_namespaces"])
+	fmt.Printf("    Class Method Fullnames: %d\n", mapStats["class_method_fullnames"])
+	fmt.Printf("    Total Time: %.2f seconds\n", totalTime.Seconds())
 
 	if totalFiles > 0 {
-		fmt.Printf("⚡ 平均速度: %.2f 文件/秒\n", float64(totalFiles)/totalTime.Seconds())
+		fmt.Printf("⚡ Average Speed: %.2f files/second\n", float64(totalFiles)/totalTime.Seconds())
 	}
 
 	fmt.Println(strings.Repeat("-", 60))
-	fmt.Printf("映射功能已启用，支持以下查询:\n")
-	fmt.Printf("   • 根据方法名查找方法信息\n")
-	fmt.Printf("   • 根据类名查找类信息\n")
-	fmt.Printf("   • 根据命名空间查找类\n")
-	fmt.Printf("   • 在指定类中查找方法\n")
+	fmt.Printf("Mapping enabled, supports the following queries:\n")
+	fmt.Printf("   • Find method info by method name\n")
+	fmt.Printf("   • Find class info by class name\n")
+	fmt.Printf("   • Find class by namespace\n")
+	fmt.Printf("   • Find method in specific class\n")
 	fmt.Println(strings.Repeat("=", 60))
 }
 
-// saveResults 保存解析结果到文件
+// saveResults saves the parsed results to files
 func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *mapper.MappingResult, projectName, outputDir string) error {
-	logging.Infof("正在保存解析结果到: %s", outputDir)
+	logging.Infof("Saving parsing results to: %s", outputDir)
 
-	// 分离不同类型的信息
+	// Separate different types of info
 	allMethods := make([]map[string]interface{}, 0)
 	allClasses := make([]map[string]interface{}, 0)
 	allVariables := make([]map[string]interface{}, 0)
@@ -207,7 +207,7 @@ func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *map
 	fileStats := make(map[string]interface{})
 
 	for filePath, info := range parsedInfos {
-		// 为每个文件的信息添加文件路径
+		// Add file path to each item
 		for _, method := range info.MethodInfos {
 			method["file_path"] = filePath
 			allMethods = append(allMethods, method)
@@ -223,7 +223,7 @@ func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *map
 			allVariables = append(allVariables, variable)
 		}
 
-		// 依赖信息处理
+		// Handle dependency info
 		if info.DependInfos != nil {
 			depInfo := map[string]interface{}{
 				"file_path":    filePath,
@@ -232,7 +232,7 @@ func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *map
 			allDependents = append(allDependents, depInfo)
 		}
 
-		// 文件统计信息
+		// File statistics
 		fileStats[filePath] = map[string]interface{}{
 			"methods":   len(info.MethodInfos),
 			"classes":   len(info.ClassInfos),
@@ -240,13 +240,13 @@ func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *map
 		}
 	}
 
-	// 保存完整结果
+	// Save full results
 	fullResultFile := filepath.Join(outputDir, fmt.Sprintf("%s_full_results.json", projectName))
 	if err := utils.SaveJSON(fullResultFile, parsedInfos); err != nil {
-		return fmt.Errorf("保存完整结果失败: %w", err)
+		return fmt.Errorf("failed to save full results: %w", err)
 	}
 
-	// 保存分类结果和映射结果
+	// Save categorized and mapped results
 	files := map[string]interface{}{
 		fmt.Sprintf("%s_methods.json", projectName):         allMethods,
 		fmt.Sprintf("%s_classes.json", projectName):         allClasses,
@@ -262,10 +262,10 @@ func saveResults(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *map
 	for filename, data := range files {
 		filePath := filepath.Join(outputDir, filename)
 		if err := utils.SaveJSON(filePath, data); err != nil {
-			return fmt.Errorf("保存文件 %s 失败: %w", filename, err)
+			return fmt.Errorf("failed to save file %s: %w", filename, err)
 		}
 	}
 
-	logging.Infof("解析结果已保存到: %s", outputDir)
+	logging.Infof("Parsing results saved to: %s", outputDir)
 	return nil
 }

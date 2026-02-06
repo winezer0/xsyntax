@@ -82,14 +82,14 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	defer tree.Close()
 	root := tree.RootNode()
 	deps := p.analyzeDependentInfos(root, content)
-	methods := p.analyzeMethodInfos(root, content, deps)
+	methods := p.analyzeMethodInfos(root, content)
 	langutils.RewriteMethodIDs(path, methods)
 	if globalCalls := p.analyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
 	langutils.RewriteMethodIDs(path, methods)
-	classes := p.analyzeClassInfos(root, content, deps)
-	vars := p.analyzeVariableInfos(root, content, deps)
+	classes := p.analyzeClassInfos(root, content)
+	vars := p.analyzeVariableInfos(root, content)
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.TypeScript,
@@ -101,7 +101,7 @@ func (p *TypeScriptLanguageParser) ParseContent(path string, content []byte) (*s
 	return parsedInfo, nil
 }
 
-func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var methods []map[string]interface{}
 	var calls []map[string]interface{}
 
@@ -170,7 +170,7 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 	return methods
 }
 
-func (p *TypeScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -210,7 +210,7 @@ func (p *TypeScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src 
 	return res
 }
 
-func (p *TypeScriptLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *TypeScriptLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	if p.varQ == nil {
 		return nil
 	}

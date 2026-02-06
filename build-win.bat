@@ -32,4 +32,4 @@ for /d %%i in (cmd\*) do (
 
 echo.
 echo Build process completed.
-pause
+::pause

@@ -51,7 +51,7 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	// 解析代码
 	tree := parser.Parse(content, nil)
 	if tree == nil {
-		return nil, fmt.Errorf("解析失败，无法生成语法树: %s", path)
+		return nil, fmt.Errorf("failed to parse: unable to generate syntax tree: %s", path)
 	}
 	defer tree.Close()
 
@@ -63,7 +63,7 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	dependentInfos := p.analyzeDependentInfos(rootNode, content)
 
 	// 分析方法信息
-	methodInfos := p.analyzeMethodInfos(rootNode, content, dependentInfos)
+	methodInfos := p.analyzeMethodInfos(rootNode, content)
 
 	// 分析全局代码调用
 	if globalCallInfo := p.analyzeGlobalCodeCalls(rootNode, content); globalCallInfo != nil {
@@ -71,10 +71,10 @@ func (p *PHPLanguageParser) ParseContent(path string, content []byte) (*symodels
 	}
 
 	// 分析类信息
-	classInfos := p.analyzeClassInfos(rootNode, content, dependentInfos)
+	classInfos := p.analyzeClassInfos(rootNode, content)
 
 	// 分析变量信息
-	variableInfos := p.analyzeVariableInfos(rootNode, content, dependentInfos)
+	variableInfos := p.analyzeVariableInfos(rootNode, content)
 
 	// 返回解析结果
 	parsedInfo := &symodels.ParsedInfo{

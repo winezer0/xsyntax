@@ -86,14 +86,14 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	defer tree.Close()
 	root := tree.RootNode()
 	deps := p.analyzeDependentInfos(root, content)
-	methods := p.analyzeMethodInfos(root, content, deps)
+	methods := p.analyzeMethodInfos(root, content)
 	langutils.RewriteMethodIDs(path, methods)
 	if globalCalls := p.analyzeGlobalCodeCalls(root, content); globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}
 	langutils.RewriteMethodIDs(path, methods)
-	classes := p.analyzeClassInfos(root, content, deps)
-	vars := p.analyzeVariableInfos(root, content, deps)
+	classes := p.analyzeClassInfos(root, content)
+	vars := p.analyzeVariableInfos(root, content)
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.Python,
@@ -105,7 +105,7 @@ func (p *PythonLanguageParser) ParseContent(path string, content []byte) (*symod
 	return parsedInfo, nil
 }
 
-func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var methods []map[string]interface{}
 	var calls []map[string]interface{}
 
@@ -233,7 +233,7 @@ func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []b
 	return methods
 }
 
-func (p *PythonLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -259,7 +259,7 @@ func (p *PythonLanguageParser) analyzeClassInfos(root *treesitter.Node, src []by
 	return res
 }
 
-func (p *PythonLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
+func (p *PythonLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte) []map[string]interface{} {
 	var res []map[string]interface{}
 	cur := treesitter.NewQueryCursor()
 	defer cur.Close()
@@ -281,13 +281,13 @@ func (p *PythonLanguageParser) analyzeVariableInfos(root *treesitter.Node, src [
 				// We have the assignment node. Need to extract left side.
 				// For annotated_assignment: (annotated_assignment left: (identifier) type: (type) right: (expression))
 				// For assignment: (assignment left: (pattern_list ...) right: (expression_list ...)) or (assignment left: (identifier) ...)
-				
+
 				// Try "left" field first
 				// Note: if annotated_assignment failed to compile, we might only match (assignment).
 				// If tree-sitter-python parses "x: int = 1" as something else (e.g. expression_statement -> assignment is NOT matching),
 				// then we miss it.
 				// However, if "x = 1" is matched, we get it.
-				
+
 				leftNode := declNode.ChildByFieldName("left")
 				if leftNode == nil {
 					// Sometimes structure is different?
@@ -299,7 +299,7 @@ func (p *PythonLanguageParser) analyzeVariableInfos(root *treesitter.Node, src [
 
 				if leftNode != nil {
 					nameText := langutils.GetNodeText(leftNode, src)
-					
+
 					s := declNode.StartPosition()
 					e := declNode.EndPosition()
 					info := map[string]interface{}{}

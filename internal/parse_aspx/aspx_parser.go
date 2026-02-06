@@ -28,7 +28,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 
 	// 1. Analyze Dependencies (Inherits, Master, Language)
 	deps := p.analyzeDependentInfos(nil, content)
-	
+
 	// 2. Extract Script Blocks (<script runat="server">)
 	scriptBlocks := extractScriptBlocks(string(content))
 	for i, b := range scriptBlocks {
@@ -47,9 +47,9 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 	// We should refine it to capture standard code blocks.
 	// But sticking to existing logic for now, just merged into methods.
 
-	// Re-implementing extraction with indices for all types in one pass ideally, 
+	// Re-implementing extraction with indices for all types in one pass ideally,
 	// or just sequential regex passes with indices.
-	
+
 	// A. Standard Blocks <% ... %> (excluding @, =, #)
 	blockMatches := regexp.MustCompile(`(?s)<%([^@=#].*?)%>`).FindAllStringSubmatchIndex(string(content), -1)
 	for i, idx := range blockMatches {
@@ -57,7 +57,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		// inner content
 		cStart, cEnd := idx[2], idx[3]
 		text := string(content[cStart:cEnd])
-		
+
 		m := map[string]interface{}{
 			string(symodels.MethodName):  "code_block_" + strconv.Itoa(i+1),
 			string(symodels.MethodStart): pointFromByteOffset(content, start),
@@ -177,15 +177,6 @@ func extractScriptBlocks(text string) []scriptBlock {
 	return blocks
 }
 
-func (p *ASPXLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-func (p *ASPXLanguageParser) analyzeClassInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
-func (p *ASPXLanguageParser) analyzeVariableInfos(root *treesitter.Node, src []byte, deps map[string]interface{}) []map[string]interface{} {
-	return nil
-}
 // analyzeDependentInfos extracts directives like <%@ Page Language="C#" ... %>
 func (p *ASPXLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []byte) map[string]interface{} {
 	info := map[string]interface{}{}
@@ -209,19 +200,6 @@ func detectAspxLanguage(text string) string {
 		return m[1]
 	}
 	return ""
-}
-
-// extractAspxCodeBlocks 提取 <% ... %> 块
-func extractAspxCodeBlocks(text string) []string {
-	re := regexp.MustCompile(`(?s)<%([^%]+)%>`) // 中文注释：跨行匹配
-	var blocks []string
-	ms := re.FindAllStringSubmatch(text, -1)
-	for _, m := range ms {
-		if len(m) > 1 {
-			blocks = append(blocks, m[1])
-		}
-	}
-	return blocks
 }
 
 func hasAspxBlock(text string) bool {

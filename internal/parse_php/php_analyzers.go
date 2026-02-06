@@ -22,7 +22,7 @@ func (p *PHPLanguageParser) analyzeDependentInfos(rootNode *treesitter.Node, sou
 }
 
 // analyzeMethodInfos 分析方法信息
-func (p *PHPLanguageParser) analyzeMethodInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+func (p *PHPLanguageParser) analyzeMethodInfos(rootNode *treesitter.Node, sourceCode []byte) []map[string]interface{} {
 	var methodInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()
@@ -35,7 +35,7 @@ func (p *PHPLanguageParser) analyzeMethodInfos(rootNode *treesitter.Node, source
 			// Ensure we are looking at the definition node, not its children
 			if name == "method.def" || name == "function.def" {
 				node := &capture.Node
-				methodInfo := p.parseMethodInfo(node, sourceCode, dependentInfos)
+				methodInfo := p.parseMethodInfo(node, sourceCode)
 				if methodInfo != nil {
 					methodInfos = append(methodInfos, methodInfo)
 				}
@@ -47,7 +47,7 @@ func (p *PHPLanguageParser) analyzeMethodInfos(rootNode *treesitter.Node, source
 }
 
 // analyzeClassInfos 分析类信息
-func (p *PHPLanguageParser) analyzeClassInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+func (p *PHPLanguageParser) analyzeClassInfos(rootNode *treesitter.Node, sourceCode []byte) []map[string]interface{} {
 	var classInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()
@@ -59,7 +59,7 @@ func (p *PHPLanguageParser) analyzeClassInfos(rootNode *treesitter.Node, sourceC
 			name := p.query.CaptureNames()[capture.Index]
 			if name == "class.def" || name == "interface.def" {
 				node := &capture.Node
-				classInfo := p.parseClassInfo(node, sourceCode, dependentInfos)
+				classInfo := p.parseClassInfo(node, sourceCode)
 				if classInfo != nil {
 					classInfos = append(classInfos, classInfo)
 				}
@@ -71,7 +71,7 @@ func (p *PHPLanguageParser) analyzeClassInfos(rootNode *treesitter.Node, sourceC
 }
 
 // analyzeVariableInfos 分析变量信息
-func (p *PHPLanguageParser) analyzeVariableInfos(rootNode *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) []map[string]interface{} {
+func (p *PHPLanguageParser) analyzeVariableInfos(rootNode *treesitter.Node, sourceCode []byte) []map[string]interface{} {
 	var variableInfos []map[string]interface{}
 
 	cursor := treesitter.NewQueryCursor()
@@ -83,7 +83,7 @@ func (p *PHPLanguageParser) analyzeVariableInfos(rootNode *treesitter.Node, sour
 			name := p.query.CaptureNames()[capture.Index]
 			if name == "variable" || name == "constant" {
 				node := &capture.Node
-				variableInfo := p.parseVariableInfo(node, sourceCode, dependentInfos)
+				variableInfo := p.parseVariableInfo(node, sourceCode)
 				if variableInfo != nil {
 					variableInfos = append(variableInfos, variableInfo)
 				}
@@ -95,7 +95,7 @@ func (p *PHPLanguageParser) analyzeVariableInfos(rootNode *treesitter.Node, sour
 }
 
 // parseMethodInfo 解析方法信息
-func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) map[string]interface{} {
+func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	methodInfo := make(map[string]interface{})
 
 	// Default values
@@ -235,7 +235,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 }
 
 // parseClassInfo 解析类信息
-func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) map[string]interface{} {
+func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	classInfo := make(map[string]interface{})
 
 	classInfo[string(symodels.ClassModifiers)] = []string{}
@@ -316,7 +316,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 					// We can't easily recurse `parseMethodInfo` here because we are iterating matches.
 					// `parseMethodInfo` also runs a query.
 					// Calling it is fine.
-					mInfo := p.parseMethodInfo(cnode, sourceCode, dependentInfos)
+					mInfo := p.parseMethodInfo(cnode, sourceCode)
 					if mInfo != nil {
 						methods = append(methods, mInfo)
 					}
@@ -402,7 +402,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 }
 
 // parseVariableInfo 解析变量信息
-func (p *PHPLanguageParser) parseVariableInfo(node *treesitter.Node, sourceCode []byte, dependentInfos map[string]interface{}) map[string]interface{} {
+func (p *PHPLanguageParser) parseVariableInfo(node *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	variableInfo := make(map[string]interface{})
 
 	variableInfo[string(symodels.VarName)] = p.getNodeText(node, sourceCode)

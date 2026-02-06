@@ -178,6 +178,10 @@ func (p *LangsParser) GetSupportedExtensions() []string {
 	return extensions
 }
 
+// parseFiles 并行解析文件列表。
+// 它使用工作池模式，其中指定数量的工作者 (p.parserConfig.Workers)
+// 从通道中消费文件路径，解析它们，并将结果发送到结果通道。
+// 它还管理进度条并确保所有资源都被正确关闭。
 func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 	startTime := time.Now()
 	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "langparser progress")
@@ -248,7 +252,11 @@ func (p *LangsParser) ParseProject(projectPath string) (map[string]*symodels.Par
 	return parsedInfosMap, nil
 }
 
-// parseFile 解析单个文件（内部方法）
+// parseFile 根据文件扩展名解析单个文件。
+// 它首先检查缓存，看文件是否已经被解析且未更改。
+// 如果不在缓存中，它根据文件扩展名确定语言解析器，
+// 读取文件内容，并委托给特定的语言解析器。
+// 最后，它将新的解析结果更新到缓存中。
 func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 	// 先从缓存获取文件结果
 	taskUniq := hashutils.GetStrHash(fmt.Sprintf("%s", path))
