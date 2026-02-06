@@ -79,7 +79,7 @@ public class MyClass {
 		calls, _ := constructor[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 		foundThis := false
 		for _, c := range calls {
-			if c["name"] == "this" {
+			if c[string(symodels.CallName)] == "this" {
 				foundThis = true
 				break
 			}
@@ -97,7 +97,7 @@ public class MyClass {
 	for _, m := range r.MethodInfos {
 		calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 		for _, c := range calls {
-			if c["name"] == "calculateX" {
+			if c[string(symodels.CallName)] == "calculateX" {
 				foundCalcX = true
 				break
 			}

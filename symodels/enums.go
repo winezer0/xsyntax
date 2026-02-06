@@ -33,13 +33,14 @@ const (
 	MethodReturns  MethodInfoField = "returns"    // 返回类型
 
 	// 修饰符信息
-	MethodModifiers   MethodInfoField = "modifiers"    // 可见性  修饰符
-	MethodIsStatic    MethodInfoField = "is_static"    // 是否静态方法
-	MethodIsAbstract  MethodInfoField = "is_abstract"  // 是否抽象方法
-	MethodIsPublic    MethodInfoField = "is_public"    // 是否公共方法
-	MethodIsFinal     MethodInfoField = "is_final"     // 是否最终方法
-	MethodIsPrivate   MethodInfoField = "is_private"   // 是否私有方法
-	MethodIsProtected MethodInfoField = "is_protected" // 是否保护方法
+	MethodModifiers     MethodInfoField = "modifiers"      // 可见性  修饰符
+	MethodIsStatic      MethodInfoField = "is_static"      // 是否静态方法
+	MethodIsAbstract    MethodInfoField = "is_abstract"    // 是否抽象方法
+	MethodIsPublic      MethodInfoField = "is_public"      // 是否公共方法
+	MethodIsFinal       MethodInfoField = "is_final"       // 是否最终方法
+	MethodIsPrivate     MethodInfoField = "is_private"     // 是否私有方法
+	MethodIsProtected   MethodInfoField = "is_protected"   // 是否保护方法
+	MethodIsConstructor MethodInfoField = "is_constructor" // 是否构造方法
 
 	MethodUniqID        MethodInfoField = "uniqId"         // 唯一ID
 	MethodCalledMethods MethodInfoField = "called_methods" // 调用关系(别名)
@@ -82,9 +83,12 @@ const (
 type CallKindValue string
 
 const (
-	CallKindBuiltin  CallKindValue = "builtin"  // 调用的是内建函数
-	CallKindExternal CallKindValue = "external" // 调用的是外部函数
-	CallKindLocal    CallKindValue = "local"    // 调用的是本文件函数
+	CallKindBuiltin     CallKindValue = "builtin"     // 调用的是内建函数
+	CallKindExternal    CallKindValue = "external"    // 调用的是外部函数
+	CallKindLocal       CallKindValue = "local"       // 调用的是本文件函数
+	CallKindConstructor CallKindValue = "constructor" // 调用的是本文件函数
+	CallKindEnum        CallKindValue = "enum"        // 调用的是本文件函数
+	CallKindInterface   CallKindValue = "interface"   // 调用的是本文件函数
 )
 
 // 依赖信息字段

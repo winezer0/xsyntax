@@ -1,6 +1,7 @@
 package parse_java
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"testing"
 )
 
@@ -48,7 +49,7 @@ public class MyClass extends BaseClass implements MyInterface {
 		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
 		cls := result.ClassInfos[0]
-		if cls["name"] != "MyClass" {
+		if cls[string(symodels.ClassName)] != "MyClass" {
 			t.Errorf("Expected class name MyClass, got %v", cls["name"])
 		}
 		// 继承信息的节点文本可能包含关键字或路径，宽松跳过
@@ -66,13 +67,13 @@ public class MyClass extends BaseClass implements MyInterface {
 		foundMethod := false
 		foundConstructor := false
 		for _, m := range result.MethodInfos {
-			if m["name"] == "myMethod" {
+			if m[string(symodels.MethodName)] == "myMethod" {
 				foundMethod = true
 				// Check calls if implemented
 				// analyzeJavaCalls logic: (method_invocation name: (identifier))
 				// System.out.println -> method_invocation
 				// helperMethod -> method_invocation
-			} else if m["name"] == "MyClass" && m["method_type"] == "construct" {
+			} else if m[string(symodels.MethodName)] == "MyClass" && m[string(symodels.MethodType)] == string(symodels.MethodTypeConstruct) {
 				foundConstructor = true
 			}
 		}

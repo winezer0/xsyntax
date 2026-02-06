@@ -112,7 +112,7 @@ func (p *JavaLanguageParser) analyzeAll(root *treesitter.Node, src []byte, deps 
 				string(symodels.CallName):     name,
 				string(symodels.CallFuncName): name,
 				string(symodels.CallReceiver): "",
-				string(symodels.CallKindKey):  "constructor",
+				string(symodels.CallKindKey):  string(symodels.CallKindConstructor),
 				string(symodels.CallStart):    int(node.StartPosition().Row) + 1,
 				string(symodels.CallEnd):      int(node.EndPosition().Row) + 1,
 			}
@@ -163,7 +163,7 @@ func (p *JavaLanguageParser) extractMethod(node *treesitter.Node, src []byte, ca
 		}
 	}
 
-	methodInfo["is_constructor"] = isConstructor
+	methodInfo[string(symodels.MethodIsConstructor)] = isConstructor
 	if isConstructor {
 		methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeConstruct)
 	} else {
@@ -193,9 +193,9 @@ func (p *JavaLanguageParser) extractClass(node *treesitter.Node, src []byte, cap
 	info[string(symodels.ClassStart)] = int(node.StartPosition().Row) + 1
 	info[string(symodels.ClassEnd)] = int(node.EndPosition().Row) + 1
 
-	if kind == "interface" {
+	if kind == string(symodels.CallKindInterface) {
 		info[string(symodels.ClassIsInterface)] = true
-	} else if kind == "enum" {
+	} else if kind == string(symodels.CallKindEnum) {
 		info[string(symodels.ClassIsEnum)] = true
 	}
 
@@ -207,13 +207,13 @@ func (p *JavaLanguageParser) extractClass(node *treesitter.Node, src []byte, cap
 	// Modifiers
 	modifiers := parseJavaModifiers(node, src)
 	for _, m := range modifiers {
-		if m == "abstract" {
+		if m == string(symodels.ModifierAbstract) {
 			info[string(symodels.ClassIsAbstract)] = true
 		}
 	}
 
 	// Package
-	if packages, ok := deps["packages"].([]string); ok && len(packages) > 0 {
+	if packages, ok := deps[string(symodels.DepsPackages)].([]string); ok && len(packages) > 0 {
 		info[string(symodels.ClassNamespace)] = packages[0]
 	}
 
@@ -241,9 +241,9 @@ func (p *JavaLanguageParser) extractVar(node *treesitter.Node, src []byte, captu
 
 	modifiers := parseJavaModifiers(node, src)
 	for _, m := range modifiers {
-		if m == "static" {
+		if m == string(symodels.ModifierAbstract) {
 			info[string(symodels.VarIsStatic)] = true
-		} else if m == "public" {
+		} else if m == string(symodels.ModifierPublic) {
 			info[string(symodels.VarIsPublic)] = true
 		}
 	}
