@@ -47,7 +47,7 @@ func Do() {
 	found := false
 	for _, m := range rb.MethodInfos {
 		if m[string(symodels.MethodName)] == "Do" {
-			if calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{}); ok {
+			if calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{}); ok {
 				for _, c := range calls {
 					if s, ok := c["name"].(string); ok && (s == "Helper" || strings.Contains(s, "Helper")) {
 						found = true

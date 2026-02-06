@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	treesitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
@@ -24,76 +25,110 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 
 	// 1. Extract Dependencies (Includes)
 	deps := p.analyzeDependentInfos(content)
-	deps["language"] = "VBScript"
+	deps[string(symodels.DepsLanguage)] = "VBScript"
 
-	// 2. Extract Methods (Functions & Subs) with proper scope tracking
-	// Original regex only captured start line, not end line, making scope detection impossible.
-	// We need a better parser for VBScript blocks.
-	// Assuming single pass regex for structure.
+	// 2. Extract Classes
+	classes := parseVBClasses(s)
+
+	// 3. Extract Methods
 	methods := parseVBFunctionsAndScope(s)
 
-	// 3. Extract Calls and Assign to Methods or Global
+	// 4. Extract Variables
+	allVars := parseVBVariables(s)
+
+	// 5. Extract Calls and Assign to Methods or Global
+	var globalCalls []map[string]interface{}
 	if aspStrict {
-		callsRe := regexp.MustCompile(`(?i)\b([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
-		lines := regexp.MustCompile("\r?\n").Split(s, -1)
+		methods, globalCalls = parseVBCalls(s, methods)
+	}
 
-		for li, line := range lines {
-			lineNum := li + 1
-			// Skip comments ' or REM
-			// Simple check: if ' appears before any code
-			trimmed := regexp.MustCompile(`^\s*`).ReplaceAllString(line, "")
-			if len(trimmed) > 0 && (trimmed[0] == '\'' || (len(trimmed) >= 3 && trimmed[0:3] == "REM")) {
-				continue
-			}
+	// 6. Post-processing: Link Methods and Variables to Classes
+	var finalMethods []map[string]interface{}
+	var finalVars []map[string]interface{}
 
-			// Remove inline comments for matching
-			// This is rough, as ' could be in string
+	// Helper to check if line is in range
+	inRange := func(line, start, end int) bool {
+		return line >= start && line <= end
+	}
 
-			cm := callsRe.FindAllStringSubmatch(line, -1)
-			for _, m := range cm {
-				if len(m) >= 2 {
-					name := m[1]
-					// Filter out keywords that look like function calls (If, While, etc. followed by paren)
-					if isVBKeyword(name) {
-						continue
-					}
-
-					callInfo := map[string]interface{}{
-						string(symodels.CallName):  name,
-						string(symodels.CallStart): lineNum,
-						string(symodels.CallEnd):   lineNum,
-					}
-
-					// Find which method contains this line
-					assigned := false
-					for _, method := range methods {
-						start := method[string(symodels.MethodStart)].(int)
-						end := method[string(symodels.MethodEnd)].(int)
-						if lineNum >= start && lineNum <= end {
-							existingCalls := method[string(symodels.MethodCalled)].([]map[string]interface{})
-							method[string(symodels.MethodCalled)] = append(existingCalls, callInfo)
-							assigned = true
-							break // Assuming no nested functions in VBScript standard
-						}
-					}
-
-					if !assigned {
-						// Global call - we can add to a global list or a special GLOBAL_CODE method
-						// For now, let's look for a GLOBAL_CODE method or create one?
-						// But usually we just leave them or collect in GlobalCalls
-						// Let's attach to a virtual GLOBAL_CODE method if we want to track them
-					}
-				}
+	// Process Methods
+	for _, method := range methods {
+		mStart := method[string(symodels.MethodStart)].(int)
+		assignedToClass := false
+		for _, cls := range classes {
+			cStart := cls[string(symodels.ClassStart)].(int)
+			cEnd := cls[string(symodels.ClassEnd)].(int)
+			if inRange(mStart, cStart, cEnd) {
+				// Add to class
+				clsMethods := cls[string(symodels.ClassMethods)].([]map[string]interface{})
+				cls[string(symodels.ClassMethods)] = append(clsMethods, method)
+				assignedToClass = true
+				break
 			}
 		}
+		if !assignedToClass {
+			finalMethods = append(finalMethods, method)
+		}
+	}
+
+	// Process Variables
+	for _, v := range allVars {
+		vStart := v[string(symodels.VarStart)].(int)
+		assigned := false
+
+		// Check if inside any method (Local) -> Ignore for global list
+		for _, method := range methods {
+			mStart := method[string(symodels.MethodStart)].(int)
+			mEnd := method[string(symodels.MethodEnd)].(int)
+			if inRange(vStart, mStart, mEnd) {
+				assigned = true // It's local
+				break
+			}
+		}
+		if assigned {
+			continue
+		}
+
+		// Check if inside any class (Field)
+		for _, cls := range classes {
+			cStart := cls[string(symodels.ClassStart)].(int)
+			cEnd := cls[string(symodels.ClassEnd)].(int)
+			if inRange(vStart, cStart, cEnd) {
+				// Add to class properties
+				if _, ok := cls[string(symodels.ClassProperties)]; !ok {
+					cls[string(symodels.ClassProperties)] = []map[string]interface{}{}
+				}
+				props := cls[string(symodels.ClassProperties)].([]map[string]interface{})
+				cls[string(symodels.ClassProperties)] = append(props, v)
+				assigned = true
+				break
+			}
+		}
+
+		if !assigned {
+			finalVars = append(finalVars, v)
+		}
+	}
+
+	// Add global calls to a special global method
+	if len(globalCalls) > 0 {
+		globalMethod := map[string]interface{}{
+			string(symodels.MethodName):          symodels.GlobalCodeName,
+			string(symodels.MethodStart):         1,
+			string(symodels.MethodEnd):           len(regexp.MustCompile("\r?\n").Split(s, -1)),
+			string(symodels.MethodType):          symodels.MethodTypeGlobal,
+			string(symodels.MethodCalledMethods): globalCalls,
+		}
+		globalMethod[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(globalMethod)
+		finalMethods = append(finalMethods, globalMethod)
 	}
 
 	parsedInfo := &symodels.ParsedInfo{
 		File:          path,
 		Lang:          symodels.ASP,
-		MethodInfos:   methods,
-		ClassInfos:    nil,
-		VariableInfos: nil,
+		MethodInfos:   finalMethods,
+		ClassInfos:    classes,
+		VariableInfos: finalVars,
 		DependInfos:   deps,
 	}
 	return parsedInfo, nil

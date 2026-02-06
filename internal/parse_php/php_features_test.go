@@ -102,7 +102,7 @@ class UserManager {
 		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "createUser" {
 			callFound = true
 
-			calls, ok := m[string(symodels.MethodCalled)].([]map[string]interface{})
+			calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			if !ok {
 				t.Errorf("createUser should have calls")
 				continue

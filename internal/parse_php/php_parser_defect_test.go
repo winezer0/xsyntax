@@ -101,7 +101,7 @@ foo();
 		t.Fatal("Global code method not found")
 	}
 
-	calls, ok := globalMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+	calls, ok := globalMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 	if !ok {
 		t.Fatal("No calls found in global code")
 	}
@@ -145,7 +145,7 @@ foo();
 	found := false
 	for _, m := range result.MethodInfos {
 		if m[string(symodels.MethodName)] == symodels.GlobalCodeName {
-			calls, _ := m[string(symodels.MethodCalled)].([]map[string]interface{})
+			calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			for _, call := range calls {
 				if call[string(symodels.CallName)] == "foo" {
 					found = true

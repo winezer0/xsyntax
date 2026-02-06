@@ -68,9 +68,9 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 		}
 
 		if bestMethod != nil {
-			arr, _ := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			arr, _ := bestMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			arr = append(arr, call)
-			bestMethod[string(symodels.MethodCalled)] = arr
+			bestMethod[string(symodels.MethodCalledMethods)] = arr
 		}
 	}
 
@@ -225,11 +225,11 @@ func (p *TypeScriptLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.N
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
 	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
-	methodInfo[string(symodels.MethodCalled)] = calls
+	methodInfo[string(symodels.MethodCalledMethods)] = calls
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
-	methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
 	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo

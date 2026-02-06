@@ -72,43 +72,43 @@ public class MyClass {
 			break
 		}
 	}
-    // Need helper to distinguish constructors. 
-    // The first one has 0 params.
-    
-    if constructor != nil {
-        calls, _ := constructor[string(symodels.MethodCalled)].([]map[string]interface{})
-        foundThis := false
-        for _, c := range calls {
-            if c["name"] == "this" {
-                foundThis = true
-                break
-            }
-        }
-        if !foundThis {
-            t.Errorf("Explicit constructor invocation 'this(10)' not captured. Found calls: %v", calls)
-        }
-    }
+	// Need helper to distinguish constructors.
+	// The first one has 0 params.
+
+	if constructor != nil {
+		calls, _ := constructor[string(symodels.MethodCalledMethods)].([]map[string]interface{})
+		foundThis := false
+		for _, c := range calls {
+			if c["name"] == "this" {
+				foundThis = true
+				break
+			}
+		}
+		if !foundThis {
+			t.Errorf("Explicit constructor invocation 'this(10)' not captured. Found calls: %v", calls)
+		}
+	}
 
 	// 3. Check Field Initializer Calls
-    // These might be in GlobalCode or attached to class?
-    // Current logic might miss them or put them nowhere.
-    foundCalcX := false
-    // Check all methods including global
-    for _, m := range r.MethodInfos {
-        calls, _ := m[string(symodels.MethodCalled)].([]map[string]interface{})
-        for _, c := range calls {
-            if c["name"] == "calculateX" {
-                foundCalcX = true
-                break
-            }
-        }
-    }
-    if !foundCalcX {
-        t.Error("Field initializer call 'calculateX()' not captured anywhere")
-    }
+	// These might be in GlobalCode or attached to class?
+	// Current logic might miss them or put them nowhere.
+	foundCalcX := false
+	// Check all methods including global
+	for _, m := range r.MethodInfos {
+		calls, _ := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
+		for _, c := range calls {
+			if c["name"] == "calculateX" {
+				foundCalcX = true
+				break
+			}
+		}
+	}
+	if !foundCalcX {
+		t.Error("Field initializer call 'calculateX()' not captured anywhere")
+	}
 }
 
 func isConstructorWithParam(m map[string]interface{}) bool {
-    params, ok := m[string(symodels.MethodParams)].([]map[string]interface{})
-    return ok && len(params) > 0
+	params, ok := m[string(symodels.MethodParams)].([]map[string]interface{})
+	return ok && len(params) > 0
 }

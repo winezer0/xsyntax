@@ -67,7 +67,7 @@ typed_global: str = "typed"
 				t.Errorf("my_method return type expected 'bool', got '%v'", ret)
 			}
 			// Check calls
-			callsRaw := m[string(symodels.MethodCalled)]
+			callsRaw := m[string(symodels.MethodCalledMethods)]
 			if callsRaw != nil {
 				calls := callsRaw.([]map[string]interface{})
 				foundPrint := false
@@ -96,7 +96,7 @@ typed_global: str = "typed"
 				t.Errorf("global_func return type expected 'None', got '%v'", ret)
 			}
 			// Check calls
-			callsRaw := m[string(symodels.MethodCalled)]
+			callsRaw := m[string(symodels.MethodCalledMethods)]
 			if callsRaw != nil {
 				calls := callsRaw.([]map[string]interface{})
 				foundGlobalCall := false
@@ -126,7 +126,7 @@ typed_global: str = "typed"
 	vars := r.VariableInfos
 	foundGlobalVar := false
 	foundTypedGlobal := false
-	
+
 	for _, v := range vars {
 		name := v[string(symodels.VarName)].(string)
 		if name == "global_var" {

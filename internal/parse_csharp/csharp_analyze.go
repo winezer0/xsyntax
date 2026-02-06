@@ -155,7 +155,7 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte) ([]
 				methodInfo[string(symodels.MethodParams)] = params
 			}
 			// Calls will be linked later
-			methodInfo[string(symodels.MethodCalled)] = []map[string]interface{}{}
+			methodInfo[string(symodels.MethodCalledMethods)] = []map[string]interface{}{}
 			methodInfo[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(methodInfo)
 			methods = append(methods, methodInfo)
 		}
@@ -203,8 +203,8 @@ func (p *CSharpLanguageParser) linkCallsToMethods(methods []map[string]interface
 		}
 
 		if bestMethod != nil {
-			existingCalls := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
-			bestMethod[string(symodels.MethodCalled)] = append(existingCalls, call.Data)
+			existingCalls := bestMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
+			bestMethod[string(symodels.MethodCalledMethods)] = append(existingCalls, call.Data)
 			assigned = true
 		}
 
@@ -265,11 +265,11 @@ func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, method
 
 	if len(globalCalls) > 0 {
 		return map[string]interface{}{
-			string(symodels.MethodName):   "GLOBAL_CODE",
-			string(symodels.MethodType):   "global_code",
-			string(symodels.MethodStart):  1,
-			string(symodels.MethodEnd):    int(root.EndPosition().Row) + 1,
-			string(symodels.MethodCalled): globalCalls,
+			string(symodels.MethodName):          "GLOBAL_CODE",
+			string(symodels.MethodType):          "global_code",
+			string(symodels.MethodStart):         1,
+			string(symodels.MethodEnd):           int(root.EndPosition().Row) + 1,
+			string(symodels.MethodCalledMethods): globalCalls,
 		}
 	}
 	return nil

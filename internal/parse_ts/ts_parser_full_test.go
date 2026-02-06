@@ -136,7 +136,7 @@ const globalVar = "test";
 	for _, m := range methods {
 		name := m[string(symodels.MethodName)].(string)
 		if name == "myMethod" {
-			callsRaw := m[string(symodels.MethodCalled)]
+			callsRaw := m[string(symodels.MethodCalledMethods)]
 			if callsRaw != nil {
 				calls := callsRaw.([]map[string]interface{})
 				foundConsole := false

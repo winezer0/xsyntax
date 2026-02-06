@@ -220,9 +220,9 @@ func (p *GoLanguageParser) linkCallsToMethods(methods []map[string]interface{}, 
 		}
 
 		if bestMethod != nil {
-			arr, _ := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			arr, _ := bestMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			arr = append(arr, call.Data)
-			bestMethod[string(symodels.MethodCalled)] = arr
+			bestMethod[string(symodels.MethodCalledMethods)] = arr
 		}
 	}
 }
@@ -276,11 +276,11 @@ func (p *GoLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []
 	methodInfo := make(map[string]interface{})
 	methodInfo[string(symodels.MethodName)] = symodels.GlobalCodeName
 	methodInfo[string(symodels.MethodType)] = string(symodels.MethodTypeGlobal)
-	methodInfo[string(symodels.MethodCalled)] = globalCallList
+	methodInfo[string(symodels.MethodCalledMethods)] = globalCallList
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(root.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(globalCallList))
-	methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
 	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo

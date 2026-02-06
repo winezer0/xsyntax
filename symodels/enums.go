@@ -32,7 +32,7 @@ const (
 	MethodReturns  MethodInfoField = "returns"    // 返回类型
 
 	// 修饰符信息
-	MethodModifiers   MethodInfoField = "modifiers"    // 修饰符
+	MethodModifiers   MethodInfoField = "modifiers"    // 可见性  修饰符
 	MethodIsStatic    MethodInfoField = "is_static"    // 是否静态方法
 	MethodIsAbstract  MethodInfoField = "is_abstract"  // 是否抽象方法
 	MethodIsPublic    MethodInfoField = "is_public"    // 是否公共方法
@@ -41,9 +41,7 @@ const (
 	MethodIsProtected MethodInfoField = "is_protected" // 是否保护方法
 
 	MethodUniqID        MethodInfoField = "uniqId"         // 唯一ID
-	MethodCalled        MethodInfoField = "called_methods" // 调用关系
 	MethodCalledMethods MethodInfoField = "called_methods" // 调用关系(别名)
-	MethodVisibility    MethodInfoField = "visibility"     // 可见性
 	MethodType          MethodInfoField = "method_type"    // 方法类型
 	MethodFile          MethodInfoField = "file"           // 文件
 	MethodReceiver      MethodInfoField = "receiver"       // 其他键值
@@ -93,8 +91,10 @@ type DepInfoField string
 
 const (
 	DepsImports    DepInfoField = "imports"    // 依赖的导入信息
+	DepsIncludes   DepInfoField = "includes"   // 依赖的导入信息
 	DepsNamespaces DepInfoField = "namespaces" // 依赖的命名空间信息
 	DepsPackages   DepInfoField = "packages"   // 依赖的导入信息
+	DepsLanguage   DepInfoField = "language"   // 依赖的导入信息
 )
 
 // 方法类型值
@@ -132,16 +132,16 @@ const (
 type VarInfoField string
 
 const (
-	VarName       VarInfoField = "name"       // 变量名
-	VarStart      VarInfoField = "start_line" // 开始行
-	VarEnd        VarInfoField = "end_line"   // 结束行
-	VarType       VarInfoField = "type"       // 类型
-	VarNameType   VarInfoField = "name_type"  // 名称类型
-	VarIsStatic   VarInfoField = "is_static"  // 是否静态变量
-	VarIsPublic   VarInfoField = "is_public"  // 是否公共变量
-	VarVisibility VarInfoField = "visibility" // 可见性
-	VarCategory   VarInfoField = "category"   // 变量类别
-	VarDefault    VarInfoField = "default"    // 变量默认值
+	VarName      VarInfoField = "name"       // 变量名
+	VarStart     VarInfoField = "start_line" // 开始行
+	VarEnd       VarInfoField = "end_line"   // 结束行
+	VarType      VarInfoField = "type"       // 类型
+	VarNameType  VarInfoField = "name_type"  // 名称类型
+	VarIsStatic  VarInfoField = "is_static"  // 是否静态变量
+	VarIsPublic  VarInfoField = "is_public"  // 是否公共变量
+	VarModifiers VarInfoField = "modifiers"  // 可见性
+	VarCategory  VarInfoField = "category"   // 变量类别
+	VarDefault   VarInfoField = "default"    // 变量默认值
 )
 
 // 变量类别值

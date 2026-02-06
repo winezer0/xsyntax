@@ -100,7 +100,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	// Default values
 	methodInfo[string(symodels.MethodModifiers)] = []string{}
 	methodInfo[string(symodels.MethodParams)] = []map[string]interface{}{}
-	methodInfo[string(symodels.MethodCalled)] = []map[string]interface{}{}
+	methodInfo[string(symodels.MethodCalledMethods)] = []map[string]interface{}{}
 
 	// Run query on the method node to extract details
 	cursor := treesitter.NewQueryCursor()
@@ -150,7 +150,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 				case "method.return_type", "function.return_type":
 					methodInfo["return_type"] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.visibility":
-					methodInfo[string(symodels.MethodVisibility)] = langutils.GetNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodModifiers)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.modifier.static", "method.modifier.abstract", "method.modifier.final", "method.modifier.readonly":
 					modifiers = append(modifiers, langutils.GetNodeText(cnode, sourceCode))
 				}
@@ -195,7 +195,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 
 	methodInfo[string(symodels.MethodParams)] = parameters
 	methodInfo[string(symodels.MethodModifiers)] = modifiers
-	methodInfo[string(symodels.MethodCalled)] = calls
+	methodInfo[string(symodels.MethodCalledMethods)] = calls
 
 	// Position
 	startPos := node.StartPosition()
@@ -204,8 +204,8 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	methodInfo[string(symodels.MethodEnd)] = int(endPos.Row) + 1
 
 	// Default visibility
-	if _, ok := methodInfo[string(symodels.MethodVisibility)]; !ok {
-		methodInfo[string(symodels.MethodVisibility)] = string(symodels.ModifierPublic)
+	if _, ok := methodInfo[string(symodels.MethodModifiers)]; !ok {
+		methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
 	}
 
 	// Method Type Logic
@@ -348,7 +348,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 					currProp[string(symodels.VarDefault)] = langutils.GetNodeText(cnode, sourceCode)
 				} else if cname == "property.visibility" {
 					vis := langutils.GetNodeText(cnode, sourceCode)
-					currProp[string(symodels.VarVisibility)] = vis
+					currProp[string(symodels.VarModifiers)] = vis
 					propModifiers = append(propModifiers, vis)
 				} else if cname == "property.static" || cname == "property.readonly" {
 					propModifiers = append(propModifiers, langutils.GetNodeText(cnode, sourceCode))
@@ -357,8 +357,8 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 			currProp["modifiers"] = propModifiers
 
 			// Default visibility
-			if _, ok := currProp[string(symodels.VarVisibility)]; !ok {
-				currProp[string(symodels.VarVisibility)] = string(symodels.ModifierPublic)
+			if _, ok := currProp[string(symodels.VarModifiers)]; !ok {
+				currProp[string(symodels.VarModifiers)] = string(symodels.ModifierPublic)
 				// Add public to modifiers if not present?
 				// If no visibility modifier was found, it is public.
 				// Should we add "public" to modifiers list explicitly?

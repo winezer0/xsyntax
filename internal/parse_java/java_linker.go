@@ -22,9 +22,9 @@ func (p *JavaLanguageParser) linkCallsToMethods(methods []map[string]interface{}
 		}
 
 		if bestMethod != nil {
-			arr, _ := bestMethod[string(symodels.MethodCalled)].([]map[string]interface{})
+			arr, _ := bestMethod[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			arr = append(arr, call.Data)
-			bestMethod[string(symodels.MethodCalled)] = arr
+			bestMethod[string(symodels.MethodCalledMethods)] = arr
 		}
 	}
 }
