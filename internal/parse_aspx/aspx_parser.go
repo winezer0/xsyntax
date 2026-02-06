@@ -32,11 +32,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 	scriptBlocks := extractScriptBlocks(string(content))
 	for i, b := range scriptBlocks {
 		m := map[string]interface{}{
-			string(symodels.MethodName):  "script_block_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(content, b.Start),
-			string(symodels.MethodEnd):   pointFromByteOffset(content, b.End),
-			"snippet":                    b.Content,
-			"type":                       "script_block",
+			string(symodels.MethodName):    "script_block_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart):   pointFromByteOffset(content, b.Start),
+			string(symodels.MethodEnd):     pointFromByteOffset(content, b.End),
+			string(symodels.MethodSnippet): b.Content,
+			string(symodels.MethodType):    string(symodels.MethodTypeGlobal),
 		}
 		methods = append(methods, m)
 	}
@@ -58,11 +58,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		text := string(content[cStart:cEnd])
 
 		m := map[string]interface{}{
-			string(symodels.MethodName):  "code_block_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(content, start),
-			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
-			"snippet":                    text,
-			"type":                       "render_block",
+			string(symodels.MethodName):    "code_block_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart):   pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):     pointFromByteOffset(content, end),
+			string(symodels.MethodSnippet): text,
+			string(symodels.MethodType):    string(symodels.MethodTypeHtmlMixedBlock),
 		}
 		methods = append(methods, m)
 	}
@@ -75,11 +75,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		cStart, cEnd := idx[2], idx[3]
 		text := string(content[cStart:cEnd])
 		m := map[string]interface{}{
-			string(symodels.MethodName):  "bind_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(content, start),
-			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
-			"snippet":                    text,
-			"type":                       "data_bind",
+			string(symodels.MethodName):    "bind_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart):   pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):     pointFromByteOffset(content, end),
+			string(symodels.MethodSnippet): text,
+			string(symodels.MethodType):    string(symodels.MethodTypeHtmlMixedBlock),
 		}
 		methods = append(methods, m)
 	}
@@ -92,11 +92,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 		cStart, cEnd := idx[2], idx[3]
 		text := string(content[cStart:cEnd])
 		m := map[string]interface{}{
-			string(symodels.MethodName):  "expr_" + strconv.Itoa(i+1),
-			string(symodels.MethodStart): pointFromByteOffset(content, start),
-			string(symodels.MethodEnd):   pointFromByteOffset(content, end),
-			"snippet":                    text,
-			"type":                       "expression",
+			string(symodels.MethodName):    "expr_" + strconv.Itoa(i+1),
+			string(symodels.MethodStart):   pointFromByteOffset(content, start),
+			string(symodels.MethodEnd):     pointFromByteOffset(content, end),
+			string(symodels.MethodSnippet): text,
+			string(symodels.MethodType):    string(symodels.MethodTypeHtmlMixedBlock),
 		}
 		methods = append(methods, m)
 	}
@@ -123,11 +123,11 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 					text := capture.Node.Utf8Text(content)
 					if hasAspxBlock(text) {
 						methods = append(methods, map[string]interface{}{
-							string(symodels.MethodName):  string(symodels.MethodTypeHtmlMixedBlock),
-							string(symodels.MethodStart): int(capture.Node.StartPosition().Row) + 1,
-							string(symodels.MethodEnd):   int(capture.Node.EndPosition().Row) + 1,
-							"snippet":                    text,
-							"type":                       "html_mixed",
+							string(symodels.MethodName):    string(symodels.MethodTypeHtmlMixedBlock),
+							string(symodels.MethodStart):   int(capture.Node.StartPosition().Row) + 1,
+							string(symodels.MethodEnd):     int(capture.Node.EndPosition().Row) + 1,
+							string(symodels.MethodSnippet): text,
+							string(symodels.MethodType):    string(symodels.MethodTypeHtmlMixedBlock),
 						})
 					}
 				}

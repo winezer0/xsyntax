@@ -281,7 +281,6 @@ func (p *GoLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []
 	methodInfo[string(symodels.MethodEnd)] = int(root.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(globalCallList))
 	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
-	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo
 }

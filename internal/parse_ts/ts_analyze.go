@@ -230,7 +230,6 @@ func (p *TypeScriptLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.N
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
 	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
-	methodInfo[string(symodels.BlockTypeKey)] = string(symodels.BlockTypeTopLevel)
 
 	return methodInfo
 }

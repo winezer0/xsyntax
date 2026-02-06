@@ -1,6 +1,7 @@
 package parse_csharp
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"testing"
 )
 
@@ -39,25 +40,25 @@ namespace MyNamespace {
 	// 1. Verify Method-Class Association
 	foundMethod := false
 	for _, m := range result.MethodInfos {
-		if m["name"] == "MyMethod" {
+		if m[string(symodels.MethodName)] == "MyMethod" {
 			foundMethod = true
-			if m["struct_name"] != "MyClass" {
-				t.Errorf("Expected MyMethod to belong to MyClass, got %v", m["struct_name"])
+			if m[string(symodels.MethodClass)] != "MyClass" {
+				t.Errorf("Expected MyMethod to belong to MyClass, got %v", m[string(symodels.MethodClass)])
 			}
-			
+
 			// 2. Verify Call Association
-			calls, ok := m["calls"].([]string)
+			calls, ok := m[string(symodels.MethodCalledMethods)].([]string)
 			if !ok {
 				// Try checking if it's stored differently or not at all
 				// The current implementation might not store calls inside method info directly
 				// or use a different key like "called_methods" (which is []map[string]interface{})
-				rawCalls, ok2 := m["called_methods"].([]map[string]interface{})
+				rawCalls, ok2 := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 				if !ok2 {
 					t.Errorf("MyMethod has no calls info")
 				} else {
 					foundCall := false
 					for _, call := range rawCalls {
-						if call["name"] == "MyHelper" {
+						if call[string(symodels.CallName)] == "MyHelper" {
 							foundCall = true
 							break
 						}
@@ -90,11 +91,11 @@ namespace MyNamespace {
 	foundField := false
 	foundProp := false
 	for _, v := range result.VariableInfos {
-		if v["name"] == "myField" {
+		if v[string(symodels.VarName)] == "myField" {
 			foundField = true
 			// Ideally, we want to know it belongs to MyClass
 		}
-		if v["name"] == "MyProperty" {
+		if v[string(symodels.VarName)] == "MyProperty" {
 			foundProp = true
 		}
 	}
@@ -111,11 +112,11 @@ namespace MyNamespace {
 	// These should be captured as a method with special name "GLOBAL_CODE" or similar
 	foundTopLevel := false
 	for _, m := range result.MethodInfos {
-		if m["name"] == "GLOBAL_CODE" || m["name"] == "TopLevel" { // adjust based on implementation
-			calls, ok := m["called_methods"].([]map[string]interface{})
+		if m[string(symodels.MethodName)] == "GLOBAL_CODE" || m[string(symodels.MethodName)] == "TopLevel" { // adjust based on implementation
+			calls, ok := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 			if ok {
 				for _, call := range calls {
-					if call["name"] == "WriteLine" {
+					if call[string(symodels.CallName)] == "WriteLine" {
 						foundTopLevel = true
 						break
 					}

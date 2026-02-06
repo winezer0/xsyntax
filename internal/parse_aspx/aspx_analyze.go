@@ -1,6 +1,7 @@
 package parse_aspx
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"regexp"
 )
 
@@ -37,14 +38,14 @@ func extractScriptBlocks(text string) []scriptBlock {
 // analyzeDependentInfos extracts directives like <%@ Page Language="C#" ... %>
 func (p *ASPXLanguageParser) analyzeDependentInfos(src []byte) map[string]interface{} {
 	info := map[string]interface{}{}
-	info["language"] = detectAspxLanguage(string(src))
+	info[string(symodels.DepsLanguage)] = detectAspxLanguage(string(src))
 	inherits := regexp.MustCompile(`(?i)<%@\s*Page[^%]*Inherits\s*=\s*"([^"]+)"`).FindStringSubmatch(string(src))
 	if len(inherits) > 1 {
-		info["inherits"] = inherits[1]
+		info[string(symodels.DepsInherits)] = inherits[1]
 	}
 	master := regexp.MustCompile(`(?i)<%@\s*Page[^%]*MasterPageFile\s*=\s*"([^"]+)"`).FindStringSubmatch(string(src))
 	if len(master) > 1 {
-		info["master"] = master[1]
+		info[string(symodels.DepsMaster)] = master[1]
 	}
 	return info
 }

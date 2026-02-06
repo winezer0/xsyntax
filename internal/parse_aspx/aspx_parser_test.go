@@ -1,6 +1,9 @@
 package parse_aspx
 
-import "testing"
+import (
+	"github.com/winezer0/xsyntax/symodels"
+	"testing"
+)
 
 func TestASPXSyntaxParserBlocks(t *testing.T) {
 	src := []byte(`
@@ -25,7 +28,7 @@ func TestASPXSyntaxParserBlocks(t *testing.T) {
 	// 严格模式下包含 snippet
 	foundSnippet := false
 	for _, m := range r.MethodInfos {
-		if _, ok := m["snippet"]; ok {
+		if _, ok := m[string(symodels.MethodSnippet)]; ok {
 			foundSnippet = true
 			break
 		}

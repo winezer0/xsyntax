@@ -1,6 +1,7 @@
 package parse_aspx
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"testing"
 )
 
@@ -43,25 +44,25 @@ func TestASPXFeatures(t *testing.T) {
 	}
 
 	// 1. Verify Dependencies (Inherits, Master, Language)
-	if result.DependInfos["language"] != "C#" {
-		t.Errorf("Expected Language C#, got %v", result.DependInfos["language"])
+	if result.DependInfos[string(symodels.DepsLanguage)] != "C#" {
+		t.Errorf("Expected Language C#, got %v", result.DependInfos[string(symodels.DepsLanguage)])
 	}
-	// Currently ParseContent manually builds deps with only language, 
+	// Currently ParseContent manually builds deps with only language,
 	// so Inherits and Master might be missing if AnalyzeDependentInfos is not used correctly.
-	if result.DependInfos["inherits"] != "MyPage" {
-		t.Errorf("Expected Inherits MyPage, got %v", result.DependInfos["inherits"])
+	if result.DependInfos[string(symodels.DepsInherits)] != "MyPage" {
+		t.Errorf("Expected Inherits MyPage, got %v", result.DependInfos[string(symodels.DepsInherits)])
 	}
-	if result.DependInfos["master"] != "~/Site.master" {
-		t.Errorf("Expected Master ~/Site.master, got %v", result.DependInfos["master"])
+	if result.DependInfos[string(symodels.DepsMaster)] != "~/Site.master" {
+		t.Errorf("Expected Master ~/Site.master, got %v", result.DependInfos[string(symodels.DepsMaster)])
 	}
 
 	// 2. Verify Script Block (runat="server")
 	foundScript := false
 	for _, m := range result.MethodInfos {
-		// We expect script blocks to be captured. 
+		// We expect script blocks to be captured.
 		// Current implementation uses extractAspxCodeBlocks which regexes <% ... %>
 		// It does NOT seem to capture <script runat="server"> based on my reading.
-		if snippet, ok := m["snippet"].(string); ok {
+		if snippet, ok := m[string(symodels.MethodSnippet)].(string); ok {
 			if contains(snippet, "Page_Load") {
 				foundScript = true
 				break
@@ -75,7 +76,7 @@ func TestASPXFeatures(t *testing.T) {
 	// 3. Verify Code Render Blocks (<% ... %>)
 	foundCode := false
 	for _, m := range result.MethodInfos {
-		if snippet, ok := m["snippet"].(string); ok {
+		if snippet, ok := m[string(symodels.MethodSnippet)].(string); ok {
 			if contains(snippet, "int x = 10;") {
 				foundCode = true
 				break
@@ -89,7 +90,7 @@ func TestASPXFeatures(t *testing.T) {
 	// 4. Verify Expression (<%= ... %>)
 	foundExpr := false
 	for _, m := range result.MethodInfos {
-		if snippet, ok := m["snippet"].(string); ok {
+		if snippet, ok := m[string(symodels.MethodSnippet)].(string); ok {
 			if contains(snippet, "x * 2") {
 				foundExpr = true
 				break
@@ -102,6 +103,6 @@ func TestASPXFeatures(t *testing.T) {
 }
 
 func contains(s, substr string) bool {
-	return len(s) >= len(substr) && len(substr) > 0 && s[0:len(substr)] == substr || 
+	return len(s) >= len(substr) && len(substr) > 0 && s[0:len(substr)] == substr ||
 		(len(s) > len(substr) && contains(s[1:], substr))
 }

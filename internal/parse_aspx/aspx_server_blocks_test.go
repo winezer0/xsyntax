@@ -1,6 +1,9 @@
 package parse_aspx
 
-import "testing"
+import (
+	"github.com/winezer0/xsyntax/symodels"
+	"testing"
+)
 
 func TestASPXServerBlocksTypes(t *testing.T) {
 	src := []byte(`
@@ -23,10 +26,10 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 		t.Fatalf("expected server blocks parsed")
 	}
 	dep := p.analyzeDependentInfos(src)
-	if dep["language"] != "C#" {
+	if dep[string(symodels.DepsLanguage)] != "C#" {
 		t.Fatalf("expected language C#")
 	}
-	if dep["inherits"] != "WebApp.Page" {
+	if dep[string(symodels.DepsInherits)] != "WebApp.Page" {
 		t.Fatalf("inherits not captured")
 	}
 }

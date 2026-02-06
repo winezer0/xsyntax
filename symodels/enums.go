@@ -28,6 +28,7 @@ const (
 	MethodFullName MethodInfoField = "fullname"   // 方法全名
 	MethodStart    MethodInfoField = "start_line" // 开始行
 	MethodEnd      MethodInfoField = "end_line"   // 结束行
+	MethodSnippet  MethodInfoField = "snippet"    // 结束行
 	MethodParams   MethodInfoField = "parameters" // 参数
 	MethodReturns  MethodInfoField = "returns"    // 返回类型
 
@@ -91,10 +92,14 @@ type DepInfoField string
 
 const (
 	DepsImports    DepInfoField = "imports"    // 依赖的导入信息
-	DepsIncludes   DepInfoField = "includes"   // 依赖的导入信息
 	DepsNamespaces DepInfoField = "namespaces" // 依赖的命名空间信息
-	DepsPackages   DepInfoField = "packages"   // 依赖的导入信息
-	DepsLanguage   DepInfoField = "language"   // 依赖的导入信息
+
+	DepsPackages DepInfoField = "packages" // 依赖的导入信息
+
+	DepsIncludes DepInfoField = "includes" // 依赖的导入信息
+	DepsLanguage DepInfoField = "language" // 依赖的导入信息
+	DepsInherits DepInfoField = "inherits" // 依赖的导入信息
+	DepsMaster   DepInfoField = "master"   // 依赖的导入信息
 )
 
 // 方法类型值
@@ -114,6 +119,7 @@ type ClassInfoField string
 
 const (
 	ClassName        ClassInfoField = "name"         // 类名
+	ClassNamespace   ClassInfoField = "namespace"    // 命名空间
 	ClassStart       ClassInfoField = "start_line"   // 开始行
 	ClassEnd         ClassInfoField = "end_line"     // 结束行
 	ClassMethods     ClassInfoField = "methods"      // 方法列表
@@ -123,9 +129,9 @@ const (
 	ClassIsAbstract  ClassInfoField = "is_abstract"  // 是否抽象类
 	ClassIsInterface ClassInfoField = "is_interface" // 是否接口
 	ClassIsEnum      ClassInfoField = "is_enum"      // 是否枚举
-	ClassNamespace   ClassInfoField = "namespace"    // 命名空间
 	ClassUniqID      ClassInfoField = "uniqId"       // 唯一ID
 	ClassModifiers   ClassInfoField = "modifiers"    // 类修饰符
+	ClassType        ClassInfoField = "type"         // 类名
 )
 
 // 变量信息字段
@@ -161,15 +167,6 @@ const (
 	MethodNameAnonymous      = "anonymous"
 	MethodNameAnonymousArrow = "anonymous_arrow"
 	MethodNameConstruct      = "__construct" // 构造函数(PHP)
-)
-
-// 块类型字段及值
-type CodeBlockType string
-
-const (
-	BlockTypeKey        CodeBlockType = "block_type"
-	BlockTypeTopLevel   CodeBlockType = "top_level"
-	BlockTypeStaticInit CodeBlockType = "static_initializer"
 )
 
 // 全局代码常量

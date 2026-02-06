@@ -1,6 +1,7 @@
 package parse_csharp
 
 import (
+	"github.com/winezer0/xsyntax/symodels"
 	"testing"
 )
 
@@ -47,8 +48,8 @@ namespace MyNamespace {
 		t.Errorf("Expected 1 class, got %d", len(result.ClassInfos))
 	} else {
 		cls := result.ClassInfos[0]
-		if cls["name"] != "MyClass" {
-			t.Errorf("Expected class name MyClass, got %v", cls["name"])
+		if cls[string(symodels.ClassName)] != "MyClass" {
+			t.Errorf("Expected class name MyClass, got %v", cls[string(symodels.ClassName)])
 		}
 	}
 
@@ -59,9 +60,9 @@ namespace MyNamespace {
 		foundMethod := false
 		foundConstructor := false
 		for _, m := range result.MethodInfos {
-			if m["name"] == "MyMethod" {
+			if m[string(symodels.MethodName)] == "MyMethod" {
 				foundMethod = true
-				calls := m["called_methods"].([]map[string]interface{})
+				calls := m[string(symodels.MethodCalledMethods)].([]map[string]interface{})
 				if len(calls) < 2 { // Console.WriteLine (WriteLine or Console), MyHelper
 					// tree-sitter might parse Console.WriteLine as one or separate
 					// In our query: (member_access_expression name: (identifier)) -> WriteLine
@@ -71,7 +72,7 @@ namespace MyNamespace {
 					// For Console.WriteLine, structure is usually member_access(expression: identifier(Console), name: identifier(WriteLine))
 					// So it captures "WriteLine"
 				}
-			} else if m["name"] == "MyClass" && m["method_type"] == "construct" {
+			} else if m[string(symodels.MethodName)] == "MyClass" && m[string(symodels.MethodType)] == string(symodels.MethodTypeConstruct) {
 				foundConstructor = true
 			}
 		}

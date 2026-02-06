@@ -73,7 +73,7 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte) ([]
 					classInfo = make(map[string]interface{})
 				}
 				classDefNode = &node
-				classInfo["type"] = cname
+				classInfo[string(symodels.ClassType)] = cname
 			case "class.name", "interface.name", "struct.name", "enum.name":
 				if classInfo == nil {
 					classInfo = make(map[string]interface{})
@@ -164,8 +164,8 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte) ([]
 		if classDefNode != nil && classInfo != nil {
 			s := classDefNode.StartPosition()
 			e := classDefNode.EndPosition()
-			classInfo["start_line"] = int(s.Row) + 1
-			classInfo["end_line"] = int(e.Row) + 1
+			classInfo[string(symodels.ClassStart)] = int(s.Row) + 1
+			classInfo[string(symodels.ClassEnd)] = int(e.Row) + 1
 			classes = append(classes, classInfo)
 		}
 
@@ -225,9 +225,8 @@ func (p *CSharpLanguageParser) linkMethodsToClasses(classes []map[string]interfa
 		var minLen int = -1
 
 		for _, class := range classes {
-			cStart := class["start_line"].(int)
-			cEnd := class["end_line"].(int)
-
+			cStart := class[string(symodels.ClassStart)].(int)
+			cEnd := class[string(symodels.ClassEnd)].(int)
 			if mStart >= cStart && mEnd <= cEnd {
 				l := cEnd - cStart
 				if minLen == -1 || l < minLen {
@@ -239,7 +238,7 @@ func (p *CSharpLanguageParser) linkMethodsToClasses(classes []map[string]interfa
 
 		if bestClass != nil {
 			if className, ok := bestClass[string(symodels.ClassName)].(string); ok {
-				method["struct_name"] = className // Use struct_name for class name compatibility
+				method[string(symodels.MethodClass)] = className // Use struct_name for class name compatibility
 			}
 		}
 	}
@@ -265,8 +264,8 @@ func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, method
 
 	if len(globalCalls) > 0 {
 		return map[string]interface{}{
-			string(symodels.MethodName):          "GLOBAL_CODE",
-			string(symodels.MethodType):          "global_code",
+			string(symodels.MethodName):          symodels.GlobalCodeName,
+			string(symodels.MethodType):          symodels.MethodTypeGlobal,
 			string(symodels.MethodStart):         1,
 			string(symodels.MethodEnd):           int(root.EndPosition().Row) + 1,
 			string(symodels.MethodCalledMethods): globalCalls,
