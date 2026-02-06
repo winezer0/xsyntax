@@ -7,7 +7,9 @@ import (
 	"github.com/winezer0/xsyntax/internal/parse_aspx"
 	"github.com/winezer0/xsyntax/internal/parse_csharp"
 	"github.com/winezer0/xsyntax/internal/parse_go"
+	"github.com/winezer0/xsyntax/internal/parse_java"
 	"github.com/winezer0/xsyntax/internal/parse_js"
+	"github.com/winezer0/xsyntax/internal/parse_php"
 	"github.com/winezer0/xsyntax/internal/parse_py"
 	"github.com/winezer0/xsyntax/internal/parse_ts"
 	"github.com/winezer0/xsyntax/symodels"
@@ -55,18 +57,10 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 // registerParsers 注册支持的语言解析器
 func (p *LangsParser) registerParsers() error {
 	// 注册PHP解析器
-	phpParser, err := langparser.NewLangParser(symodels.PHP)
-	if err != nil {
-		return err
-	}
-	p.parsersMap[symodels.PHP] = phpParser
+	p.parsersMap[symodels.PHP] = parse_php.NewPHPLanguageParser()
 
 	// 注册Java解析器
-	javaParser, err := langparser.NewLangParser(symodels.Java)
-	if err != nil {
-		return err
-	}
-	p.parsersMap[symodels.Java] = javaParser
+	p.parsersMap[symodels.Java] = parse_java.NewJavaLanguageParser()
 
 	// 注册Go解析器
 	p.parsersMap[symodels.Go] = parse_go.NewGoLanguageParser()
