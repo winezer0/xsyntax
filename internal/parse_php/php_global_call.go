@@ -78,10 +78,10 @@ func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 	methodInfo[string(symodels.MethodEnd)] = int(rootNode.EndPosition().Row) + 1
 
 	// Default values
-	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
-	methodInfo[string(symodels.MethodModifiers)] = []string{}
+	methodInfo[string(symodels.MethodModifiers)] = []string{string(symodels.ModifierPublic)}
 	methodInfo[string(symodels.MethodParams)] = []map[string]interface{}{}
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(calls))
+	methodInfo[string(symodels.MethodFullName)] = symodels.GlobalCodeName
 
 	return methodInfo
 }

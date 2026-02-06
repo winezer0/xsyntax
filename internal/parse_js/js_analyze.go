@@ -288,7 +288,8 @@ func (p *JavaScriptLanguageParser) identifyGlobalCalls(root *treesitter.Node, me
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(root.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(globalCallList))
-	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.MethodModifiers)] = []string{string(symodels.ModifierPublic)}
+	methodInfo[string(symodels.MethodFullName)] = symodels.GlobalCodeName
 
 	return methodInfo
 }
@@ -323,6 +324,11 @@ func (p *JavaScriptLanguageParser) linkMethodsToClasses(classes []map[string]int
 
 			// Add class info to method
 			method[string(symodels.MethodClass)] = bestClass[string(symodels.ClassName)]
+			if className, ok := bestClass[string(symodels.ClassName)].(string); ok && className != "" {
+				if mname, ok := method[string(symodels.MethodName)].(string); ok && mname != "" {
+					method[string(symodels.MethodFullName)] = className + "." + mname
+				}
+			}
 		}
 	}
 }

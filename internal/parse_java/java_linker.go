@@ -58,6 +58,11 @@ func (p *JavaLanguageParser) linkMethodsToClasses(classes []map[string]interface
 
 			// Add class info to method
 			method[string(symodels.MethodClass)] = bestClass[string(symodels.ClassName)]
+			if className, ok := bestClass[string(symodels.ClassName)].(string); ok && className != "" {
+				if mname, ok := method[string(symodels.MethodName)].(string); ok && mname != "" {
+					method[string(symodels.MethodFullName)] = className + "." + mname
+				}
+			}
 		}
 	}
 }

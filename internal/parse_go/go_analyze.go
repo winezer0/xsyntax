@@ -243,6 +243,9 @@ func (p *GoLanguageParser) linkMethodsToClasses(classes []map[string]interface{}
 		clsName, _ := method[string(symodels.MethodClass)].(string)
 		if clsName != "" {
 			if cls, ok := classMap[clsName]; ok {
+				if mname, ok := method[string(symodels.MethodName)].(string); ok && mname != "" {
+					method[string(symodels.MethodFullName)] = clsName + "." + mname
+				}
 				arr, _ := cls[string(symodels.ClassMethods)].([]map[string]interface{})
 				arr = append(arr, method)
 				cls[string(symodels.ClassMethods)] = arr
@@ -280,7 +283,8 @@ func (p *GoLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(root.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(globalCallList))
-	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.MethodModifiers)] = []string{string(symodels.ModifierPublic)}
+	methodInfo[string(symodels.MethodFullName)] = symodels.GlobalCodeName
 
 	return methodInfo
 }

@@ -118,6 +118,8 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 			string(symodels.MethodEnd):           len(regexp.MustCompile("\r?\n").Split(s, -1)),
 			string(symodels.MethodType):          symodels.MethodTypeGlobal,
 			string(symodels.MethodCalledMethods): globalCalls,
+			string(symodels.MethodModifiers):     []string{string(symodels.ModifierPublic)},
+			string(symodels.MethodFullName):      symodels.GlobalCodeName,
 		}
 		globalMethod[string(symodels.MethodUniqID)] = langutils.GenerateMethodID(globalMethod)
 		finalMethods = append(finalMethods, globalMethod)

@@ -239,6 +239,9 @@ func (p *CSharpLanguageParser) linkMethodsToClasses(classes []map[string]interfa
 		if bestClass != nil {
 			if className, ok := bestClass[string(symodels.ClassName)].(string); ok {
 				method[string(symodels.MethodClass)] = className // Use struct_name for class name compatibility
+				if mname, ok := method[string(symodels.MethodName)].(string); ok && mname != "" {
+					method[string(symodels.MethodFullName)] = className + "." + mname
+				}
 			}
 		}
 	}
@@ -269,6 +272,8 @@ func (p *CSharpLanguageParser) identifyGlobalCalls(root *treesitter.Node, method
 			string(symodels.MethodStart):         1,
 			string(symodels.MethodEnd):           int(root.EndPosition().Row) + 1,
 			string(symodels.MethodCalledMethods): globalCalls,
+			string(symodels.MethodModifiers):     []string{string(symodels.ModifierPublic)},
+			string(symodels.MethodFullName):      symodels.GlobalCodeName,
 		}
 	}
 	return nil

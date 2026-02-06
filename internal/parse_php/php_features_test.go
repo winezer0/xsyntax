@@ -83,7 +83,7 @@ class UserManager {
 		if name, ok := m[string(symodels.MethodName)].(string); ok && name == "getUser" {
 			returnTypeFound = true
 
-			if rType, ok := m["return_type"].(string); !ok || rType != "string" {
+			if rType, ok := m[string(symodels.MethodReturns)].(string); !ok || rType != "string" {
 				t.Errorf("getUser should have return_type 'string', got %v", rType)
 			}
 

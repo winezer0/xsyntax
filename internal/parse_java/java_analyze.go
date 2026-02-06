@@ -281,7 +281,8 @@ func (p *JavaLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods 
 	methodInfo[string(symodels.MethodStart)] = 1
 	methodInfo[string(symodels.MethodEnd)] = int(root.EndPosition().Row) + 1
 	methodInfo[string(symodels.MethodUniqID)] = fmt.Sprintf("global_code_%d", len(globalCallList))
-	methodInfo[string(symodels.MethodModifiers)] = string(symodels.ModifierPublic)
+	methodInfo[string(symodels.MethodModifiers)] = []string{string(symodels.ModifierPublic)}
+	methodInfo[string(symodels.MethodFullName)] = symodels.GlobalCodeName
 
 	return methodInfo
 }
