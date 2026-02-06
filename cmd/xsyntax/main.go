@@ -53,7 +53,8 @@ func main() {
 
 	// 创建解析器配置，默认开启缓存
 	logging.Infof("create grammar parser...")
-	parserConfig := symodels.NewParserConfig(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages, "")
+	cacheFile := utils.GenProjectFileName(opts.ProjectName, opts.ProjectPath, AppName, "cache")
+	parserConfig := symodels.NewParserConfig(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages, cacheFile)
 	parserInstance, err := langsparser.NewLangsParser(parserConfig)
 	if err != nil {
 		logging.Fatalf("create grammar parser error: %v", err)
