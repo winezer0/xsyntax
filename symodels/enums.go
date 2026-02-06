@@ -94,17 +94,18 @@ type DepInfoField string
 const (
 	DepsImports    DepInfoField = "imports"    // 依赖的导入信息
 	DepsNamespaces DepInfoField = "namespaces" // 依赖的命名空间信息
+	DepsPackages   DepInfoField = "packages"   // 依赖的导入信息
 )
 
 // 方法类型值
 type MethodTypeValue string
 
 const (
-	MethodTypeGeneral   MethodTypeValue = "general"     // 普通方法
-	MethodTypeConstruct MethodTypeValue = "construct"   // 构造函数
-	MethodTypeMagic     MethodTypeValue = "magic"       // 魔术方法
-	MethodTypeClass     MethodTypeValue = "class"       // 类方法
-	MethodTypeGlobal    MethodTypeValue = "global_code" // 全局代码方法类型
+	MethodTypeGeneral        MethodTypeValue = "general"          // 普通方法
+	MethodTypeConstruct      MethodTypeValue = "construct"        // 构造函数
+	MethodTypeMagic          MethodTypeValue = "magic"            // 魔术方法
+	MethodTypeClass          MethodTypeValue = "class"            // 类方法
+	MethodTypeGlobal         MethodTypeValue = "global_code"      // 全局代码方法类型
 	MethodTypeHtmlMixedBlock MethodTypeValue = "html_mixed_block" // HTML混合代码块
 )
 
@@ -151,8 +152,8 @@ const (
 	VarCategoryLocal      VarCategoryValue = "local"
 	VarCategoryParam      VarCategoryValue = "parameter"
 	VarCategoryAssignment VarCategoryValue = "assignment"
-	VarCategoryProperty   VarCategoryValue = "property"   // 属性
-	VarCategoryConstant   VarCategoryValue = "constant"   // 常量
+	VarCategoryProperty   VarCategoryValue = "property" // 属性
+	VarCategoryConstant   VarCategoryValue = "constant" // 常量
 )
 
 // 常用方法名常量
@@ -161,7 +162,6 @@ const (
 	MethodNameAnonymousArrow = "anonymous_arrow"
 	MethodNameConstruct      = "__construct" // 构造函数(PHP)
 )
-
 
 // 块类型字段及值
 type CodeBlockType string

@@ -2,8 +2,9 @@ package parse_php
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/symodels"
 	treesitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/internal/langutils"
+	"github.com/winezer0/xsyntax/symodels"
 )
 
 // analyzeGlobalCodeCalls analyzes calls in the global scope
@@ -47,7 +48,7 @@ func (p *PHPLanguageParser) analyzeGlobalCodeCalls(rootNode *treesitter.Node, so
 			if cname == "call.name" || cname == "call.expr" {
 				isCall = true
 				callNode = cnode
-				callName = p.getNodeText(cnode, sourceCode)
+				callName = langutils.GetNodeText(cnode, sourceCode)
 			}
 		}
 

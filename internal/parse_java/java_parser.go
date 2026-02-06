@@ -62,7 +62,7 @@ func (p *JavaLanguageParser) GetLanguage() *treesitter.Language {
 
 // GetFileExtensions returns the list of file extensions supported by this parser.
 func (p *JavaLanguageParser) GetFileExtensions() []string {
-	return []string{".java"}
+	return []string{".java", ".jsp", ".jspx"}
 }
 
 // ParseContent 解析给定的 Java 源代码并返回提取的符号信息。
@@ -95,7 +95,7 @@ func (p *JavaLanguageParser) ParseContent(path string, content []byte) (*symodel
 	p.linkMethodsToClasses(classes, methods)
 
 	// Identify global calls
-	globalCalls := p.identifyGlobalCalls(rootNode, methods, calls, content)
+	globalCalls := p.identifyGlobalCalls(rootNode, methods, calls)
 	if globalCalls != nil {
 		methods = append(methods, globalCalls)
 	}

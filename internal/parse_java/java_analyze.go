@@ -2,8 +2,8 @@ package parse_java
 
 import (
 	"fmt"
-	"github.com/winezer0/xsyntax/internal/langutils"
 	treesitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
@@ -30,9 +30,9 @@ func (p *JavaLanguageParser) analyzeDependentInfos(root *treesitter.Node, src []
 	}
 
 	if len(packages) > 0 {
-		dependentInfos["packages"] = packages
+		dependentInfos[string(symodels.DepsPackages)] = packages
 	}
-	dependentInfos["imports"] = langutils.CleanImports(imports)
+	dependentInfos[string(symodels.DepsImports)] = langutils.CleanImports(imports)
 	return dependentInfos
 }
 
@@ -252,7 +252,7 @@ func (p *JavaLanguageParser) extractVar(node *treesitter.Node, src []byte, captu
 }
 
 // identifyGlobalCalls 识别不在任何提取方法内的调用（例如，在字段初始化器或静态块中）。
-func (p *JavaLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []map[string]interface{}, calls []tempCallInfo, src []byte) map[string]interface{} {
+func (p *JavaLanguageParser) identifyGlobalCalls(root *treesitter.Node, methods []map[string]interface{}, calls []tempCallInfo) map[string]interface{} {
 	var globalCallList []map[string]interface{}
 
 	for _, call := range calls {

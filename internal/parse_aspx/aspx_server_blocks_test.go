@@ -22,7 +22,7 @@ func TestASPXServerBlocksTypes(t *testing.T) {
 	if len(r.MethodInfos) < 3 {
 		t.Fatalf("expected server blocks parsed")
 	}
-	dep := p.analyzeDependentInfos(nil, src)
+	dep := p.analyzeDependentInfos(src)
 	if dep["language"] != "C#" {
 		t.Fatalf("expected language C#")
 	}

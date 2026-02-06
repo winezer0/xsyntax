@@ -1,7 +1,6 @@
 package parse_php
 
 import (
-	"fmt"
 	"github.com/winezer0/xsyntax/internal/langutils"
 	"strings"
 
@@ -147,13 +146,13 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 				// Only if direct child (name, return type) or modifier
 				switch cname {
 				case "method.name", "function.name":
-					methodInfo[string(symodels.MethodName)] = p.getNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodName)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.return_type", "function.return_type":
-					methodInfo["return_type"] = p.getNodeText(cnode, sourceCode)
+					methodInfo["return_type"] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.visibility":
-					methodInfo[string(symodels.MethodVisibility)] = p.getNodeText(cnode, sourceCode)
+					methodInfo[string(symodels.MethodVisibility)] = langutils.GetNodeText(cnode, sourceCode)
 				case "method.modifier.static", "method.modifier.abstract", "method.modifier.final", "method.modifier.readonly":
-					modifiers = append(modifiers, p.getNodeText(cnode, sourceCode))
+					modifiers = append(modifiers, langutils.GetNodeText(cnode, sourceCode))
 				}
 			}
 
@@ -162,11 +161,11 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 				if isParamChild(cnode) {
 					isParamMatch = true
 					if cname == "param.name" {
-						currentParam["name"] = p.getNodeText(cnode, sourceCode)
+						currentParam["name"] = langutils.GetNodeText(cnode, sourceCode)
 					} else if cname == "param.type" {
-						currentParam["type"] = p.getNodeText(cnode, sourceCode)
+						currentParam["type"] = langutils.GetNodeText(cnode, sourceCode)
 					} else if cname == "param.default" {
-						currentParam["default"] = p.getNodeText(cnode, sourceCode)
+						currentParam["default"] = langutils.GetNodeText(cnode, sourceCode)
 					}
 				}
 			}
@@ -174,7 +173,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 			// Calls (Deep search allowed)
 			if cname == "call.name" || cname == "call.expr" {
 				isCallMatch = true
-				callName = p.getNodeText(cnode, sourceCode)
+				callName = langutils.GetNodeText(cnode, sourceCode)
 				callNode = cnode
 			}
 		}
@@ -214,7 +213,7 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 	if name, ok := methodInfo[string(symodels.MethodName)].(string); ok {
 		methodName = name
 	}
-	nodeType := p.getNodeType(node)
+	nodeType := langutils.GetNodeType(node)
 	methodType := string(symodels.MethodTypeGeneral)
 	if nodeType == "method_declaration" {
 		if methodName == symodels.MethodNameConstruct {
@@ -293,18 +292,18 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				// Our query: (base_clause (qualified_name) @class.extends)
 				// qualified_name -> base_clause -> class
 				if cname == "class.name" || cname == "interface.name" {
-					classInfo[string(symodels.ClassName)] = p.getNodeText(cnode, sourceCode)
+					classInfo[string(symodels.ClassName)] = langutils.GetNodeText(cnode, sourceCode)
 				} else if cname == "class.extends" || cname == "interface.extends" {
 					if isInterface(cnode) {
-						classInfo[string(symodels.ClassExtends)] = p.getNodeText(cnode, sourceCode)
+						classInfo[string(symodels.ClassExtends)] = langutils.GetNodeText(cnode, sourceCode)
 					}
 				} else if cname == "class.implements" {
 					if isInterface(cnode) {
-						interfaces = append(interfaces, p.getNodeText(cnode, sourceCode))
+						interfaces = append(interfaces, langutils.GetNodeText(cnode, sourceCode))
 					}
 				} else if cname == "class.modifier.final" || cname == "class.modifier.abstract" || cname == "class.modifier.readonly" {
 					if isDirectChild(cnode) {
-						modifiers = append(modifiers, p.getNodeText(cnode, sourceCode))
+						modifiers = append(modifiers, langutils.GetNodeText(cnode, sourceCode))
 					}
 				}
 			}
@@ -344,15 +343,15 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 				cnode := &capture.Node
 
 				if cname == "property.name" {
-					currProp[string(symodels.VarName)] = p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarName)] = langutils.GetNodeText(cnode, sourceCode)
 				} else if cname == "property.default" {
-					currProp[string(symodels.VarDefault)] = p.getNodeText(cnode, sourceCode)
+					currProp[string(symodels.VarDefault)] = langutils.GetNodeText(cnode, sourceCode)
 				} else if cname == "property.visibility" {
-					vis := p.getNodeText(cnode, sourceCode)
+					vis := langutils.GetNodeText(cnode, sourceCode)
 					currProp[string(symodels.VarVisibility)] = vis
 					propModifiers = append(propModifiers, vis)
 				} else if cname == "property.static" || cname == "property.readonly" {
-					propModifiers = append(propModifiers, p.getNodeText(cnode, sourceCode))
+					propModifiers = append(propModifiers, langutils.GetNodeText(cnode, sourceCode))
 				}
 			}
 			currProp["modifiers"] = propModifiers
@@ -389,14 +388,14 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 	classInfo[string(symodels.ClassInterfaces)] = interfaces
 	classInfo[string(symodels.ClassModifiers)] = modifiers
 
-	classInfo[string(symodels.ClassIsInterface)] = p.getNodeType(node) == "interface_declaration"
+	classInfo[string(symodels.ClassIsInterface)] = langutils.GetNodeType(node) == "interface_declaration"
 
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
 	classInfo[string(symodels.ClassStart)] = int(startPos.Row) + 1
 	classInfo[string(symodels.ClassEnd)] = int(endPos.Row) + 1
 
-	classInfo[string(symodels.ClassUniqID)] = p.generateClassID(classInfo)
+	classInfo[string(symodels.ClassUniqID)] = langutils.GenerateClassID(classInfo)
 
 	return classInfo
 }
@@ -405,15 +404,15 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 func (p *PHPLanguageParser) parseVariableInfo(node *treesitter.Node, sourceCode []byte) map[string]interface{} {
 	variableInfo := make(map[string]interface{})
 
-	variableInfo[string(symodels.VarName)] = p.getNodeText(node, sourceCode)
+	variableInfo[string(symodels.VarName)] = langutils.GetNodeText(node, sourceCode)
 
 	startPos := node.StartPosition()
 	endPos := node.EndPosition()
 	variableInfo[string(symodels.VarStart)] = int(startPos.Row) + 1
 	variableInfo[string(symodels.VarEnd)] = int(endPos.Row) + 1
 
-	variableInfo[string(symodels.VarNameType)] = p.getNodeType(node)
-	variableInfo["full_text"] = p.getNodeText(node, sourceCode)
+	variableInfo[string(symodels.VarNameType)] = langutils.GetNodeType(node)
+	variableInfo["full_text"] = langutils.GetNodeText(node, sourceCode)
 
 	return variableInfo
 }
@@ -436,7 +435,7 @@ func (p *PHPLanguageParser) analyzeNamespaces(rootNode *treesitter.Node, sourceC
 				isNS = true
 				nsNode = &capture.Node
 			} else if cname == "namespace.name" {
-				name = p.getNodeText(&capture.Node, sourceCode)
+				name = langutils.GetNodeText(&capture.Node, sourceCode)
 			}
 		}
 
@@ -466,8 +465,8 @@ func (p *PHPLanguageParser) analyzeImports(rootNode *treesitter.Node, sourceCode
 			if cname == "import.use" || cname == "import.include" || cname == "import.require" {
 				node := &capture.Node
 				importInfo := make(map[string]interface{})
-				importInfo["type"] = p.getNodeType(node)
-				importInfo["full_text"] = p.getNodeText(node, sourceCode)
+				importInfo["type"] = langutils.GetNodeType(node)
+				importInfo["full_text"] = langutils.GetNodeText(node, sourceCode)
 				startPos := node.StartPosition()
 				endPos := node.EndPosition()
 				importInfo["start"] = int(startPos.Row) + 1
@@ -497,14 +496,14 @@ func (p *PHPLanguageParser) analyzeClassDefinitions(rootNode *treesitter.Node, s
 				isClass = true
 				classNode = &capture.Node
 			} else if cname == "class.name" || cname == "interface.name" {
-				name = p.getNodeText(&capture.Node, sourceCode)
+				name = langutils.GetNodeText(&capture.Node, sourceCode)
 			}
 		}
 
 		if isClass && classNode != nil {
 			classInfo := make(map[string]interface{})
 			classInfo["name"] = name
-			classInfo["type"] = p.getNodeType(classNode)
+			classInfo["type"] = langutils.GetNodeType(classNode)
 			startPos := classNode.StartPosition()
 			endPos := classNode.EndPosition()
 			classInfo["start"] = int(startPos.Row) + 1
@@ -533,7 +532,7 @@ func (p *PHPLanguageParser) analyzeFunctionDefinitions(rootNode *treesitter.Node
 				isFunc = true
 				funcNode = &capture.Node
 			} else if cname == "function.name" {
-				name = p.getNodeText(&capture.Node, sourceCode)
+				name = langutils.GetNodeText(&capture.Node, sourceCode)
 			}
 		}
 
@@ -548,31 +547,4 @@ func (p *PHPLanguageParser) analyzeFunctionDefinitions(rootNode *treesitter.Node
 		}
 	}
 	return functions
-}
-
-// Helper methods
-func (p *PHPLanguageParser) getNodeText(node *treesitter.Node, sourceCode []byte) string {
-	if node == nil {
-		return ""
-	}
-	return node.Utf8Text(sourceCode)
-}
-
-func (p *PHPLanguageParser) generateMethodID(methodInfo map[string]interface{}) string {
-	name, _ := methodInfo[string(symodels.MethodName)].(string)
-	start, _ := methodInfo[string(symodels.MethodStart)].(int)
-	return fmt.Sprintf("method_%s_%d", name, start)
-}
-
-func (p *PHPLanguageParser) generateClassID(classInfo map[string]interface{}) string {
-	name, _ := classInfo[string(symodels.ClassName)].(string)
-	start, _ := classInfo[string(symodels.ClassStart)].(int)
-	return fmt.Sprintf("class_%s_%d", name, start)
-}
-
-func (p *PHPLanguageParser) getNodeType(node *treesitter.Node) string {
-	if node == nil {
-		return ""
-	}
-	return node.Kind()
 }
