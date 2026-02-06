@@ -19,7 +19,7 @@ type TypeScriptLanguageParser struct {
 	varQ     *treesitter.Query
 }
 
-func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
+func NewTypeScriptLanguageParser() (*TypeScriptLanguageParser, error) {
 	// 优先使用 TypeScript 专用 grammar，失败回退到 JS grammar
 	var lang *treesitter.Language
 	tsPtr := treesitterts.LanguageTypescript()
@@ -39,7 +39,7 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 			if err != nil {
 				q, err = treesitter.NewQuery(lang, queries.JSQueryLight)
 				if err != nil {
-					panic(fmt.Sprintf("Failed to compile TS queries: %v", err))
+					return nil, fmt.Errorf("failed to compile TS queries: %v", err)
 				}
 			}
 		}
@@ -49,7 +49,7 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 		// 回退到JS查询
 		gq, err = treesitter.NewQuery(lang, queries.JSGlobalCalls)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile TS global call queries: %v", err))
+			return nil, fmt.Errorf("failed to compile TS global call queries: %v", err)
 		}
 	}
 
@@ -65,7 +65,7 @@ func NewTypeScriptLanguageParser() *TypeScriptLanguageParser {
 		vq = nil
 	}
 
-	return &TypeScriptLanguageParser{language: lang, query: q, globalQ: gq, varQ: vq}
+	return &TypeScriptLanguageParser{language: lang, query: q, globalQ: gq, varQ: vq}, nil
 }
 
 func (p *TypeScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }

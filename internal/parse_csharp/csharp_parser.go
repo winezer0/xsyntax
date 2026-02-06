@@ -17,19 +17,19 @@ type CSharpLanguageParser struct {
 }
 
 // NewCSharpLanguageParser 创建C#语言解析器
-func NewCSharpLanguageParser() *CSharpLanguageParser {
+func NewCSharpLanguageParser() (*CSharpLanguageParser, error) {
 	lang := treesitter.NewLanguage(treesittercsharp.Language())
 	q, err := treesitter.NewQuery(lang, queries.CSharpQueryStrict)
 	if err != nil {
 		q, err = treesitter.NewQuery(lang, queries.CSharpQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile C# queries: %v", err))
+			return nil, fmt.Errorf("failed to compile C# queries: %v", err)
 		}
 	}
 	return &CSharpLanguageParser{
 		language: lang,
 		query:    q,
-	}
+	}, nil
 }
 
 func (p *CSharpLanguageParser) GetLanguage() *treesitter.Language {

@@ -9,6 +9,7 @@ import (
 	treesitterjava "github.com/tree-sitter/tree-sitter-java/bindings/go"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 // JavaLanguageParser Java语言解析器
@@ -20,30 +21,30 @@ type JavaLanguageParser struct {
 }
 
 // NewJavaLanguageParser 创建Java语言解析器
-func NewJavaLanguageParser() *JavaLanguageParser {
+func NewJavaLanguageParser() (*JavaLanguageParser, error) {
 	language := treesitter.NewLanguage(treesitterjava.Language())
 	q, err := treesitter.NewQuery(language, queries.JavaQueryStrict)
 	if err != nil {
-        fmt.Printf("Warning: Failed to compile JavaQueryStrict: %v\n", err)
+		logging.Warnf("Failed to compile JavaQueryStrict: %v", err)
 		q, err = treesitter.NewQuery(language, queries.JavaQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile Java queries: %v", err))
+			return nil, fmt.Errorf("failed to compile Java queries: %v", err)
 		}
 	}
 	gbq, err := treesitter.NewQuery(language, queries.JavaGlobalBlocks)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to compile Java global blocks queries: %v", err))
+		return nil, fmt.Errorf("failed to compile Java global blocks queries: %v", err)
 	}
 	gcq, err := treesitter.NewQuery(language, queries.JavaGlobalCalls)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to compile Java global calls queries: %v", err))
+		return nil, fmt.Errorf("failed to compile Java global calls queries: %v", err)
 	}
 	return &JavaLanguageParser{
 		language:      language,
 		query:         q,
 		globalBlocksQ: gbq,
 		globalCallsQ:  gcq,
-	}
+	}, nil
 }
 
 // GetLanguage 获取语言对象

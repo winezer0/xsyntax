@@ -16,8 +16,8 @@ type ASPXLanguageParser struct{ language *treesitter.Language }
 
 var aspxStrict = true
 
-func NewASPXLanguageParser() *ASPXLanguageParser {
-	return &ASPXLanguageParser{language: treesitter.NewLanguage(treesitterhtml.Language())}
+func NewASPXLanguageParser() (*ASPXLanguageParser, error) {
+	return &ASPXLanguageParser{language: treesitter.NewLanguage(treesitterhtml.Language())}, nil
 }
 func (p *ASPXLanguageParser) GetLanguage() *treesitter.Language { return p.language }
 

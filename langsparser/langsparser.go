@@ -1,6 +1,7 @@
 package langsparser
 
 import (
+	"errors"
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/internal/parse_asp"
@@ -56,32 +57,72 @@ func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 
 // registerParsers 注册支持的语言解析器
 func (p *LangsParser) registerParsers() error {
+	var errs error
+
 	// 注册PHP解析器
-	p.parsersMap[symodels.PHP] = parse_php.NewPHPLanguageParser()
+	if parser, err := parse_php.NewPHPLanguageParser(); err == nil {
+		p.parsersMap[symodels.PHP] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册Java解析器
-	p.parsersMap[symodels.Java] = parse_java.NewJavaLanguageParser()
+	if parser, err := parse_java.NewJavaLanguageParser(); err == nil {
+		p.parsersMap[symodels.Java] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册Go解析器
-	p.parsersMap[symodels.Go] = parse_go.NewGoLanguageParser()
+	if parser, err := parse_go.NewGoLanguageParser(); err == nil {
+		p.parsersMap[symodels.Go] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册C#解析器（用于ASPX code-behind）
-	p.parsersMap[symodels.CSharp] = parse_csharp.NewCSharpLanguageParser()
+	if parser, err := parse_csharp.NewCSharpLanguageParser(); err == nil {
+		p.parsersMap[symodels.CSharp] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册ASPX解析器
-	p.parsersMap[symodels.ASPX] = parse_aspx.NewASPXLanguageParser()
+	if parser, err := parse_aspx.NewASPXLanguageParser(); err == nil {
+		p.parsersMap[symodels.ASPX] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册ASP(VBScript)最小解析器
 	// 中文注释：最常见语法，以正则兜底
 	// 注意：此解析器非Tree-sitter，仅作为过渡实现
-	p.parsersMap[symodels.ASP] = parse_asp.NewASPVBLanguageParser()
+	if parser, err := parse_asp.NewASPVBLanguageParser(); err == nil {
+		p.parsersMap[symodels.ASP] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 注册JavaScript解析器（Node.js）
-	p.parsersMap[symodels.JavaScript] = parse_js.NewJavaScriptLanguageParser()
+	if parser, err := parse_js.NewJavaScriptLanguageParser(); err == nil {
+		p.parsersMap[symodels.JavaScript] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
+
 	// 注册TypeScript解析器（使用JS grammar轻量支持）
-	p.parsersMap[symodels.TypeScript] = parse_ts.NewTypeScriptLanguageParser()
+	if parser, err := parse_ts.NewTypeScriptLanguageParser(); err == nil {
+		p.parsersMap[symodels.TypeScript] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
+
 	// 注册Python解析器
-	p.parsersMap[symodels.Python] = parse_py.NewPythonLanguageParser()
+	if parser, err := parse_py.NewPythonLanguageParser(); err == nil {
+		p.parsersMap[symodels.Python] = parser
+	} else {
+		errs = errors.Join(errs, err)
+	}
 
 	// 构建文件扩展名映射
 	for langType, parser := range p.parsersMap {
@@ -111,7 +152,7 @@ func (p *LangsParser) registerParsers() error {
 		}
 	}
 
-	return nil
+	return errs
 }
 
 // GetSupportedLanguages 获取支持的语言列表
@@ -147,6 +188,9 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 			defer wg.Done()
 			for filePath := range filesChan {
 				parsedInfo, err := p.parseFile(filePath)
+				if err != nil {
+					logging.Warnf("failed to parse file %s: %v", filePath, err)
+				}
 				if parsedInfo != nil && err == nil {
 					resultsChan <- parsedInfo
 				}

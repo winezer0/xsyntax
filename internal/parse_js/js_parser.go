@@ -16,21 +16,21 @@ type JavaScriptLanguageParser struct {
 	globalQ  *treesitter.Query
 }
 
-func NewJavaScriptLanguageParser() *JavaScriptLanguageParser {
+func NewJavaScriptLanguageParser() (*JavaScriptLanguageParser, error) {
 	lang := treesitter.NewLanguage(treesitterjs.Language())
 	// Use our enhanced query from the queries package
 	q, err := treesitter.NewQuery(lang, queries.JSQueryStrict)
 	if err != nil {
 		q, err = treesitter.NewQuery(lang, queries.JSQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile JS queries: %v", err))
+			return nil, fmt.Errorf("failed to compile JS queries: %v", err)
 		}
 	}
 	gq, err := treesitter.NewQuery(lang, queries.JSGlobalCalls)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to compile JS global call queries: %v", err))
+		return nil, fmt.Errorf("failed to compile JS global call queries: %v", err)
 	}
-	return &JavaScriptLanguageParser{language: lang, query: q, globalQ: gq}
+	return &JavaScriptLanguageParser{language: lang, query: q, globalQ: gq}, nil
 }
 
 func (p *JavaScriptLanguageParser) GetLanguage() *treesitter.Language { return p.language }

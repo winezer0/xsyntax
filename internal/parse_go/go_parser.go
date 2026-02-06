@@ -20,20 +20,20 @@ type GoLanguageParser struct {
 }
 
 // NewGoLanguageParser 创建Go语言解析器
-func NewGoLanguageParser() *GoLanguageParser {
+func NewGoLanguageParser() (*GoLanguageParser, error) {
 	lang := treesitter.NewLanguage(treesittergo.Language())
 	q, err := treesitter.NewQuery(lang, queries.GoQueryStrict)
 	if err != nil {
 		q, err = treesitter.NewQuery(lang, queries.GoQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile Go queries: %v", err))
+			return nil, fmt.Errorf("failed to compile Go queries: %v", err)
 		}
 	}
 	gq, err := treesitter.NewQuery(lang, queries.GoGlobalCalls)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to compile Go global call queries: %v", err))
+		return nil, fmt.Errorf("failed to compile Go global call queries: %v", err)
 	}
-	return &GoLanguageParser{language: lang, query: q, globalQ: gq}
+	return &GoLanguageParser{language: lang, query: q, globalQ: gq}, nil
 }
 
 // GetLanguage 获取语言对象

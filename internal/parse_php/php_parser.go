@@ -16,19 +16,19 @@ type PHPLanguageParser struct {
 }
 
 // NewPHPLanguageParser 创建PHP语言解析器
-func NewPHPLanguageParser() *PHPLanguageParser {
+func NewPHPLanguageParser() (*PHPLanguageParser, error) {
 	lang := treesitter.NewLanguage(treesitterphp.LanguagePHP())
 	q, err := treesitter.NewQuery(lang, queries.PHPQueryStrict)
 	if err != nil {
 		q, err = treesitter.NewQuery(lang, queries.PHPQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile PHP queries: %v", err))
+			return nil, fmt.Errorf("failed to compile PHP queries: %v", err)
 		}
 	}
 	return &PHPLanguageParser{
 		language: lang,
 		query:    q,
-	}
+	}, nil
 }
 
 // GetLanguage 获取PHP语言对象

@@ -9,6 +9,7 @@ import (
 	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/queries"
 	"github.com/winezer0/xsyntax/symodels"
+	"github.com/winezer0/xutils/logging"
 )
 
 type PythonLanguageParser struct {
@@ -19,19 +20,19 @@ type PythonLanguageParser struct {
 	paramsQ  *treesitter.Query
 }
 
-func NewPythonLanguageParser() *PythonLanguageParser {
+func NewPythonLanguageParser() (*PythonLanguageParser, error) {
 	lang := treesitter.NewLanguage(treesitterpy.Language())
 	q, err := treesitter.NewQuery(lang, queries.PyQueryStrict)
 	if err != nil {
-		fmt.Printf("WARN: Failed to compile PyQueryStrict: %v\n", err)
+		logging.Warnf("Failed to compile PyQueryStrict: %v", err)
 		q, err = treesitter.NewQuery(lang, queries.PyQueryLight)
 		if err != nil {
-			panic(fmt.Sprintf("Failed to compile Py queries: %v", err))
+			return nil, fmt.Errorf("failed to compile Py queries: %v", err)
 		}
 	}
 	gq, err := treesitter.NewQuery(lang, queries.PyGlobalCalls)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to compile Py global call queries: %v", err))
+		return nil, fmt.Errorf("failed to compile Py global call queries: %v", err)
 	}
 
 	// Pre-compile assignment query
@@ -68,7 +69,7 @@ func NewPythonLanguageParser() *PythonLanguageParser {
     `
 	pq, _ := treesitter.NewQuery(lang, paramsQStr)
 
-	return &PythonLanguageParser{language: lang, query: q, globalQ: gq, assignQ: aq, paramsQ: pq}
+	return &PythonLanguageParser{language: lang, query: q, globalQ: gq, assignQ: aq, paramsQ: pq}, nil
 }
 
 func (p *PythonLanguageParser) GetLanguage() *treesitter.Language { return p.language }

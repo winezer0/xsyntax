@@ -14,7 +14,7 @@ type ASPVBLanguageParser struct{}
 
 var aspStrict bool = true
 
-func NewASPVBLanguageParser() *ASPVBLanguageParser { return &ASPVBLanguageParser{} }
+func NewASPVBLanguageParser() (*ASPVBLanguageParser, error) { return &ASPVBLanguageParser{}, nil }
 
 func (p *ASPVBLanguageParser) GetLanguage() *treesitter.Language { return nil }
 
