@@ -112,9 +112,9 @@ func (p *JavaScriptLanguageParser) analyzeMethodsAndCalls(root *treesitter.Node,
 				// Try to find name in parent for arrow functions assigned to variables?
 				// Or just name it anonymous
 				if methodDef.Kind() == "arrow_function" {
-					methodName = "anonymous_arrow"
+					methodName = symodels.MethodNameAnonymousArrow
 				} else {
-					methodName = "anonymous"
+					methodName = symodels.MethodNameAnonymous
 				}
 			}
 

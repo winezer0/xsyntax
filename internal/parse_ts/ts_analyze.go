@@ -174,7 +174,7 @@ func (p *TypeScriptLanguageParser) analyzeDependentInfos(root *treesitter.Node, 
 			}
 		}
 	}
-	deps["imports"] = langutils.CleanImports(imports)
+	deps[string(symodels.DepsImports)] = langutils.CleanImports(imports)
 	return deps
 }
 
