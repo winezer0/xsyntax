@@ -1,10 +1,5 @@
 package symodels
 
-import (
-	"fmt"
-	"github.com/winezer0/xutils/hashutils"
-)
-
 // ParserConfig 解析器配置
 type ParserConfig struct {
 	ProjectName string
@@ -16,10 +11,6 @@ type ParserConfig struct {
 }
 
 func NewParserConfig(projectName, projectPath string, workers int, skipDirs, languages []string, cacheFile string) *ParserConfig {
-	if len(cacheFile) == 0 {
-		cacheFile = fmt.Sprintf("%s.%s.xsyntax.cache", projectName, hashutils.GetStrHashShort(projectPath))
-	}
-
 	return &ParserConfig{
 		ProjectName: projectName,
 		ProjectPath: projectPath,

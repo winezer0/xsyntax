@@ -18,6 +18,7 @@ import (
 	"github.com/winezer0/xutils/hashutils"
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
+	"github.com/winezer0/xutils/utils"
 	"os"
 	"strings"
 	"sync"
@@ -37,6 +38,10 @@ type LangsParser struct {
 func NewLangsParser(config *symodels.ParserConfig) (*LangsParser, error) {
 	if config == nil || config.ProjectPath == "" {
 		return nil, fmt.Errorf("parser config is nil")
+	}
+
+	if len(config.CacheFile) == 0 {
+		config.CacheFile = utils.GenProjectFileName(config.ProjectName, config.ProjectPath, "xsyntax", "cache")
 	}
 
 	// 创建多语言解析器

@@ -50,6 +50,12 @@ github.com/tree-sitter/tree-sitter-rust v0.23.2 h1:6AtoooCW5GqNrRpfnvl0iUhxTAZEo
 github.com/tree-sitter/tree-sitter-rust v0.23.2/go.mod h1:hfeGWic9BAfgTrc7Xf6FaOAguCFJRo3RBbs7QJ6D7MI=
 github.com/tree-sitter/tree-sitter-typescript v0.23.2 h1:/Odvphn18PniVixb9e97X0DbNVsU6Qocv9mfkyzdXwU=
 github.com/tree-sitter/tree-sitter-typescript v0.23.2/go.mod h1:zjzMXT/Ulffel2xfOcAkQQkiAkmgnbtPGlFQw/5X4xA=
+github.com/winezer0/xcanvas v0.1.8-0.20260204120510-608f5bd45943 h1:k6z3Fq+pAYnzhxjNWSKoIDatvMSpBih50ktULznJ6y0=
+github.com/winezer0/xcanvas v0.1.8-0.20260204120510-608f5bd45943/go.mod h1:alhJR+/DHoW3IzJv1qw/nXppqKVzc8OZ0CYw7Sdwdcw=
+github.com/winezer0/xchecker v0.0.10-0.20260206032843-12d3f7244f98 h1:hivuH2ttxWYLsAhWrgIZomp31UHeZaXJVTIz7rkJlQ4=
+github.com/winezer0/xchecker v0.0.10-0.20260206032843-12d3f7244f98/go.mod h1:971zoTd0hMFYdneDk51gVu/O5BaJBgBRhxSU2NAfhws=
+github.com/winezer0/xscanner v0.1.4-0.20260206032514-63d8c1ad1a38 h1:2snVtF7jvh38S2xPgob0Uc8v7scIkNuooaIGUgSs0KE=
+github.com/winezer0/xscanner v0.1.4-0.20260206032514-63d8c1ad1a38/go.mod h1:QX4YVavBlRrarJWfceSzvvIquE4vzldXJ9k4KvK0+J0=
 github.com/winezer0/xutils v0.0.2 h1:AvBuek6BLuGElYSI99iki6qD21QNkFH+hQ7XHlAql8M=
 github.com/winezer0/xutils v0.0.2/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
 github.com/winezer0/xutils v0.0.8-0.20260203041715-abaca3aea721 h1:pCmqzEH8AmKl9YyLcXi/SeYO0Am0NVL/jZyr9M4u1Qk=
@@ -64,6 +70,10 @@ github.com/winezer0/xutils v0.0.9-0.20260204130620-87365f210d1f h1:VqRlZvNHApJey
 github.com/winezer0/xutils v0.0.9-0.20260204130620-87365f210d1f/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
 github.com/winezer0/xutils v0.0.9-0.20260205084913-2dbaa5e946cd h1:HRsNwfD+8aZHS/PeBA9HYmgSzlLhs9ITVqH7ss+M7+U=
 github.com/winezer0/xutils v0.0.9-0.20260205084913-2dbaa5e946cd/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
+github.com/winezer0/xutils v0.0.9-0.20260206030202-5b9419ae5e3b h1:/pflIwsYiW51dBLlmiVIpZlSj487EmwKgACN0vw3iRs=
+github.com/winezer0/xutils v0.0.9-0.20260206030202-5b9419ae5e3b/go.mod h1:XBeNGB3ShyH3mAIZ0qXZbT/LAZc78snt/O1XMO51oro=
+github.com/winezer0/xverifier v0.0.6-0.20260206033255-f4a583970ad2 h1:/rv4978oKz7MgRoVLMHAW/TjwMiQEMh4LuU1oLGUv+0=
+github.com/winezer0/xverifier v0.0.6-0.20260206033255-f4a583970ad2/go.mod h1:gno71SKTXbyOCCwmsZKX0ULvNTKY3KdoAlwOs4FC8KA=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=
