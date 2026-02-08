@@ -123,7 +123,7 @@ func (p *ASPVBLanguageParser) ParseContent(path string, content []byte) (*symode
 			Modifiers:     []symodels.Modifier{symodels.ModifierPublic},
 			FullName:      symodels.GlobalCodeName,
 		}
-		globalMethod.UniqId = langutils.GenMethodID(path, globalMethod.Name, globalMethod.Start)
+		globalMethod.UniqId = symodels.GenMethodID(path, globalMethod.Name, globalMethod.Start)
 		finalMethods = append(finalMethods, globalMethod)
 	}
 	for i := range classes {

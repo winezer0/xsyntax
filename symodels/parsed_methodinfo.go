@@ -1,5 +1,7 @@
 package symodels
 
+import "fmt"
+
 // MethodInfo 方法信息
 type MethodInfo struct {
 	UniqId        string       `json:"uniqId"`   // 唯一ID
@@ -23,4 +25,28 @@ type MethodInfo struct {
 	Namespace     string       `json:"namespace,omitempty"`     // 命名空间
 	Returns       []ReturnInfo `json:"returns"`                 // 返回信息
 	MethodType    string       `json:"methodType,omitempty"`    // 方法类型
+}
+
+func (m *MethodInfo) UpdateMethodModifiers(modifiers []string) *MethodInfo {
+	for _, modifier := range modifiers {
+		if modifier == string(ModifierStatic) {
+			m.IsStatic = true
+		} else if modifier == string(ModifierAbstract) {
+			m.IsAbstract = true
+		} else if modifier == string(ModifierPublic) {
+			m.IsPublic = true
+		} else if modifier == string(ModifierProtected) {
+			m.IsProtected = true
+		} else if modifier == string(ModifierPrivate) {
+			m.IsPrivate = true
+		} else if modifier == string(ModifierFinal) {
+			m.IsFinal = true
+		}
+	}
+	return m
+}
+
+// UpdateMethodID 生成类唯一ID
+func (m *MethodInfo) UpdateMethodID() string {
+	return fmt.Sprintf("%s_method_%s_%d", GetPathHash(m.File), m.Name, m.Start)
 }

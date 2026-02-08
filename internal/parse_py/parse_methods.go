@@ -131,7 +131,7 @@ func (p *PythonLanguageParser) analyzeMethodInfos(root *treesitter.Node, src []b
 			if len(params) > 0 {
 				info.Params = params
 			}
-			info.UniqId = langutils.GenMethodID(path, info.Name, info.Start)
+			info.UniqId = symodels.GenMethodID(path, info.Name, info.Start)
 			methods = append(methods, info)
 		}
 	}

@@ -7,9 +7,9 @@ import (
 
 var builtinRegistry = map[symodels.LangType]map[string]bool{
 	symodels.Go: {
-		"len":     true, "make": true, "append": true, "cap": true, "copy": true,
-		"delete":  true, "complex": true, "real": true, "imag": true, "close": true,
-		"panic":   true, "recover": true, "new": true, "string": true, "int": true, "int64": true,
+		"len": true, "make": true, "append": true, "cap": true, "copy": true,
+		"delete": true, "complex": true, "real": true, "imag": true, "close": true,
+		"panic": true, "recover": true, "new": true, "string": true, "int": true, "int64": true,
 	},
 	symodels.Python: {
 		"print": true, "len": true, "range": true, "str": true, "int": true, "list": true,
@@ -27,19 +27,19 @@ func SetBuiltinCalls(lang symodels.LangType, names []string) {
 	builtinRegistry[lang] = m
 }
 
-func AppendBuiltinCalls(lang symodels.LangType, names []string) {
-	m, ok := builtinRegistry[lang]
-	if !ok {
-		m = make(map[string]bool, len(names))
-	}
-	for _, n := range names {
-		nn := strings.TrimSpace(n)
-		if nn != "" {
-			m[nn] = true
-		}
-	}
-	builtinRegistry[lang] = m
-}
+//func AppendBuiltinCalls(lang symodels.LangType, names []string) {
+//	m, ok := builtinRegistry[lang]
+//	if !ok {
+//		m = make(map[string]bool, len(names))
+//	}
+//	for _, n := range names {
+//		nn := strings.TrimSpace(n)
+//		if nn != "" {
+//			m[nn] = true
+//		}
+//	}
+//	builtinRegistry[lang] = m
+//}
 
 func IsBuiltin(lang symodels.LangType, funcName string) bool {
 	m := builtinRegistry[lang]

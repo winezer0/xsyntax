@@ -1,7 +1,6 @@
 package parse_asp
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
 	"regexp"
 )
@@ -41,7 +40,7 @@ func parseVBClasses(text string, path string) []symodels.ClassInfo {
 					End:     lineNum,
 					Methods: []symodels.MethodInfo{},
 				}
-				info.UniqID = langutils.GenClassID(path, info.Name, info.Start)
+				info.UniqID = symodels.GenClassID(path, info.Name, info.Start)
 
 				current = &pendingClass{
 					Name:  m[1],

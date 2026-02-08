@@ -161,7 +161,7 @@ func (p *PHPLanguageParser) parseClassInfo(node *treesitter.Node, sourceCode []b
 	classInfo.Start = int(startPos.Row) + 1
 	classInfo.End = int(endPos.Row) + 1
 	classInfo.FullName = classInfo.Name
-	classInfo.UniqID = langutils.GenClassID(path, classInfo.Name, classInfo.Start)
+	classInfo.UniqID = symodels.GenClassID(path, classInfo.Name, classInfo.Start)
 
 	return &classInfo
 }
@@ -257,7 +257,7 @@ func (p *PHPLanguageParser) analyzeClassDefinitions(rootNode *treesitter.Node, s
 			classInfo.Start = int(startPos.Row) + 1
 			classInfo.End = int(endPos.Row) + 1
 			classInfo.FullName = classInfo.Name
-			classInfo.UniqID = langutils.GenClassID(path, classInfo.Name, classInfo.Start)
+			classInfo.UniqID = symodels.GenClassID(path, classInfo.Name, classInfo.Start)
 			classes = append(classes, classInfo)
 		}
 	}

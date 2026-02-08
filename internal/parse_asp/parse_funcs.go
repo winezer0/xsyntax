@@ -1,7 +1,6 @@
 package parse_asp
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
 	"regexp"
 	"strings"
@@ -73,7 +72,7 @@ func parseVBFunctionsAndScope(text, path string) []symodels.MethodInfo {
 						info.Params = params
 					}
 				}
-				info.UniqId = langutils.GenMethodID(path, info.Name, info.Start)
+				info.UniqId = symodels.GenMethodID(path, info.Name, info.Start)
 				current = &pendingMethod{
 					Name:  m[3],
 					Type:  methodType,
@@ -98,7 +97,7 @@ func parseVBFunctionsAndScope(text, path string) []symodels.MethodInfo {
 						info.Params = params
 					}
 				}
-				info.UniqId = langutils.GenMethodID(path, info.Name, info.Start)
+				info.UniqId = symodels.GenMethodID(path, info.Name, info.Start)
 				current = &pendingMethod{
 					Name:  m[3],
 					Type:  methodType,

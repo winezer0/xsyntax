@@ -38,8 +38,7 @@ func Do() {
 	}
 
 	infos := map[string]*symodels.ParsedInfo{"a.go": ra, "b.go": rb}
-	mb := mapper.NewMapBuilder()
-	mres := mb.BuildAllMaps(infos)
+	mres := mapper.NewMapper(infos)
 	if len(mres.GetMethodsByName("Helper")) == 0 {
 		t.Fatalf("expected Helper method present")
 	}

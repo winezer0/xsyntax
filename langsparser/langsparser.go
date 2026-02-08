@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/winezer0/xsyntax/internal/langparser"
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/internal/parse_asp"
 	"github.com/winezer0/xsyntax/internal/parse_aspx"
 	"github.com/winezer0/xsyntax/internal/parse_csharp"
@@ -258,7 +257,7 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 	path = utils.NormalizeFilepath(path)
 
 	// 先从缓存获取文件结果
-	taskUniq := langutils.GetPathHash(path)
+	taskUniq := symodels.GetPathHash(path)
 	var cachedResult symodels.ParsedInfo
 	if exists := p.cacheManager.GetAs(taskUniq, &cachedResult); exists {
 		if cachedResult.File == "" {

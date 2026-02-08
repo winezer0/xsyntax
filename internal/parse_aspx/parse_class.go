@@ -1,7 +1,6 @@
 package parse_aspx
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"github.com/winezer0/xsyntax/symodels"
 )
 
@@ -14,7 +13,7 @@ func offsetClassInfo(info symodels.ClassInfo, offset int, headerLines int, path 
 	}
 	for i := range info.Methods {
 		info.Methods[i] = offsetMethodInfo(info.Methods[i], offset, headerLines)
-		info.Methods[i].UniqId = langutils.GenMethodID(path, info.Methods[i].Name, info.Methods[i].Start)
+		info.Methods[i].UniqId = symodels.GenMethodID(path, info.Methods[i].Name, info.Methods[i].Start)
 	}
 	return info
 }

@@ -21,7 +21,7 @@ func (p *GoLanguageParser) extractClass(node *treesitter.Node, src []byte, captu
 	classInfo.Start = int(node.StartPosition().Row) + 1
 	classInfo.End = int(node.EndPosition().Row) + 1
 	classInfo.FullName = classInfo.Name
-	classInfo.UniqID = langutils.GenClassID(path, classInfo.Name, classInfo.Start)
+	classInfo.UniqID = symodels.GenClassID(path, classInfo.Name, classInfo.Start)
 
 	return classInfo
 }

@@ -1,7 +1,6 @@
 package parse_aspx
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"regexp"
 	"strings"
 
@@ -139,7 +138,7 @@ func normalizeParsedInfo(parsed *symodels.ParsedInfo, path string, offset int, p
 	for _, m := range parsed.MethodInfos {
 		mi := offsetMethodInfo(m, offset, headerLines)
 		mi.File = path
-		mi.UniqId = langutils.GenMethodID(path, mi.Name, mi.Start)
+		mi.UniqId = symodels.GenMethodID(path, mi.Name, mi.Start)
 		methods = append(methods, mi)
 	}
 	var classes []symodels.ClassInfo
@@ -151,7 +150,7 @@ func normalizeParsedInfo(parsed *symodels.ParsedInfo, path string, offset int, p
 			ci.End = blockEnd
 		}
 		if ci.Name != "" && ci.Start > 0 {
-			ci.UniqID = langutils.GenClassID(path, ci.Name, ci.Start)
+			ci.UniqID = symodels.GenClassID(path, ci.Name, ci.Start)
 		}
 		classes = append(classes, ci)
 	}

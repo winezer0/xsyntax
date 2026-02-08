@@ -49,8 +49,7 @@ public class B {
 		"B.java": rb,
 	}
 
-	mb := mapper.NewMapBuilder()
-	mres := mb.BuildAllMaps(infos)
+	mres := mapper.NewMapper(infos)
 
 	methods := mres.GetMethodsByName("helperMethod")
 	if len(methods) == 0 {

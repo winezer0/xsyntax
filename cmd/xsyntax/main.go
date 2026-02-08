@@ -62,25 +62,19 @@ func main() {
 
 	// Parse project
 	logging.Infof("Starting to parse project code...")
-	parsedInfosMap, err := parserInstance.ParseProject(opts.ProjectPath)
+	parsedInfoMap, err := parserInstance.ParseProject(opts.ProjectPath)
 	if err != nil {
 		logging.Fatalf("Parsing project code error: %v", err)
 	}
 
 	// Build mapping relationships
 	logging.Infof("Building mapping relationships...")
-	mapBuilder := mapper.NewMapBuilder()
-	mappingResult := mapBuilder.BuildAllMaps(parsedInfosMap)
+	mappingResult := mapper.NewMapper(parsedInfoMap)
 
 	// Print statistics
-	printStatistics(parsedInfosMap, mappingResult, time.Since(startTime))
+	printStatistics(mappingResult, time.Since(startTime))
 
-	// Save results
-	outputPath := filepath.Join(opts.OutputDir, "parsedInfo.json")
-	if err := utils.SaveJSON(outputPath, parsedInfosMap); err != nil {
-		logging.Fatalf("Failed to save results: %v", err)
-	}
-	if err := saveMappingResultMaps(opts.OutputDir, mappingResult); err != nil {
+	if err := saveMapping(opts.OutputDir, mappingResult); err != nil {
 		logging.Fatalf("Failed to save results: %v", err)
 	}
 
@@ -159,20 +153,20 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 }
 
 // printStatistics prints parsing statistics
-func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult *mapper.MappingResult, totalTime time.Duration) {
-	totalFiles := len(parsedInfos)
+func printStatistics(mapping *mapper.Mapper, totalTime time.Duration) {
+	totalFiles := len(mapping.ParsedInfoMap)
 	totalMethods := 0
 	totalClasses := 0
 	totalVariables := 0
 
-	for _, info := range parsedInfos {
+	for _, info := range mapping.ParsedInfoMap {
 		totalMethods += len(info.MethodInfos)
 		totalClasses += len(info.ClassInfos)
 		totalVariables += len(info.VariableInfos)
 	}
 
 	// Get mapping statistics
-	mapStats := mappingResult.GetStatistics()
+	mapStats := mapping.GetStatistics()
 
 	fmt.Println("\n" + strings.Repeat("=", 60))
 	fmt.Printf("Parser Statistics\n")
@@ -189,7 +183,7 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 	}
 
 	fmt.Println(strings.Repeat("-", 60))
-	fmt.Printf("Mapping enabled, supports the following queries:\n")
+	fmt.Printf("Mapper enabled, supports the following queries:\n")
 	fmt.Printf("   • Find method info by method name\n")
 	fmt.Printf("   • Find class info by class name\n")
 	fmt.Printf("   • Find class by namespace\n")
@@ -197,15 +191,16 @@ func printStatistics(parsedInfos map[string]*symodels.ParsedInfo, mappingResult 
 	fmt.Println(strings.Repeat("=", 60))
 }
 
-func saveMappingResultMaps(outputDir string, mappingResult *mapper.MappingResult) error {
+func saveMapping(outputDir string, mapping *mapper.Mapper) error {
 	mapOutputs := map[string]interface{}{
-		"map_method_name_to_ids.json":       mappingResult.MethodNameToIDs,
-		"map_method_id_to_info.json":        mappingResult.MethodIDToInfo,
-		"map_class_id_to_info.json":         mappingResult.ClassIDToInfo,
-		"map_class_name_to_ids.json":        mappingResult.ClassNameToIDs,
-		"map_class_namespace_to_ids.json":   mappingResult.ClassNamespaceToIDs,
-		"map_file_to_method_ids.json":       mappingResult.FileToMethodIDs,
-		"map_callee_to_caller_ids.json":     mappingResult.CalleeToCallerIDs,
+		"parsed_info_map.json":            mapping.ParsedInfoMap,
+		"map_method_name_to_ids.json":     mapping.MethodNameToIDs,
+		"map_method_id_to_info.json":      mapping.MethodIDToInfo,
+		"map_class_id_to_info.json":       mapping.ClassIDToInfo,
+		"map_class_name_to_ids.json":      mapping.ClassNameToIDs,
+		"map_class_namespace_to_ids.json": mapping.ClassNamespaceToIDs,
+		"map_file_to_method_ids.json":     mapping.FileToMethodIDs,
+		"map_callee_to_caller_ids.json":   mapping.CalleeToCallerIDs,
 	}
 	for name, data := range mapOutputs {
 		outputMap := filepath.Join(outputDir, name)

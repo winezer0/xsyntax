@@ -101,7 +101,7 @@ func (p *GoLanguageParser) extractMethod(node *treesitter.Node, src []byte, capt
 		methodInfo.MethodType = string(symodels.MethodTypeGeneral)
 	}
 
-	methodInfo.UniqId = langutils.GenMethodID(path, methodInfo.Name, methodInfo.Start)
+	methodInfo.UniqId = symodels.GenMethodID(path, methodInfo.Name, methodInfo.Start)
 	methodInfo.CalledMethods = []symodels.CalleeInfo{}
 	return methodInfo
 }

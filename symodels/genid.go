@@ -1,4 +1,4 @@
-package langutils
+package symodels
 
 import (
 	"fmt"

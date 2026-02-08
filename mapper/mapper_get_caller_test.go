@@ -1,13 +1,10 @@
 package mapper
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
 	"github.com/winezer0/xsyntax/symodels"
-	"github.com/winezer0/xutils/hashutils"
-	"github.com/winezer0/xutils/utils"
 )
 
 // TestGetCallerMethodCodes_Integration 验证方法调用者查找功能
@@ -41,9 +38,9 @@ func TestGetCallerMethodCodes_Integration(t *testing.T) {
 	// 2. 构造模拟的 ParsedInfo 数据结构
 	// 我们手动构建数据结构，以确保测试数据的准确性，不依赖外部解析器的行为
 
-	targetID := buildStableMethodID(testFileName, "target", 11)
-	caller1ID := buildStableMethodID(testFileName, "caller1", 2)
-	caller2ID := buildStableMethodID(testFileName, "caller2", 6)
+	targetID := symodels.GenMethodID(testFileName, "target", 11)
+	caller1ID := symodels.GenMethodID(testFileName, "caller1", 2)
+	caller2ID := symodels.GenMethodID(testFileName, "caller2", 6)
 
 	// 目标方法
 	targetMethod := symodels.MethodInfo{
@@ -88,7 +85,7 @@ func TestGetCallerMethodCodes_Integration(t *testing.T) {
 	}
 
 	// 构造包含所有方法的 ClassInfos
-	// 注意：MapBuilder.BuildAllMaps 会同时处理 GlobalMethods 和 ClassMethods
+	// 注意：NewMapper 会同时处理 GlobalMethods 和 ClassMethods
 	// 这里我们将它们放入一个类中
 	classInfo := symodels.ClassInfo{
 		UniqID:  "class_testcaller_id",
@@ -103,10 +100,9 @@ func TestGetCallerMethodCodes_Integration(t *testing.T) {
 		},
 	}
 
-	// 3. 构建 MappingResult
+	// 3. 构建 Mapper
 	// 这一步会调用 mapper_build.go 中的逻辑，包括我们之前修复的 BuildMethodIDMethodInfoMap
-	mb := NewMapBuilder()
-	mr := mb.BuildAllMaps(parsedInfos)
+	mr := NewMapper(parsedInfos)
 
 	// 4. 执行测试：查找谁调用了 target
 	callers := mr.GetCallerMethodCodes(targetID)
@@ -154,14 +150,7 @@ func TestGetCallerMethodCodes_Integration(t *testing.T) {
 	}
 }
 
-func buildStableMethodID(filePath, methodName string, start int) string {
-	normalizedPath := utils.NormalizeFilepath(filePath)
-	prefix := hashutils.GetStrHashShort(normalizedPath)
-	return fmt.Sprintf("%s_method_%s_%d", prefix, methodName, start)
-}
-
 func TestBuildCalleeToCallerIDsMapDedup(t *testing.T) {
-	mb := NewMapBuilder()
 	allMethods := []symodels.MethodInfo{
 		{
 			UniqId: "caller1",
@@ -176,7 +165,7 @@ func TestBuildCalleeToCallerIDsMapDedup(t *testing.T) {
 			},
 		},
 	}
-	result := mb.BuildCalleeToCallerIDsMap(allMethods)
+	result := BuildCalleeToCallerIDsMap(allMethods)
 	if _, ok := result["console.log"]; !ok {
 		t.Fatalf("expected key console.log")
 	}
@@ -191,7 +180,6 @@ func TestBuildCalleeToCallerIDsMapDedup(t *testing.T) {
 }
 
 func TestBuildClassNamespaceClassIDsMapExtended(t *testing.T) {
-	mb := NewMapBuilder()
 	classInfos := []symodels.ClassInfo{
 		{
 			UniqID: "go_class",
@@ -212,7 +200,7 @@ func TestBuildClassNamespaceClassIDsMapExtended(t *testing.T) {
 		},
 	}
 
-	result := mb.BuildClassNamespaceClassIDsMap(classInfos)
+	result := BuildClassNamespaceClassIDsMap(classInfos)
 	if _, ok := result["main"]; !ok {
 		t.Fatalf("expected namespace main")
 	}

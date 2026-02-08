@@ -48,7 +48,7 @@ func (p *JavaLanguageParser) extractClass(node *treesitter.Node, src []byte, cap
 		classInfo.FullName = classInfo.Name
 	}
 
-	classInfo.UniqID = langutils.GenClassID(path, classInfo.Name, classInfo.Start)
+	classInfo.UniqID = symodels.GenClassID(path, classInfo.Name, classInfo.Start)
 	return classInfo
 }
 

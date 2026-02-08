@@ -43,9 +43,9 @@ func (p *JavaLanguageParser) extractMethod(node *treesitter.Node, src []byte, ca
 	for _, m := range modifiers {
 		methodInfo.Modifiers = append(methodInfo.Modifiers, symodels.Modifier(m))
 	}
-	langutils.UpdateMethodModifiers(modifiers, &methodInfo)
+	methodInfo.UpdateMethodModifiers(modifiers)
 
-	methodInfo.UniqId = langutils.GenMethodID(path, methodInfo.Name, methodInfo.Start)
+	methodInfo.UniqId = symodels.GenMethodID(path, methodInfo.Name, methodInfo.Start)
 	methodInfo.CalledMethods = []symodels.CalleeInfo{}
 	return methodInfo
 }

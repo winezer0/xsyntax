@@ -2,89 +2,62 @@ package mapper
 
 import (
 	"fmt"
+	"github.com/winezer0/xsyntax/langsparser"
 	"github.com/winezer0/xsyntax/symodels"
-	"github.com/winezer0/xutils/logging"
-	"github.com/winezer0/xutils/utils"
 )
 
-// MapBuilder 映射构建器，用于构建各种查找映射
-type MapBuilder struct{}
-
-// NewMapBuilder 创建新的映射构建器
-func NewMapBuilder() *MapBuilder {
-	return &MapBuilder{}
+// Mapper 映射结果结构
+type Mapper struct {
+	ParsedInfoMap       map[string]*symodels.ParsedInfo `json:"ParsedInfoMap,omitempty"`       // 文件语法解析结果
+	MethodIDToInfo      map[string]symodels.MethodInfo  `json:"methodIDToInfo,omitempty"`      // 方法ID -> 方法信息
+	ClassIDToInfo       map[string]symodels.ClassInfo   `json:"classIDToInfo,omitempty"`       // 类ID -> 类信息
+	MethodNameToIDs     map[string][]string             `json:"methodNameToIDs,omitempty"`     // 方法名 -> 方法ID列表
+	ClassNameToIDs      map[string][]string             `json:"classNameToIDs,omitempty"`      // 类名 -> 类ID列表
+	ClassNamespaceToIDs map[string][]string             `json:"classNamespaceToIDs,omitempty"` // 类命名空间 -> 类ID列表
+	FileToMethodIDs     map[string][]string             `json:"fileToMethodIDs,omitempty"`     // 文件路径 -> 方法ID列表 (规范化路径)
+	CalleeToCallerIDs   map[string][]string             `json:"calleeToCallerIDs,omitempty"`   // 被调用方法名 -> 调用者ID列表
 }
 
-// BuildAllMaps 构建所有映射关系
-func (mb *MapBuilder) BuildAllMaps(parsedInfosMap map[string]*symodels.ParsedInfo) *MappingResult {
-	logging.Info("开始构建所有映射关系...")
-
-	// 获取所有信息
-	allGlobalMethods := GetAllGlobalMethods(parsedInfosMap)
-	allClassMethods := GetAllClassMethods(parsedInfosMap)
-	allClassInfos := GetAllClassInfos(parsedInfosMap)
-
-	// 合并所有方法信息
-	allMethods := append(allGlobalMethods, allClassMethods...)
-	if len(allMethods) > 0 {
-		seenByID := make(map[string]int, len(allMethods))
-		seenBySignature := make(map[string]int, len(allMethods))
-		var deduped []symodels.MethodInfo
-		for _, methodInfo := range allMethods {
-			index := -1
-			if methodInfo.UniqId != "" {
-				if existingIndex, exists := seenByID[methodInfo.UniqId]; exists {
-					index = existingIndex
-				}
-			} else {
-				normalizedPath := utils.NormalizeFilepath(methodInfo.File)
-				signature := fmt.Sprintf("%s|%s|%d|%d|%s", normalizedPath, methodInfo.Name, methodInfo.Start, methodInfo.End, methodInfo.Class)
-				if existingIndex, exists := seenBySignature[signature]; exists {
-					index = existingIndex
-				}
-			}
-
-			if index >= 0 {
-				existing := deduped[index]
-				if existing.UniqId == "" && methodInfo.UniqId != "" {
-					existing.UniqId = methodInfo.UniqId
-				}
-				if existing.File == "" && methodInfo.File != "" {
-					existing.File = methodInfo.File
-				}
-				if len(existing.CalledMethods) == 0 && len(methodInfo.CalledMethods) > 0 {
-					existing.CalledMethods = methodInfo.CalledMethods
-				}
-				if existing.MethodType == "" && methodInfo.MethodType != "" {
-					existing.MethodType = methodInfo.MethodType
-				}
-				deduped[index] = existing
-				continue
-			}
-
-			if methodInfo.UniqId != "" {
-				seenByID[methodInfo.UniqId] = len(deduped)
-			} else {
-				normalizedPath := utils.NormalizeFilepath(methodInfo.File)
-				signature := fmt.Sprintf("%s|%s|%d|%d|%s", normalizedPath, methodInfo.Name, methodInfo.Start, methodInfo.End, methodInfo.Class)
-				seenBySignature[signature] = len(deduped)
-			}
-			deduped = append(deduped, methodInfo)
-		}
-		allMethods = deduped
+// NewMapper 构建所有映射关系
+func NewMapper(parsedInfoMap map[string]*symodels.ParsedInfo) *Mapper {
+	// 构建映射
+	m := &Mapper{
+		ParsedInfoMap: parsedInfoMap,
 	}
+	// 获取所有类信息
+	allClassInfos := m.GetAllClassInfos()
+
+	// 获取并合并所有方法信息
+	allGlobalMethods := m.GetAllGlobalMethods()
+	allClassMethods := m.GetAllClassMethods()
+	allMethods := append(allGlobalMethods, allClassMethods...)
+	allMethods = DedupMethodInfos(allMethods)
 
 	// 构建映射
-	mappingResult := &MappingResult{
-		MethodNameToIDs:     mb.BuildMethodNameMethodIDsMap(allMethods),
-		MethodIDToInfo:      mb.BuildMethodIDMethodInfoMap(allMethods),
-		ClassIDToInfo:       mb.BuildClassIDClassInfoMap(allClassInfos),
-		ClassNameToIDs:      mb.BuildClassNameClassIDsMap(allClassInfos),
-		ClassNamespaceToIDs: mb.BuildClassNamespaceClassIDsMap(allClassInfos),
-		FileToMethodIDs:     mb.BuildFileToMethodIDsMap(allMethods),
-		CalleeToCallerIDs:   mb.BuildCalleeToCallerIDsMap(allMethods),
+	m = &Mapper{
+		ParsedInfoMap:       parsedInfoMap,
+		MethodNameToIDs:     BuildMethodNameMethodIDsMap(allMethods),
+		MethodIDToInfo:      BuildMethodIDMethodInfoMap(allMethods),
+		ClassIDToInfo:       BuildClassIDClassInfoMap(allClassInfos),
+		ClassNameToIDs:      BuildClassNameClassIDsMap(allClassInfos),
+		ClassNamespaceToIDs: BuildClassNamespaceClassIDsMap(allClassInfos),
+		FileToMethodIDs:     BuildFileToMethodIDsMap(allMethods),
+		CalleeToCallerIDs:   BuildCalleeToCallerIDsMap(allMethods),
 	}
 
-	logging.Info("所有映射关系构建完成")
-	return mappingResult
+	return m
+}
+
+func NewMapperWithParse(projectName, projectPath, cacheFile string, workers int, skipDirs, languages []string) (*Mapper, error) {
+	parserConfig := symodels.NewParserConfig(projectName, projectPath, workers, skipDirs, []string{}, cacheFile)
+	parserInstance, err := langsparser.NewLangsParser(parserConfig)
+	parsedInfos, err := parserInstance.ParseProject(projectPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse code: %w", err)
+	}
+
+	// 2. 构建 Mapper
+	m := NewMapper(parsedInfos)
+
+	return m, nil
 }

@@ -221,8 +221,8 @@ func (p *PHPLanguageParser) parseMethodInfo(node *treesitter.Node, sourceCode []
 		methodType = string(symodels.MethodTypeGeneral)
 	}
 	methodInfo.MethodType = methodType
-	methodInfo.UniqId = langutils.GenMethodID(path, methodName, methodInfo.Start)
-	langutils.UpdateMethodModifiers(modifierStrings, &methodInfo)
+	methodInfo.UniqId = symodels.GenMethodID(path, methodName, methodInfo.Start)
+	methodInfo.UpdateMethodModifiers(modifierStrings)
 
 	return &methodInfo
 }

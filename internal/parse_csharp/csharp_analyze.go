@@ -148,7 +148,7 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte, pat
 				}
 			}
 			methodInfo.CalledMethods = []symodels.CalleeInfo{}
-			methodInfo.UniqId = langutils.GenMethodID(path, methodInfo.Name, methodInfo.Start)
+			methodInfo.UniqId = symodels.GenMethodID(path, methodInfo.Name, methodInfo.Start)
 			methods = append(methods, methodInfo)
 		}
 
@@ -171,7 +171,7 @@ func (p *CSharpLanguageParser) analyzeAll(root *treesitter.Node, src []byte, pat
 				classInfo.IsEnum = true
 			}
 			if classInfo.Name != "" {
-				classInfo.UniqID = langutils.GenClassID(path, classInfo.Name, classInfo.Start)
+				classInfo.UniqID = symodels.GenClassID(path, classInfo.Name, classInfo.Start)
 			}
 			classes = append(classes, classInfo)
 		}

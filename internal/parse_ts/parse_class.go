@@ -40,7 +40,7 @@ func (p *TypeScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src 
 			info.Start = int(def.StartPosition().Row) + 1
 			info.End = int(def.EndPosition().Row) + 1
 			info.FullName = info.Name
-			info.UniqID = langutils.GenClassID(path, info.Name, info.Start)
+			info.UniqID = symodels.GenClassID(path, info.Name, info.Start)
 			res = append(res, info)
 		}
 	}

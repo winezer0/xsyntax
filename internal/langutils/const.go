@@ -1,4 +1,4 @@
-package mapper
+package langutils
 
 // PHP魔术方法列表
 var phpMagicMethods = map[string]bool{

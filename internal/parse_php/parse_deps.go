@@ -110,7 +110,7 @@ func (p *PHPLanguageParser) analyzeFunctionDefinitions(rootNode *treesitter.Node
 			funcInfo.Start = int(startPos.Row) + 1
 			funcInfo.End = int(endPos.Row) + 1
 			funcInfo.MethodType = string(symodels.MethodTypeGeneral)
-			funcInfo.UniqId = langutils.GenMethodID(path, funcInfo.Name, funcInfo.Start)
+			funcInfo.UniqId = symodels.GenMethodID(path, funcInfo.Name, funcInfo.Start)
 			functions = append(functions, funcInfo)
 		}
 	}

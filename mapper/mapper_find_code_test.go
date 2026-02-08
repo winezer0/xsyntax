@@ -32,9 +32,9 @@ func TestFindCodeByParsedInfo_Integration(t *testing.T) {
 	}
 	defer os.Remove(testFileName)
 	// 2. 构造数据结构
-	targetID := buildStableMethodID(testFileName, "target", 6)
-	callerID := buildStableMethodID(testFileName, "caller", 2)
-	helperID := buildStableMethodID(testFileName, "helper", 11)
+	targetID := symodels.GenMethodID(testFileName, "target", 6)
+	callerID := symodels.GenMethodID(testFileName, "caller", 2)
+	helperID := symodels.GenMethodID(testFileName, "helper", 11)
 	targetMethod := symodels.MethodInfo{
 		UniqId: targetID,
 		Name:   "target",
@@ -73,13 +73,12 @@ func TestFindCodeByParsedInfo_Integration(t *testing.T) {
 			ClassInfos: []symodels.ClassInfo{classInfo},
 		},
 	}
-	// 3. 构建 MappingResult
-	mb := NewMapBuilder()
-	mr := mb.BuildAllMaps(parsedInfos)
+	// 3. 构建 Mapper
+	mr := NewMapper(parsedInfos)
 
 	// 4. 执行测试：查找第 7 行（在 target 方法内）
 	// 注意：Line 6 is start of target, line 7 is inside.
-	targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(testFileName, 7)
+	targetCode, calleeCodes, callerCodes := mr.FindFileLineMethodWithCallInfo(testFileName, 7)
 
 	// 5. 验证结果
 	// 5.1 验证目标代码
@@ -126,8 +125,7 @@ func TestFindCodeByPathAndLineWithParserAndMapper(t *testing.T) {
 		t.Fatalf("Parse project failed: %v", err)
 	}
 
-	mb := NewMapBuilder()
-	mr := mb.BuildAllMaps(parsedInfosMap)
+	mr := NewMapper(parsedInfosMap)
 	jsFile := filepath.Join(testDataDir, "javascript", "test1.js")
 
 	t.Run("functionCode", func(t *testing.T) {
@@ -138,7 +136,7 @@ func TestFindCodeByPathAndLineWithParserAndMapper(t *testing.T) {
 		if info.Name != "add" {
 			t.Fatalf("Expected method add, got %s", info.Name)
 		}
-		targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(jsFile, 4)
+		targetCode, calleeCodes, callerCodes := mr.FindFileLineMethodWithCallInfo(jsFile, 4)
 		if targetCode == "" || !strings.Contains(targetCode, "function add") {
 			t.Fatal("Expected target code to contain function add")
 		}
@@ -172,7 +170,7 @@ func TestFindCodeByPathAndLineWithParserAndMapper(t *testing.T) {
 		if info.Name != "calcTotal" || info.Class != "MathHelper" {
 			t.Fatalf("Expected MathHelper.calcTotal, got %s.%s", info.Class, info.Name)
 		}
-		targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(jsFile, 22)
+		targetCode, calleeCodes, callerCodes := mr.FindFileLineMethodWithCallInfo(jsFile, 22)
 		if targetCode == "" || !strings.Contains(targetCode, "calcTotal") {
 			t.Fatal("Expected target code to contain calcTotal")
 		}
@@ -199,7 +197,7 @@ func TestFindCodeByPathAndLineWithParserAndMapper(t *testing.T) {
 		if info.Name != "GLOBAL_CODE" {
 			t.Fatalf("Expected GLOBAL_CODE, got %s", info.Name)
 		}
-		targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(jsFile, 33)
+		targetCode, calleeCodes, callerCodes := mr.FindFileLineMethodWithCallInfo(jsFile, 33)
 		if targetCode == "" || !strings.Contains(targetCode, "const total = helper.calcTotal(add(x, y));") {
 			t.Fatal("Expected target code to include global calculation line")
 		}
@@ -270,9 +268,9 @@ func TestFindCodeByAllLanguages(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Parse project failed: %v", err)
 		}
-		mr := NewMapBuilder().BuildAllMaps(parsedInfosMap)
+		mr := NewMapper(parsedInfosMap)
 		filePath := filepath.Join(langPath, tc.fileName)
-		targetCode, _, _ := mr.FindMethodCodeCalleeCallerInfo(filePath, tc.line)
+		targetCode, _, _ := mr.FindFileLineMethodWithCallInfo(filePath, tc.line)
 		if targetCode == "" || !strings.Contains(targetCode, tc.expectContains) {
 			t.Fatalf("Expected code containing %s", tc.expectContains)
 		}
@@ -287,10 +285,10 @@ func TestFindCodeByAllLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse project failed: %v", err)
 	}
-	mr := NewMapBuilder().BuildAllMaps(parsedInfosMap)
+	mr := NewMapper(parsedInfosMap)
 	for _, tc := range cases {
 		filePath := filepath.Join(testDataDir, tc.langDir, tc.fileName)
-		targetCode, _, _ := mr.FindMethodCodeCalleeCallerInfo(filePath, tc.line)
+		targetCode, _, _ := mr.FindFileLineMethodWithCallInfo(filePath, tc.line)
 		if targetCode == "" || !strings.Contains(targetCode, tc.expectContains) {
 			t.Fatalf("Expected code containing %s", tc.expectContains)
 		}

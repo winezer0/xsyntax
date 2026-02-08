@@ -26,7 +26,7 @@ func (p *JavaScriptLanguageParser) analyzeClassInfos(root *treesitter.Node, src 
 		}
 		if def != nil {
 			info.FullName = info.Name
-			info.UniqID = langutils.GenClassID(path, info.Name, info.Start)
+			info.UniqID = symodels.GenClassID(path, info.Name, info.Start)
 			res = append(res, info)
 		}
 	}

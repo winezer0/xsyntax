@@ -30,9 +30,9 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 	defer os.Remove(testFileName)
 
 	// 2. 构造数据结构
-	targetID := buildStableMethodID(testFileName, "target", 5)
-	callerID := buildStableMethodID(testFileName, "caller", 2)
-	helperID := buildStableMethodID(testFileName, "helper", 10)
+	targetID := symodels.GenMethodID(testFileName, "target", 5)
+	callerID := symodels.GenMethodID(testFileName, "caller", 2)
+	helperID := symodels.GenMethodID(testFileName, "helper", 10)
 
 	targetMethod := symodels.MethodInfo{
 		UniqId: targetID,
@@ -77,9 +77,8 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 		},
 	}
 
-	// 3. 构建 MappingResult
-	mb := NewMapBuilder()
-	mr := mb.BuildAllMaps(parsedInfos)
+	// 3. 构建 Mapper
+	mr := NewMapper(parsedInfos)
 
 	// 4. 测试 FindMethodByLine (单独测试)
 	t.Run("FindMethodByLine", func(t *testing.T) {
@@ -97,7 +96,7 @@ func TestMethodFinderAndFindCode_Refactored(t *testing.T) {
 
 	// 5. 测试 FindCodeByParsedInfo (集成测试)
 	t.Run("FindCodeByParsedInfo", func(t *testing.T) {
-		targetCode, calleeCodes, callerCodes := mr.FindMethodCodeCalleeCallerInfo(testFileName, 6)
+		targetCode, calleeCodes, callerCodes := mr.FindFileLineMethodWithCallInfo(testFileName, 6)
 
 		if targetCode == "" {
 			t.Error("Target code is empty")

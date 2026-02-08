@@ -115,8 +115,7 @@ func TestParseProjectAndMappingOutput(t *testing.T) {
 		t.Fatalf("Parse results missing expected files, go=%v js=%v", foundGo, foundJs)
 	}
 
-	mapBuilder := mapper.NewMapBuilder()
-	mappingResult := mapBuilder.BuildAllMaps(parsedInfosMap)
+	mappingResult := mapper.NewMapper(parsedInfosMap)
 	if err := saveMappingResultMaps(outputDir, mappingResult); err != nil {
 		t.Fatalf("Save mapping maps failed: %v", err)
 	}
@@ -124,14 +123,14 @@ func TestParseProjectAndMappingOutput(t *testing.T) {
 	mapPaths := mappingOutputPaths(outputDir)
 	for _, p := range mapPaths {
 		if _, err := os.Stat(p); err != nil {
-			t.Fatalf("Mapping file missing: %s", p)
+			t.Fatalf("Mapper file missing: %s", p)
 		}
 		lineCount, err := countFileLines(p)
 		if err != nil {
 			t.Fatalf("Read mapping file failed: %v", err)
 		}
 		if lineCount == 0 {
-			t.Fatalf("Mapping file has no lines: %s", p)
+			t.Fatalf("Mapper file has no lines: %s", p)
 		}
 	}
 
@@ -158,15 +157,15 @@ func TestParseProjectAndMappingOutput(t *testing.T) {
 	}
 }
 
-func saveMappingResultMaps(outputDir string, mappingResult *mapper.MappingResult) error {
+func saveMappingResultMaps(outputDir string, mappingResult *mapper.Mapper) error {
 	mapOutputs := map[string]interface{}{
-		"map_method_name_to_ids.json":       mappingResult.MethodNameToIDs,
-		"map_method_id_to_info.json":        mappingResult.MethodIDToInfo,
-		"map_class_id_to_info.json":         mappingResult.ClassIDToInfo,
-		"map_class_name_to_ids.json":        mappingResult.ClassNameToIDs,
-		"map_class_namespace_to_ids.json":   mappingResult.ClassNamespaceToIDs,
-		"map_file_to_method_ids.json":       mappingResult.FileToMethodIDs,
-		"map_callee_to_caller_ids.json":     mappingResult.CalleeToCallerIDs,
+		"map_method_name_to_ids.json":     mappingResult.MethodNameToIDs,
+		"map_method_id_to_info.json":      mappingResult.MethodIDToInfo,
+		"map_class_id_to_info.json":       mappingResult.ClassIDToInfo,
+		"map_class_name_to_ids.json":      mappingResult.ClassNameToIDs,
+		"map_class_namespace_to_ids.json": mappingResult.ClassNamespaceToIDs,
+		"map_file_to_method_ids.json":     mappingResult.FileToMethodIDs,
+		"map_callee_to_caller_ids.json":   mappingResult.CalleeToCallerIDs,
 	}
 	for name, data := range mapOutputs {
 		outputMap := filepath.Join(outputDir, name)

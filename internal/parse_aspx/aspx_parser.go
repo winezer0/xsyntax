@@ -1,7 +1,6 @@
 package parse_aspx
 
 import (
-	"github.com/winezer0/xsyntax/internal/langutils"
 	"regexp"
 	"strconv"
 	"strings"
@@ -52,7 +51,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 			MethodType: string(symodels.MethodTypeGlobal),
 			FullName:   "script_block_" + strconv.Itoa(i+1),
 		}
-		m.UniqId = langutils.GenMethodID(path, m.Name, startLine)
+		m.UniqId = symodels.GenMethodID(path, m.Name, startLine)
 		methods = append(methods, m)
 	}
 
@@ -80,7 +79,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 			MethodType: string(symodels.MethodTypeHtmlMixedBlock),
 			FullName:   "code_block_" + strconv.Itoa(i+1),
 		}
-		m.UniqId = langutils.GenMethodID(path, m.Name, m.Start)
+		m.UniqId = symodels.GenMethodID(path, m.Name, m.Start)
 		methods = append(methods, m)
 		inlineBlocks = append(inlineBlocks, inlineBlock{
 			name:             m.Name,
@@ -106,7 +105,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 			MethodType: string(symodels.MethodTypeHtmlMixedBlock),
 			FullName:   "bind_" + strconv.Itoa(i+1),
 		}
-		m.UniqId = langutils.GenMethodID(path, m.Name, m.Start)
+		m.UniqId = symodels.GenMethodID(path, m.Name, m.Start)
 		methods = append(methods, m)
 		inlineBlocks = append(inlineBlocks, inlineBlock{
 			name:             m.Name,
@@ -132,7 +131,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 			MethodType: string(symodels.MethodTypeHtmlMixedBlock),
 			FullName:   "expr_" + strconv.Itoa(i+1),
 		}
-		m.UniqId = langutils.GenMethodID(path, m.Name, m.Start)
+		m.UniqId = symodels.GenMethodID(path, m.Name, m.Start)
 		methods = append(methods, m)
 		inlineBlocks = append(inlineBlocks, inlineBlock{
 			name:             m.Name,
@@ -173,7 +172,7 @@ func (p *ASPXLanguageParser) ParseContent(path string, content []byte) (*symodel
 							MethodType: string(symodels.MethodTypeHtmlMixedBlock),
 							FullName:   string(symodels.MethodTypeHtmlMixedBlock),
 						}
-						m.UniqId = langutils.GenMethodID(path, m.Name, start)
+						m.UniqId = symodels.GenMethodID(path, m.Name, start)
 						methods = append(methods, m)
 					}
 				}

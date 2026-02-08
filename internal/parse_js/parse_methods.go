@@ -67,7 +67,7 @@ func (p *JavaScriptLanguageParser) analyzeMethodsAndCalls(root *treesitter.Node,
 			}
 
 			// Generate ID
-			methodInfo.UniqId = langutils.GenMethodID(path, methodName, start)
+			methodInfo.UniqId = symodels.GenMethodID(path, methodName, start)
 			methodInfo.CalledMethods = []symodels.CalleeInfo{}
 
 			// Check modifiers
@@ -78,7 +78,7 @@ func (p *JavaScriptLanguageParser) analyzeMethodsAndCalls(root *treesitter.Node,
 					methodInfo.Modifiers = append(methodInfo.Modifiers, m)
 					modifierStrings = append(modifierStrings, string(m))
 				}
-				langutils.UpdateMethodModifiers(modifierStrings, &methodInfo)
+				methodInfo.UpdateMethodModifiers(modifierStrings)
 			}
 
 			methods = append(methods, methodInfo)

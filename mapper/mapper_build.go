@@ -9,7 +9,7 @@ import (
 )
 
 // BuildMethodNameMethodIDsMap 构建方法名称到方法ID列表的映射 {方法名称:[函数ID,函数ID]}
-func (mb *MapBuilder) BuildMethodNameMethodIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
+func BuildMethodNameMethodIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
 	methodNameMethodIDsMap := make(map[string][]string)
 
 	for _, methodInfo := range allMethodInfos {
@@ -23,7 +23,7 @@ func (mb *MapBuilder) BuildMethodNameMethodIDsMap(allMethodInfos []symodels.Meth
 }
 
 // BuildMethodIDMethodInfoMap 构建方法ID到方法信息的映射 {函数ID:方法信息}
-func (mb *MapBuilder) BuildMethodIDMethodInfoMap(allMethodInfos []symodels.MethodInfo) map[string]symodels.MethodInfo {
+func BuildMethodIDMethodInfoMap(allMethodInfos []symodels.MethodInfo) map[string]symodels.MethodInfo {
 	methodIDMethodInfoMap := make(map[string]symodels.MethodInfo)
 
 	for _, methodInfo := range allMethodInfos {
@@ -38,7 +38,7 @@ func (mb *MapBuilder) BuildMethodIDMethodInfoMap(allMethodInfos []symodels.Metho
 }
 
 // BuildClassIDClassInfoMap 构建类ID到类信息的映射 {类ID:类信息}
-func (mb *MapBuilder) BuildClassIDClassInfoMap(allClassInfos []symodels.ClassInfo) map[string]symodels.ClassInfo {
+func BuildClassIDClassInfoMap(allClassInfos []symodels.ClassInfo) map[string]symodels.ClassInfo {
 	classIDClassInfoMap := make(map[string]symodels.ClassInfo)
 
 	for _, classInfo := range allClassInfos {
@@ -61,7 +61,7 @@ func (mb *MapBuilder) BuildClassIDClassInfoMap(allClassInfos []symodels.ClassInf
 }
 
 // BuildClassNameClassIDsMap 构建类名到类ID列表的映射 {类名称:[类ID,类ID]}
-func (mb *MapBuilder) BuildClassNameClassIDsMap(allClassInfos []symodels.ClassInfo) map[string][]string {
+func BuildClassNameClassIDsMap(allClassInfos []symodels.ClassInfo) map[string][]string {
 	classNameClassIDsMap := make(map[string][]string)
 
 	for _, classInfo := range allClassInfos {
@@ -75,7 +75,7 @@ func (mb *MapBuilder) BuildClassNameClassIDsMap(allClassInfos []symodels.ClassIn
 }
 
 // BuildClassNamespaceClassIDsMap 构建类命名空间到类ID列表的映射 {类命名空间:[类ID,类ID]}
-func (mb *MapBuilder) BuildClassNamespaceClassIDsMap(allClassInfos []symodels.ClassInfo) map[string][]string {
+func BuildClassNamespaceClassIDsMap(allClassInfos []symodels.ClassInfo) map[string][]string {
 	classNamespaceClassIDsMap := make(map[string][]string)
 
 	for _, classInfo := range allClassInfos {
@@ -109,7 +109,7 @@ func (mb *MapBuilder) BuildClassNamespaceClassIDsMap(allClassInfos []symodels.Cl
 
 // BuildFileToMethodIDsMap 构建文件路径到方法ID列表的映射 {文件路径:[函数ID,函数ID]}
 // 路径将被规范化（反斜杠转正斜杠）
-func (mb *MapBuilder) BuildFileToMethodIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
+func BuildFileToMethodIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
 	fileToMethodIDsMap := make(map[string][]string)
 
 	for _, methodInfo := range allMethodInfos {
@@ -125,7 +125,7 @@ func (mb *MapBuilder) BuildFileToMethodIDsMap(allMethodInfos []symodels.MethodIn
 
 // BuildCalleeToCallerIDsMap 构建被调用方法名到调用者ID列表的映射 {被调用方法名:[调用者ID,调用者ID]}
 // 这是反向索引，用于快速查找“谁调用了我”
-func (mb *MapBuilder) BuildCalleeToCallerIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
+func BuildCalleeToCallerIDsMap(allMethodInfos []symodels.MethodInfo) map[string][]string {
 	calleeToCallerIDs := make(map[string][]string)
 
 	for _, callerInfo := range allMethodInfos {
@@ -140,17 +140,19 @@ func (mb *MapBuilder) BuildCalleeToCallerIDsMap(allMethodInfos []symodels.Method
 		seenCallees := make(map[string]bool)
 
 		for _, callee := range callerInfo.CalledMethods {
-		key := ""
-		if callee.Receiver != "" && callee.FuncName != "" {
-			key = callee.Receiver + "." + callee.FuncName
-		} else if callee.FuncName != "" {
-			key = callee.FuncName
-		} else {
-			key = callee.Name
-		}
-		if key == "" {
+			key := ""
+			if callee.Receiver != "" && callee.FuncName != "" {
+				key = callee.Receiver + "." + callee.FuncName
+			} else if callee.FuncName != "" {
+				key = callee.FuncName
+			} else {
+				key = callee.Name
+			}
+
+			if key == "" {
 				continue
 			}
+
 			if !seenCallees[key] {
 				calleeToCallerIDs[key] = append(calleeToCallerIDs[key], callerInfo.UniqId)
 				seenCallees[key] = true

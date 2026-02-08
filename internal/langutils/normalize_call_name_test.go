@@ -204,7 +204,7 @@ func TestNormalizeCallNameConfigurableBuiltins(t *testing.T) {
 
 func TestGenerateClassID(t *testing.T) {
 	path := "test.go"
-	got := GenClassID(path, "MyClass", 12)
+	got := symodels.GenClassID(path, "MyClass", 12)
 	want := "2be5ee52_class_MyClass_12"
 	if got != want {
 		t.Errorf("GenerateClassID() = %v, want %v", got, want)
@@ -213,7 +213,7 @@ func TestGenerateClassID(t *testing.T) {
 
 func TestGenerateMethodID(t *testing.T) {
 	path := "test.go"
-	got := GenMethodID(path, "DoWork", 7)
+	got := symodels.GenMethodID(path, "DoWork", 7)
 	want := "2be5ee52_method_DoWork_7"
 	if got != want {
 		t.Errorf("GenerateMethodID() = %v, want %v", got, want)
@@ -227,7 +227,7 @@ func TestUpdateMethodModifiers(t *testing.T) {
 		string(symodels.ModifierFinal),
 	}
 	methodInfo := symodels.MethodInfo{}
-	UpdateMethodModifiers(modifiers, &methodInfo)
+	methodInfo.UpdateMethodModifiers(modifiers)
 	if !methodInfo.IsStatic {
 		t.Errorf("UpdateMethodModifiers() IsStatic = false, want true")
 	}

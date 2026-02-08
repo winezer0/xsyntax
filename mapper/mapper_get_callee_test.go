@@ -25,8 +25,8 @@ func TestGetCalleeMethodCodes_Integration(t *testing.T) {
 	defer os.Remove(testFileName)
 
 	// 2. 构造数据结构 (Mock ParsedInfo)
-	mainID := buildStableMethodID(testFileName, "main", 2)
-	helperID := buildStableMethodID(testFileName, "helper", 6)
+	mainID := symodels.GenMethodID(testFileName, "main", 2)
+	helperID := symodels.GenMethodID(testFileName, "helper", 6)
 
 	mainMethod := symodels.MethodInfo{
 		UniqId: mainID,
@@ -60,9 +60,8 @@ func TestGetCalleeMethodCodes_Integration(t *testing.T) {
 		},
 	}
 
-	// 3. 构建 MappingResult
-	mb := NewMapBuilder()
-	mr := mb.BuildAllMaps(parsedInfos)
+	// 3. 构建 Mapper
+	mr := NewMapper(parsedInfos)
 
 	// 4. 调用待测函数
 	snippets := mr.GetCalleeMethodCodes(mainID)

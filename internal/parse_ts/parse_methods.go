@@ -130,7 +130,7 @@ func (p *TypeScriptLanguageParser) analyzeMethodInfos(root *treesitter.Node, src
 			if len(params) > 0 {
 				info.Params = params
 			}
-			info.UniqId = langutils.GenMethodID(path, info.Name, info.Start)
+			info.UniqId = symodels.GenMethodID(path, info.Name, info.Start)
 			methods = append(methods, info)
 		}
 	}
