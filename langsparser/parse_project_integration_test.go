@@ -1,4 +1,4 @@
-package langsparser
+package langsparser_test
 
 import (
 	"bufio"
@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/winezer0/xsyntax/langsparser"
 	"github.com/winezer0/xsyntax/mapper"
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/utils"
@@ -27,7 +28,7 @@ func TestParseProjectAndMappingOutput(t *testing.T) {
 		Workers:     1,
 	}
 
-	parser, err := NewLangsParser(config)
+	parser, err := langsparser.NewLangsParser(config)
 	if err != nil {
 		t.Fatalf("Failed to create parser: %v", err)
 	}

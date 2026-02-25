@@ -3,6 +3,12 @@ package langsparser
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
 	"github.com/winezer0/xsyntax/internal/langparser"
 	"github.com/winezer0/xsyntax/internal/parse_asp"
 	"github.com/winezer0/xsyntax/internal/parse_aspx"
@@ -18,11 +24,6 @@ import (
 	"github.com/winezer0/xutils/logging"
 	"github.com/winezer0/xutils/progress"
 	"github.com/winezer0/xutils/utils"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
-	"time"
 )
 
 // LangsParser 多语言解析器
@@ -180,7 +181,7 @@ func (p *LangsParser) GetSupportedExtensions() []string {
 // 它还管理进度条并确保所有资源都被正确关闭。
 func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 	startTime := time.Now()
-	bar := progress.NewProcessBarByTotalTask(int64(len(files)), "langparser progress")
+	bar := progress.NewProcessBar(int64(len(files)), "langparser progress")
 
 	filesChan := make(chan string, len(files))
 	resultsChan := make(chan *symodels.ParsedInfo, len(files))
@@ -224,7 +225,9 @@ func (p *LangsParser) parseFiles(files []string) []*symodels.ParsedInfo {
 	}
 
 	bar.Finish()
-	p.cacheManager.Close()
+	if err := p.cacheManager.Close(); err != nil {
+		logging.Warnf("cache close error: %v", err)
+	}
 	logging.Infof("langparser completed. time taken: %v", time.Since(startTime))
 	return parsedResults
 }
@@ -259,7 +262,7 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 	// 先从缓存获取文件结果
 	taskUniq := symodels.GetPathHash(path)
 	var cachedResult symodels.ParsedInfo
-	if exists := p.cacheManager.GetAs(taskUniq, &cachedResult); exists {
+	if exists, err := p.cacheManager.GetAs(taskUniq, &cachedResult); err == nil && exists {
 		if cachedResult.File == "" {
 			cachedResult.File = path
 		} else {
@@ -308,7 +311,9 @@ func (p *LangsParser) parseFile(path string) (*symodels.ParsedInfo, error) {
 
 	// 更新结果到缓存中去 允许缓存空结果
 	if parsedInfo != nil {
-		p.cacheManager.Set(taskUniq, parsedInfo)
+		if err := p.cacheManager.Set(taskUniq, parsedInfo); err != nil {
+			logging.Warnf("cache set error: %v", err)
+		}
 	}
 
 	return parsedInfo, nil

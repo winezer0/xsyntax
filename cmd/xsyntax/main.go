@@ -3,13 +3,14 @@ package main
 import (
 	"errors"
 	"fmt"
-	"github.com/winezer0/xsyntax/langsparser"
-	"github.com/winezer0/xsyntax/mapper"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/winezer0/xsyntax/langsparser"
+	"github.com/winezer0/xsyntax/mapper"
 
 	"github.com/winezer0/xsyntax/symodels"
 	"github.com/winezer0/xutils/cmdutils"
@@ -53,7 +54,7 @@ func main() {
 
 	// Create parser config, enable cache by default
 	logging.Infof("Creating grammar parser...")
-	cacheFile := utils.GenProjectFileName(opts.ProjectName, opts.ProjectPath, AppName, "cache")
+	cacheFile := utils.BuildProjectFilePath(opts.ProjectName, opts.ProjectPath, AppName, "cache", true, false)
 	parserConfig := symodels.NewParserConfig(opts.ProjectName, opts.ProjectPath, opts.Workers, opts.SkipDirs, opts.Languages, cacheFile)
 	parserInstance, err := langsparser.NewLangsParser(parserConfig)
 	if err != nil {
@@ -131,12 +132,8 @@ func InitOptionsArgs(minimumParams int) (*Options, *flags.Parser) {
 	}
 
 	// Handle comma-separated lists
-	if len(opts.Languages) == 1 && opts.Languages[0] != "" && cmdutils.ContainsComma(opts.Languages[0]) {
-		opts.Languages = cmdutils.SplitComma(opts.Languages[0])
-	}
-	if len(opts.SkipDirs) == 1 && opts.SkipDirs[0] != "" && cmdutils.ContainsComma(opts.SkipDirs[0]) {
-		opts.SkipDirs = cmdutils.SplitComma(opts.SkipDirs[0])
-	}
+	opts.Languages = cmdutils.FormatCmdsComma(opts.Languages)
+	opts.SkipDirs = cmdutils.FormatCmdsComma(opts.SkipDirs)
 
 	// Check workers
 	if opts.Workers < 1 {

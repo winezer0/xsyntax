@@ -1,6 +1,7 @@
-package parse_go
+package parse_go_test
 
 import (
+	parsego "github.com/winezer0/xsyntax/internal/parse_go"
 	"github.com/winezer0/xsyntax/mapper"
 	"strings"
 	"testing"
@@ -20,7 +21,7 @@ func Do() {
     s.Helper()
 }
 `)
-	pa, err := NewGoLanguageParser()
+	pa, err := parsego.NewGoLanguageParser()
 	if err != nil {
 		t.Fatalf("failed to create parser: %v", err)
 	}
@@ -28,7 +29,7 @@ func Do() {
 	if err != nil {
 		t.Fatalf("parse a err: %v", err)
 	}
-	pb, err := NewGoLanguageParser()
+	pb, err := parsego.NewGoLanguageParser()
 	if err != nil {
 		t.Fatalf("failed to create parser: %v", err)
 	}

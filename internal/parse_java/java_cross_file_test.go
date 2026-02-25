@@ -1,6 +1,7 @@
-package parse_java
+package parse_java_test
 
 import (
+	parsejava "github.com/winezer0/xsyntax/internal/parse_java"
 	"github.com/winezer0/xsyntax/mapper"
 	"testing"
 
@@ -26,7 +27,7 @@ public class B {
 }
 `)
 
-	pa, err := NewJavaLanguageParser()
+	pa, err := parsejava.NewJavaLanguageParser()
 	if err != nil {
 		t.Fatalf("failed to create parser: %v", err)
 	}
@@ -35,7 +36,7 @@ public class B {
 		t.Fatalf("parse A err: %v", err)
 	}
 
-	pb, err := NewJavaLanguageParser()
+	pb, err := parsejava.NewJavaLanguageParser()
 	if err != nil {
 		t.Fatalf("failed to create parser: %v", err)
 	}
