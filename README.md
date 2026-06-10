@@ -27,14 +27,6 @@ xsyntax 是一个基于 Tree-sitter 的多语言源码解析工具，提供统�
   - 语言节点查询与模式匹配使用 Tree-sitter Query（`.scm`）
   - 统一输出结构（`ParsedInfo`）被上层消费
 
-```mermaid
-flowchart TD
-  A[Source Files] --> B[Language Parser]
-  B --> C[Tree-sitter AST]
-  C --> D[Queries (.scm)]
-  D --> E[ParsedInfo JSON]
-  E --> F[Consumers: SAST, Call Graph, Entry Detection]
-```
 
 - 词法/语法分析
   - 由 Tree-sitter 的各语言 grammar 提供词法/语法规则
